@@ -14,7 +14,6 @@ main[data-english-view="map"]>.toolbar{margin:0;padding:0 0 4px}
 #englishMissionDescription:empty,#englishMissionProgress:empty,.math-mission-status:has(> #englishMissionProgress:empty){display:none}
 #englishMissionPanel .math-planet-course-grid span{min-width:0;overflow-wrap:anywhere}
 #englishMissionPanel .math-planet-course-grid img{object-fit:contain}
-#englishMissionPanel .math-planet-return-note{margin:8px 12px}
 #content[data-entered-from-map]>.math-mission-chart{padding:clamp(14px,2vw,24px);margin:10px 0;border:1px solid rgba(91,211,255,.76);border-radius:28px;background:linear-gradient(145deg,rgba(7,20,61,.9),rgba(25,17,78,.8));box-shadow:inset 0 1px rgba(255,255,255,.18),0 22px 50px rgba(0,3,31,.48),0 0 30px rgba(47,189,255,.18);color:#f4fbff;backdrop-filter:blur(18px) saturate(1.18)}
 #content[data-entered-from-map]>h2{color:#f2d896;margin:0;border-color:#b5a4dc66}
 #content[data-entered-from-map] .card{border-color:#b5a4dc66;background:#161935}
@@ -23,8 +22,8 @@ main[data-english-view="map"]>.toolbar{margin:0;padding:0 0 4px}
 @media(max-width:480px){main[data-english-view="map"]{padding-inline:6px}#gradeTabs button{padding:4px 8px}}
 </style><style>[data-auth-content][hidden]{display:none!important}[hidden]{display:none!important}[data-auth-content]{display:contents}</style><body><p id="page-auth-status" role="status">正在確認登入…</p><div data-auth-content hidden inert><main><div id="englishTools" data-no-zhuyin><div id="englishModes" role="group" aria-label="課程顯示模式"></div><div class="course-tools"><button type="button" class="compact-control" id="zhuyinToggle" aria-label="注音" aria-pressed="false" title="開啟／關閉注音">ㄅ</button><button type="button" class="compact-control" id="stop" aria-label="停止朗讀" title="停止朗讀">■</button></div></div><details><summary>教材說明</summary><p class="muted">原創延伸試教版，與既有英文遊戲並存。48 個原創延伸單元，年級僅為試教分組，不代表康軒／南一學期同步。出版社、冊次、學年仍待核；裝置朗讀不是發音評分。288 個詞項均有教學配圖；文法、時間與單位示意須配合說明，不作獨立看圖測驗。</p></details><div class="toolbar"><div id="gradeTabs" role="group" aria-label="選擇年級"></div><select id="grade" aria-label="選擇課程" hidden></select></div><p id="voiceStatus" role="status"></p><div id="navigation" hidden>
 <section class="math-mission-map math-planet-map math-planet-art-review" id="englishMissionPanel" aria-label="英文課程地圖" data-expanded="false" data-layout-revision="20261108-expanded-layout-v1" hidden>
- <div class="math-mission-heading"><div><p>英文星球 · 原創延伸</p><h2 id="englishMissionHeading">英文課程地圖</h2></div><div class="math-planet-heading-actions"><button id="englishExpand" type="button" aria-pressed="false">展開地表</button></div></div>
- <div class="math-planet-summary"><span id="englishMissionCount"></span><span>本機進度，非出版社同步</span></div>
+ <div class="math-mission-heading"><div><h2 id="englishMissionHeading">英文課程地圖</h2></div><div class="math-planet-heading-actions"><button id="englishExpand" type="button" aria-pressed="false">展開地表</button></div></div>
+ <div class="math-planet-summary"><span id="englishMissionCount"></span></div>
  <div class="math-mission-layout math-planet-layout">
   <div class="math-mission-chart">
    <div id="mapStage" class="math-planet-stage" role="group" aria-label="英文學區地表，點單元或地面移動瑜瑜"><div class="math-mission-sky" aria-hidden="true"></div><div id="englishMissionCanvas" class="math-planet-canvas"></div><span class="math-planet-badge" id="mapBadge"></span></div>
@@ -34,11 +33,9 @@ main[data-english-view="map"]>.toolbar{margin:0;padding:0 0 4px}
    <div class="math-mission-cover"><img id="englishMissionCover" alt="" hidden><span class="math-mission-code" id="englishMissionCode"></span></div>
    <div class="math-mission-info"><p id="englishMissionTopic"></p><h3 id="englishMissionTitle"></h3><p id="englishMissionDescription"></p><div class="math-mission-status"><span id="englishMissionProgress"></span></div></div>
    <div class="math-mission-actions"><button id="englishMissionStart" type="button" class="math-mission-primary" disabled>進入原有課程</button></div>
-   <p class="math-planet-return-note">離開課程後回到原位。英文原創延伸只記在這部裝置，不與出版社同步。</p>
   </aside>
  </div>
- <div class="math-planet-catalog"><div class="math-planet-catalog-heading"><h3>板塊內的原有課程</h3><span>原有單元圖與名稱</span></div><div id="englishMissionCourses" class="math-planet-course-grid"></div></div>
- <button class="math-planet-all-courses" id="englishMissionClassic" type="button">切回傳統列表 · 保留完整課程</button>
+ <div class="math-planet-catalog"><div class="math-planet-catalog-heading"><h3>板塊內的原有課程</h3></div><div id="englishMissionCourses" class="math-planet-course-grid"></div></div>
 </section>
 <section class="english-classic-nav" aria-label="英文傳統課程列表"><div id="lessonList" class="grid"></div></section>
 </div><p id="progressStatus" role="status"></p><button id="progressRetry" type="button" hidden>重試儲存</button><button type="button" id="returnEnglishMap" class="math-mission-primary" aria-label="回到 3D 課程地圖" hidden>←</button><div id="content" hidden></div></main><script type="application/x-lp-deferred" data-auth-script="text/javascript" src="english-zhuyin.js?v=20261128-english-math-panel"></script><script type="application/x-lp-deferred" data-auth-script="text/javascript" src="speech-r33.js"></script><script type="application/x-lp-deferred" data-auth-script="text/javascript" src="bootstrap.js"></script><script type="application/x-lp-deferred" data-auth-script="text/javascript" src="english-writer-lease-r29.js"></script><script type="application/x-lp-deferred" data-auth-script="text/javascript" src="english-progress-r29.js"></script><script type="application/x-lp-deferred" data-auth-script="text/javascript">
@@ -209,7 +206,6 @@ function initializeNavigation(){
  expand.onclick=()=>expanded(panel.dataset.expanded!=='true');
  panel.addEventListener('keydown',event=>{if(event.key==='Escape'&&panel.dataset.expanded==='true'){event.preventDefault();event.stopPropagation();expanded(false);expand.focus();}});
  $('#englishMissionStart').onclick=mapAction;
- $('#englishMissionClassic').onclick=()=>showEnglishMode('classic');
  const retry=$('#progressRetry');retry.onclick=()=>{if(hostActive())currentLease?.retry();};
  renderNavigation();
 }
