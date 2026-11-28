@@ -83,12 +83,12 @@ export function createExplorer(container,options){
  const scene=new T.Scene();scene.background=new T.Color('#d7f0ee');scene.fog=new T.Fog('#d7f0ee',28,55);
  const camera=new T.PerspectiveCamera(43,1,.1,100),renderer=new T.WebGLRenderer({antialias:true});
  renderer.setPixelRatio(Math.min(win.devicePixelRatio||1,1.5));renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.1;renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;
- let toolbar,status,help,labelLayer,compact=false;
+ let toolbar,status,labelLayer,compact=false;
  const canvas=renderer.domElement;canvas.style.cssText='display:block;width:100%;height:100%;touch-action:none';canvas.tabIndex=0;canvas.setAttribute('aria-label','3D 探索。方向鍵或 WASD 移動，點地面走動，點課程標牌走到課程。');container.append(canvas);
  const oldPosition=container.style.position;container.style.position='relative';
  function mesh(parent,geometry,material,pos=[0,0,0]){const m=new T.Mesh(own(geometry),material);m.position.set(...pos);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;}
  function listen(target,event,fn,opts){target.addEventListener(event,fn,opts);cleanup.push(()=>target.removeEventListener(event,fn,opts));}
- function dispose(){if(closed)return;closed=true;win.cancelAnimationFrame(frame);cleanup.reverse().forEach(f=>f());resources.forEach(r=>r.dispose?.());renderer.dispose();renderer.forceContextLoss?.();canvas.remove();toolbar?.remove();status?.remove();help?.remove();labelLayer?.remove();container.style.position=oldPosition;}
+ function dispose(){if(closed)return;closed=true;win.cancelAnimationFrame(frame);cleanup.reverse().forEach(f=>f());resources.forEach(r=>r.dispose?.());renderer.dispose();renderer.forceContextLoss?.();canvas.remove();toolbar?.remove();status?.remove();labelLayer?.remove();container.style.position=oldPosition;}
  function fail(e){dispose();options.onError?.(e);}
  try {
  const hemi=new T.HemisphereLight(0xfff9df,0x347b83,1.5);scene.add(hemi);const sun=new T.DirectionalLight(0xfff5dc,2.3);sun.position.set(-6,14,8);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-10,right:10,top:10,bottom:-10});sun.shadow.bias=-.001;scene.add(sun);
@@ -109,8 +109,7 @@ export function createExplorer(container,options){
  });
  const actor=createYuyu(T,{own,color,mesh});actor.root.scale.setScalar(.52);const spawn=nodes.find(n=>n.id===selected)||nodes[0];actor.root.position.set(spawn.x,gardenSurfaceHeight({x:spawn.x,z:spawn.z+.5}),spawn.z+.5);scene.add(actor.root);
  toolbar=doc.createElement('div');toolbar.style.cssText='position:absolute;right:8px;top:8px;display:flex;gap:4px;max-width:calc(100% - 16px)';container.append(toolbar);
- status=doc.createElement('div');status.setAttribute('role','status');status.style.cssText='position:absolute;bottom:9px;left:8px;max-width:calc(100% - 34px);background:#fffffff0;color:#205b66;padding:5px 9px;border-radius:10px;font:13px sans-serif;pointer-events:none';status.textContent='點地面走動 · 點課名進課';container.append(status);
- help=doc.createElement('small');help.textContent='方向鍵 / WASD 移動';help.style.cssText='position:absolute;right:8px;bottom:9px;padding:5px 9px;background:#fffffff0;color:#205b66;border-radius:10px;pointer-events:none';container.append(help);
+ status=doc.createElement('div');status.setAttribute('role','status');status.style.cssText='position:absolute;bottom:9px;left:8px;max-width:calc(100% - 34px);background:#fffffff0;color:#205b66;padding:5px 9px;border-radius:10px;font:13px sans-serif;pointer-events:none';status.className='english-map-status';container.append(status);
  function button(text,label,fn){const b=doc.createElement('button');b.type='button';b.textContent=text;b.setAttribute('aria-label',label);b.style.cssText='min-width:44px;min-height:44px;padding:4px 10px;border:1px solid #73acae;border-radius:12px;background:#fffbea;color:#205b66;font:bold 17px sans-serif';b.onclick=fn;toolbar.append(b);return b;}
  button('＋','放大',()=>radius=Math.max(7,radius/1.2));button('−','縮小',()=>radius=Math.min(overview*1.5,radius*1.2));button('⌂','全景',()=>{radius=overview;theta=.08;phi=.63;});
  const dpad=doc.createElement('span');dpad.style.cssText='display:flex;gap:3px';toolbar.prepend(dpad);
@@ -149,7 +148,7 @@ export function createExplorer(container,options){
   renderer.setSize(Math.max(1,w),Math.max(1,h),false);camera.aspect=aspect;camera.updateProjectionMatrix();
   // Touch can access every stop by tapping the map; preserve accessible
   // D-pad buttons in landscape/desktop, without overlaying the phone village.
-  dpad.style.display=compact?'none':'flex';help.hidden=compact;
+  dpad.style.display=compact?'none':'flex';
  }
  const observer=new win.ResizeObserver(resize);observer.observe(container);cleanup.push(()=>observer.disconnect());
  function animate(time){if(closed)return;try{const dt=last?Math.min(.05,(time-last)/1000):0;last=time;let moved=0;if(!doc.hidden){let x=(keys.has('d')||keys.has('ArrowRight')?1:0)-(keys.has('a')||keys.has('ArrowLeft')?1:0),z=(keys.has('s')||keys.has('ArrowDown')?1:0)-(keys.has('w')||keys.has('ArrowUp')?1:0);const prev=actor.root.position.clone();if(x||z){const len=Math.hypot(x,z);const p={x:prev.x+(x*Math.cos(theta)+z*Math.sin(theta))/len*dt*2.4,z:prev.z+(-x*Math.sin(theta)+z*Math.cos(theta))/len*dt*2.4};if(nav.clear(prev,p)){actor.root.position.x=p.x;actor.root.position.z=p.z;moved=1;}}else moved=advance(actor.root.position,route,dt,nav);if(moved){actor.root.position.y=gardenSurfaceHeight(actor.root.position);options.onPosition?.({x:actor.root.position.x,z:actor.root.position.z});actor.root.rotation.y=Math.atan2(actor.root.position.x-prev.x,actor.root.position.z-prev.z);actor.body.rotation.y=0;}const reduceMotion=win.matchMedia('(prefers-reduced-motion: reduce)').matches;actor.animate(time/1000,!!moved,reduceMotion,{stride:.624});garden.animate(reduceMotion?0:time/1000);if(pending&&!route.length){const n=pending;pending=null;if(!isAtGardenStation(actor.root.position,n)){status.textContent='路線中斷，請重新選擇入口。';}else{status.textContent=`✓ ${n.number} · ${n.title}`;options.onSelect?.(n.id);if(closed)return;}}}

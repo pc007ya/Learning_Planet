@@ -1,5 +1,83 @@
-// Layout/content integration ONLY: local fixture replaces authentication, never production.
+// Real launcher and page-access code; only the Firebase transport and speech are synthetic.
 const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
-const {chromium}=require('playwright');const root=path.resolve(__dirname,'../..');
-const server=http.createServer((q,r)=>{const pathname=decodeURIComponent(new URL(q.url,'http://127.0.0.1').pathname);const file=path.resolve(root,'.'+pathname);if(!file.startsWith(root+path.sep)){r.writeHead(403).end();return;}try{let b=fs.readFileSync(file);if(pathname==='/modules/english-original/index.html'){let s=b.toString().replace('<div data-auth-content hidden inert>','<div data-auth-content>').replace(/<script type="module" data-page-access[^>]*><\/script>/g,'').replace(/type="application\/x-lp-deferred" data-auth-script="text\/javascript"/g,'');s=s.replace(/<p id="page-auth-status"[^>]*>.*?<\/p>/,'');s=s.replace(/<script\s+src="bootstrap.js"><\/script>/,'<script>window.LPEnglishCandidateHost={learnerId:"layout-fixture-only",grade:1,isActive:()=>true};</script>');b=s;}r.setHeader('Content-Type',/\.m?js$/.test(file)?'application/javascript':file.endsWith('.html')?'text/html':file.endsWith('.css')?'text/css':file.endsWith('.jpg')?'image/jpeg':file.endsWith('.webp')?'image/webp':'text/plain');r.end(b);}catch{r.writeHead(404).end();}});
-(async()=>{await new Promise(r=>server.listen(0,'127.0.0.1',r));const browser=await chromium.launch();try{const page=await browser.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));const url=`http://127.0.0.1:${server.address().port}/modules/english-original/index.html`;fs.mkdirSync('qa/english-original-ui',{recursive:true});for(const [name,width,height]of[['desktop',1165,800],['tablet',768,1024],['phone',390,844]]){await page.setViewportSize({width,height});await page.goto(url);await page.waitForSelector('#lessonList .card');assert.equal(await page.locator('#lessonList .card').count(),8);assert(await page.locator('ruby').count()>100);assert.equal(await page.locator('#mapView').count(),1);assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);await page.screenshot({path:`qa/english-original-ui/${name}.png`});await page.locator('[data-grade="6"]').click();await page.waitForFunction(()=>document.querySelector('[data-grade="6"]').getAttribute('aria-pressed')==='true');assert.equal(await page.locator('#lessonList .card').count(),8);await page.locator('#content>h2').scrollIntoViewIfNeeded();await page.screenshot({path:`qa/english-original-ui/${name}-lesson.png`});}assert.deepEqual(errors,[]);console.log('PASS local simulated host: 3 layout sizes, grade navigation, ruby, no overflow; NOT real login/device/audio acceptance');}finally{await browser.close();server.close();}})().catch(e=>{console.error(e);server.close();process.exitCode=1});
+const {chromium}=require('playwright');
+const root=path.resolve(__dirname,'../..');
+const fixture=`<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>body{margin:0}.app-header{height:78px;background:#123}.app-home-btn{width:52px;height:52px}@media(max-width:700px){.app-header{height:122px}}</style>
+<header class="app-header"><button class="app-home-btn" aria-label="回到學習星球首頁">🪐</button></header>
+<button id="open">開課</button><output id="screen">英文星球</output><script type="module">
+import {openEnglishOriginal} from '/modules/english-original/launch.mjs';
+let active=true;document.querySelector('#open').onclick=()=>openEnglishOriginal({learnerId:'layout-fixture-only',grade:1,isActive:()=>active});
+document.querySelector('.app-home-btn').onclick=()=>{active=false;document.querySelector('#screen').textContent='首頁';};
+</script>`;
+const server=http.createServer((q,r)=>{
+ const pathname=decodeURIComponent(new URL(q.url,'http://127.0.0.1').pathname);
+ if(pathname==='/fixture'){r.setHeader('Content-Type','text/html; charset=utf-8');r.end(fixture);return;}
+ if(pathname==='/auth-v2/firebase-client.js'){
+  r.setHeader('Content-Type','application/javascript');
+  r.end('export const auth={}; export const onAuthStateChanged=(_,success)=>success({uid:"layout-fixture-only",getIdTokenResult:async()=>({claims:{role:"student"}})});');return;
+ }
+ const file=path.resolve(root,'.'+pathname);
+ if(!file.startsWith(root+path.sep)){r.writeHead(403).end();return;}
+ try{
+  r.setHeader('Content-Type',/\.m?js$/.test(file)?'application/javascript':file.endsWith('.html')?'text/html; charset=utf-8':file.endsWith('.css')?'text/css':file.endsWith('.jpg')?'image/jpeg':file.endsWith('.webp')?'image/webp':'text/plain');
+  r.end(fs.readFileSync(file));
+ }catch{r.writeHead(404).end();}
+});
+(async()=>{
+ await new Promise(r=>server.listen(0,'127.0.0.1',r));
+ const browser=await chromium.launch(process.env.LP_TEST_CHROME?{executablePath:process.env.LP_TEST_CHROME}:{});
+ try{
+  fs.mkdirSync('qa/english-original-ui',{recursive:true});
+  for(const [name,width,height]of[['desktop',1165,800],['tablet',768,1024],['phone',390,844]]){
+   const page=await browser.newPage({viewport:{width,height},hasTouch:name!=='desktop'});
+   const errors=[];page.on('pageerror',e=>errors.push(e.message));
+   await page.addInitScript(()=>{
+    Object.defineProperty(window,'speechSynthesis',{value:{getVoices:()=>[],cancel(){},speak(u){u.onstart?.();u.onend?.();}}});
+   });
+   await page.goto(`http://127.0.0.1:${server.address().port}/fixture`);
+   await page.locator('#open').click();
+   const course=page.frameLocator('dialog iframe');
+   await course.locator('#lessonList .card').first().waitFor();
+   const ruby=course.locator('ruby.english-zhuyin'),
+         toggle=course.locator('#zhuyinToggle');
+   assert.equal(await ruby.count(),0);
+   assert.equal(await toggle.getAttribute('aria-pressed'),'false');
+   assert.equal(await page.locator('dialog').getByText('返回英文星球').count(),0);
+   assert.equal(await page.locator('dialog').getByText('英文星球・原創延伸').count(),0);
+   assert.equal(await page.locator('dialog').evaluate(d=>d.matches(':modal')),false);
+   assert.equal(await course.getByText(/選一課，開始練習|本機進度說明|本輪 0\/10|點地面可走動|已停止朗讀/).count(),0);
+   assert.equal(await course.locator('#lessonList .card').count(),8);
+   await course.locator('#stop').click();
+   assert.equal(await course.locator('#voiceStatus').textContent(),'');
+   assert.equal(await course.locator('#voiceStatus').evaluate(n=>n.getBoundingClientRect().height),0);
+   await toggle.click();
+   assert.equal(await toggle.getAttribute('aria-pressed'),'true');
+   assert(await ruby.count()>100);
+   assert.equal(await toggle.locator('ruby').count(),0);
+   const lesson=course.locator('#content>h2');
+   assert.equal(await lesson.textContent(),'Hello, My Classroom');
+   await course.locator('[data-grade="6"]').click();
+   await course.locator('[data-grade="6"][aria-pressed="true"]').waitFor();
+   assert(await ruby.count()>100);
+   await toggle.click();
+   assert.equal(await ruby.count(),0);
+   await course.locator('#mapView').click();
+   await course.locator('#mapStage canvas').waitFor({timeout:10000});
+   assert.equal(await course.locator('#mapNotice').textContent(),'');
+   assert.equal(await course.getByText(/點地面走動|方向鍵 \/ WASD 移動/).count(),0);
+   await course.locator('#classicView').click();
+   assert.equal(await course.locator('#mapStage canvas').count(),0);
+   assert.equal(await course.locator('html').evaluate(n=>n.scrollWidth>innerWidth),false);
+   await page.screenshot({path:`qa/english-original-ui/${name}.png`});
+   const logo=page.locator('.app-home-btn');
+   assert(await logo.evaluate(el=>{const r=el.getBoundingClientRect();return el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));}));
+   await logo.click();
+   await page.locator('dialog').waitFor({state:'detached'});
+   assert.equal(await page.locator('#screen').textContent(),'首頁');
+   assert.deepEqual(errors,[]);
+   await page.close();
+  }
+  console.log('PASS actual launcher + guarded course, synthetic auth: three sizes, default off, live toggle, compact 3D and actual outer logo hit.');
+ }finally{await browser.close();server.close();}
+})().catch(e=>{console.error(e);server.close();process.exitCode=1});
