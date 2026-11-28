@@ -1,4 +1,4 @@
-import {mountChinesePlanet} from './map-r9.mjs?v=20261121-r10';
+import {mountChinesePlanet} from './map-r9.mjs?v=20261128-chinese-math-panel';
 
 const url=(base,path)=>new URL(path,base);
 export function chineseR9CourseDestination(base,kind,value,{validLiteracy,seconds=null}={}){
@@ -60,11 +60,12 @@ export function openChineseR9({
   const cover=doc.createElement('section'),nav=doc.createElement('nav'),button=doc.createElement('button');
   const frame=doc.createElement('iframe'),status=doc.createElement('p');
   const saved={cover,frame,previous:doc.activeElement,timeout:null,disconnect:null};course=saved;
+  cover.className='han-course-mission math-mission-map';
+  nav.className='math-mission-heading';
   Object.assign(cover.style,{position:'absolute',inset:'0',display:'flex',flexDirection:'column',
-    background:'#0c1830',color:'#ecf2ff',overflow:'hidden',zIndex:'10'});
-  Object.assign(nav.style,{padding:'6px 12px',display:'flex',justifyContent:'flex-end',background:'#111d39'});
-  Object.assign(button.style,{minHeight:'44px',padding:'4px 14px',borderRadius:'12px',background:'#182a53',
-    color:'#fff',border:'1px solid #7397d4',font:'inherit'});
+    padding:'0',border:'0',borderRadius:'0',overflow:'hidden',zIndex:'10'});
+  Object.assign(nav.style,{padding:'6px 12px',justifyContent:'flex-start'});
+  Object.assign(button.style,{minHeight:'44px',padding:'4px 14px'});
   button.type='button';button.textContent='← 返回國語 3D 地圖';
   button.addEventListener('click',()=>requestCourseReturn());
   nav.append(button);
@@ -110,6 +111,13 @@ export function openChineseR9({
      if(course!==saved||!activeNow())return;
      if(protectedContent.hidden||!protectedContent.dataset.authUid){lockFrame();return;}
      if(protectedContent.dataset.authUid!==expectedUid){fail();return;}
+     // Only the verified 3D child is themed. Direct/standalone pages keep
+     // their existing appearance, A4 print rules and learning behavior.
+     if(!child.head.querySelector('link[data-han-math-course]')){
+      const css=child.createElement('link');css.rel='stylesheet';css.href=new URL('./course-math-panel.css?v=20261128-chinese-math-panel',import.meta.url);
+      css.dataset.hanMathCourse='';child.head.append(css);
+      child.body.dataset.hanMathCourse='';
+     }
      doc.defaultView.clearTimeout(saved.timeout);
      status.hidden=true;frame.inert=false;frame.style.visibility='';
     };
@@ -127,7 +135,7 @@ export function openChineseR9({
      const link=event.target?.closest?.('header a[href]');
      if(!link||link.target==='_blank'||!activeNow())return;
      if(new URL(link.href,child.baseURI).href!==new URL('index.html',doc.baseURI).href)return;
-     event.preventDefault();clearCourse(true);
+     event.preventDefault();event.stopImmediatePropagation();requestCourseReturn();
     };
     child.addEventListener('click',returnButton,true);child.addEventListener('click',returnLink);
     saved.disconnect=()=>{observer.disconnect();child.removeEventListener('click',returnButton,true);child.removeEventListener('click',returnLink);};

@@ -1,0 +1,21 @@
+/* Screen-only projection of the Math module-focus palette onto the existing
+ * protected reading/worksheet markup. A4 geometry and standalone pages are untouched. */
+@media screen {
+ body[data-han-math-course]{color-scheme:dark;background:linear-gradient(135deg,#07132e,#161638 64%,#111933);color:#f4f8ff;--ink:#f4f8ff;--line:rgba(115,222,255,.25);--han-accent:#73deff}
+ body[data-han-math-course]::before,body[data-han-math-course]::after{content:none}
+ body[data-han-math-course] main{width:min(100%,1180px);margin-inline:auto;padding:12px clamp(12px,2vw,24px) 24px}
+ body[data-han-math-course] main>header{margin:0 auto 12px;padding:8px 12px;min-height:44px;border:1px solid var(--line);border-radius:15px;background:rgba(8,19,58,.66)}
+ body[data-han-math-course] main>header .brand img{height:37px;width:auto}
+ body[data-han-math-course] main>.hero{padding-top:5px}
+ body[data-han-math-course] main>.workspace{gap:12px;margin-top:10px}
+ body[data-han-math-course] :is(.panel,.writing-panel,.notice,section:not(.sheet,.hero,.panel,.notice)) {background:linear-gradient(145deg,rgba(8,19,54,.76),rgba(19,13,57,.58));border:1px solid var(--line);border-radius:17px;color:#f4f8ff}
+ body[data-han-math-course] :is(.lesson-card,.word-option,.feedback,.draft-import,.segment,.catalog-card){background:rgba(8,19,58,.66);border-color:var(--line);color:#f4f8ff}
+ body[data-han-math-course] :is(a,.muted a,.external-links){color:#9de7ff}
+ body[data-han-math-course] :is(input:not([type=checkbox]),textarea,select){background:#132148;color:#f4f8ff;border-color:var(--line)}
+ body[data-han-math-course] button{border:1px solid #9fb6dc85;background:#263650;color:#f4f8ff;min-height:44px;border-radius:12px}
+ body[data-han-math-course] button:is(.primary,[aria-pressed=true]),body[data-han-math-course] .word-option.chosen{background:linear-gradient(115deg,#5b55bc,#246eb0);border-color:#a8deff;color:#fff}
+ body[data-han-math-course] :is(button,a,input,select,textarea):focus-visible{outline:2px solid #f9dc98;outline-offset:2px}
+ body[data-han-math-course] .timer{padding:.2em .55em;border:1px solid #b7b5ef;border-radius:999px;color:#ffe2a3}
+ body[data-han-math-course] .word-option small{color:#c2d5eb}
+ body[data-han-math-course] .sheet a{color:#433292}
+}

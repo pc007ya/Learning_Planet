@@ -10,6 +10,7 @@ const entry=`
 import {openChineseR9} from '/modules/chinese-planet/launch-r9.mjs';
 let active=true,notify;
 window.qaExpire=()=>{active=false;notify?.();};
+window.qaReset=()=>{active=true;sessionStorage.removeItem('qa-other-uid');};
 const button=document.querySelector('#open');
 button.onclick=()=>openChineseR9({grade:1,seconds:30,expectedUid:'fixture-student',isActive:()=>active,watchSession:cb=>{notify=cb;return()=>{notify=null;};}});
 `;
@@ -50,6 +51,13 @@ const server=http.createServer((req,res)=>{
   await page.locator('#open').click();
   const map=page.locator('dialog canvas');
   await map.waitFor({state:'visible',timeout:20000});
+  const panel=page.locator('dialog .han-map.math-mission-map.math-planet-art-review');
+  assert.equal(await panel.count(),1);
+  for(const selector of ['.math-mission-heading','.math-planet-stage','.math-mission-detail','.math-planet-course-grid'])assert.equal(await panel.locator(selector).count(),1,selector);
+  assert.equal(await page.locator('link[href*="math-mission-map/style.css"]').count(),1);
+  assert.equal(await page.locator('link[href*="math-mission-map/planet-art-v2.css"]').count(),1);
+  assert.equal(await panel.evaluate(el=>el.scrollWidth<=el.clientWidth+1),true);
+  assert.ok(await panel.locator('.math-planet-course-grid button b').first().innerText());
   const choose=async()=>{
    await page.locator('[data-map-action=stations]').click();
    const station=page.locator('dialog [data-station]').first();
@@ -66,6 +74,7 @@ const server=http.createServer((req,res)=>{
   await child.locator('[data-map-selected]').waitFor({state:'visible',timeout:20000});
   assert.equal(await child.locator('[data-map-selected]').getAttribute('data-map-lesson'),new URL(await frame.getAttribute('src')).searchParams.get('lesson'));
   assert.equal(await child.locator('#practice-app').getAttribute('data-auth-uid'),'fixture-student');
+  assert.equal(await child.locator('body[data-han-math-course]').count(),1);
   assert.ok(!(await map.isVisible()));
   const back=child.locator('header button[data-action=return]');
   if(hasTouch)await back.tap();else await back.click();
@@ -82,6 +91,31 @@ const server=http.createServer((req,res)=>{
   }
   await page.evaluate(()=>window.qaExpire());
   assert.equal(await page.locator('dialog').count(),0);
+  if(width>480){
+   await page.evaluate(()=>window.qaReset());
+   await page.locator('#open').click();
+   await map.waitFor({state:'visible'});
+   await panel.locator('[data-grade="6"]').click();
+   await panel.locator('[data-station]').first().waitFor({state:'visible'});
+   await choose();
+   assert.match(await frame.getAttribute('src'),/chinese-grade6\.html\?unit=zh-original-g6-/);
+   await child.locator('#grade6-app[data-auth-uid="fixture-student"] [data-action="start"]').waitFor({state:'visible'});
+   assert.equal(await child.locator('body[data-han-math-course]').count(),1);
+   await child.locator('[data-action="home"]').click();
+   await child.locator('[data-writing-unit]').first().click();
+   await child.locator('#writing-panel textarea').first().fill('這是測試用的未儲存練習。');
+   let dismissal=0;
+   page.once('dialog',async d=>{assert.equal(d.type(),'confirm');dismissal++;await d.dismiss();});
+   await child.locator('header a[href="index.html"]').click();
+   assert.equal(dismissal,1);
+   assert.ok(await frame.isVisible());
+   page.once('dialog',d=>d.accept());
+   await page.getByRole('button',{name:'← 返回國語 3D 地圖'}).click();
+   await frame.waitFor({state:'detached'});
+   await map.waitFor({state:'visible'});
+   assert.equal(await panel.locator('[data-grade="6"]').getAttribute('aria-pressed'),'true');
+   await page.evaluate(()=>window.qaExpire());
+  }
   assert.deepEqual(errors,[]);assert.deepEqual(blocked,[]);
   console.log(width,height,lessonId,'real workbook protected navigation + in-place return; no external requests');
   await page.close();

@@ -11,7 +11,7 @@ const authGate=origin+'/auth-v2/firebase-client.js';
 const parentHtml='<!doctype html><meta charset="utf-8"><button id="open">進入英文 3D</button><div id="who">測試學員</div><script type="module">\nimport {openEnglishOriginal} from "/modules/english-original/launch.mjs";document.querySelector("#open").onclick=()=>openEnglishOriginal({learnerId:"qa-r10-english",grade:1,isActive:()=>document.querySelector("#who").textContent==="測試學員",initialView:"map"});</script>';
 const authFixture='export const auth={};export function onAuthStateChanged(_auth,on){queueMicrotask(()=>on({uid:"qa-r10-english",async getIdTokenResult(){return {claims:{role:"student"}};}}));return ()=>{};}';
 (async()=>{
- const browser=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+ const browser=await chromium.launch({executablePath:process.env.LP_TEST_CHROME||undefined,args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
  try{
   for(const [width,height,touch] of [[1170,830,false],[768,955,true],[390,844,true]]){
    const context=await browser.newContext({viewport:{width,height},hasTouch:touch});
@@ -62,7 +62,14 @@ const authFixture='export const auth={};export function onAuthStateChanged(_auth
    assert.ok(walked,JSON.stringify({width,height,touch,points,trace,errors,outbound}));
    await labels().nth(1)[touch?'tap':'click']();
    const title=frame.locator('#content>h2');
-   await title.waitFor({state:'visible',timeout:30000});assert.equal(await title.innerText(),'Colors Around Me');
+   const selected=frame.locator('#englishMissionTitle'),start=frame.locator('#englishMissionStart');
+   assert.equal(await selected.innerText(),'Colors Around Me');
+   await frame.getByText('已抵達，可以進入課程。',{exact:true}).waitFor({state:'visible',timeout:30000});
+   assert.equal(await title.count(),0,'arrival is not course entry');
+   await start[touch?'tap':'click']();
+   await title.waitFor({state:'visible',timeout:30000});
+   assert.equal(await frame.locator('#content>section.math-mission-chart').count()>0,true);
+   assert.equal(await title.innerText(),'Colors Around Me');
    assert.equal(await frame.locator('#navigation').isHidden(),true);
    const frameBefore=page.frames()[1].url();
    await frame.locator('#returnEnglishMap')[touch?'tap':'click']();
@@ -70,6 +77,17 @@ const authFixture='export const auth={};export function onAuthStateChanged(_auth
    assert.equal(page.frames()[1].url(),frameBefore);
    assert.equal(await page.locator('#who').innerText(),'測試學員');
    assert.equal(await frame.locator('#content').isHidden(),true);
+   assert.equal(await selected.innerText(),'Colors Around Me');
+   const panel=frame.locator('#englishMissionPanel.math-mission-map.math-planet-map.math-planet-art-review');
+   assert.equal(await panel.locator('.math-mission-layout > .math-mission-chart + .math-mission-detail').count(),1);
+   assert.equal(await panel.locator('.math-planet-course-grid > button').count(),8);
+   assert.equal(await frame.locator('link[href*="math-mission-map/style.css"]').count(),1);
+   assert.equal(await frame.locator('link[href*="planet-art-v2.css"]').count(),1);
+   if(width===1170){
+    await frame.locator('#gradeTabs button[data-grade="6"]').click();
+    await frame.locator('#englishMissionPanel[data-grade="6"] #mapStage[data-renderer="webgl"]').waitFor();
+    assert.equal(await panel.locator('.math-planet-course-grid > button').count(),8);
+   }
    assert.deepEqual(outbound,[]);assert.deepEqual(errors,[]);
    await context.close();
   }
