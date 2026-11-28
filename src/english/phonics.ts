@@ -1,4 +1,6 @@
 import {SOUND_CARDS,uniqueWords,shuffled,AnswerGate,type SoundCard} from './phonics-data';
+type RecordedPhonics={play:(text:string,scope:string,fallback:()=>boolean,rate?:number)=>boolean;stop:()=>void;dispose:()=>void};
+type RecordedPhonicsFactory={create:(options:{isActive:()=>boolean})=>RecordedPhonics};
 type Group='vowels'|'consonants'|'reading';
 const names={vowels:'元音',consonants:'輔音',reading:'念讀卡'};
 const sound='<img src="images/ui/sound-rounded.svg" alt="">';
@@ -6,6 +8,7 @@ const escape=(s:string)=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replac
 export class PhonicsLab{
   private group:Group;private page=0;private selected=0;private listen=false;private muted=false;private slow=false;
   private queue:SoundCard[]=[];private question=0;private gate?:AnswerGate;private options:SoundCard[]=[];private correct=0;private note='';private abort=new AbortController();
+  private recorded=(window as Window & {LPRecordedEnglish?:RecordedPhonicsFactory}).LPRecordedEnglish?.create({isActive:()=>!this.muted&&!this.abort.signal.aborted&&this.host.isConnected});
   private imageRetries=new WeakSet<HTMLImageElement>();
   constructor(private host:HTMLElement){
     this.group=['vowels','consonants','reading'].includes(host.dataset.phonicsGroup||'')?host.dataset.phonicsGroup as Group:'vowels';
@@ -32,11 +35,15 @@ export class PhonicsLab{
   }
   private cards(){return this.group==='reading'?uniqueWords(SOUND_CARDS):SOUND_CARDS.filter(c=>c.group===this.group);}
   private say(text:string){
-    if(this.muted)return;if(!('speechSynthesis' in window)){this.note='這個瀏覽器無語音，請和家長一起念';this.render();return;}
-    this.stopVoice();const u=new SpeechSynthesisUtterance(text);u.lang='en-US';u.rate=this.slow?.60:.82;const voice=speechSynthesis.getVoices().find(v=>/^en[-_]US$/i.test(v.lang));if(voice)u.voice=voice;
-    u.onerror=e=>{if(!['canceled','interrupted'].includes(e.error)){this.note='語音未播放，請再點一次喇叭';this.render();}};speechSynthesis.speak(u);
+    if(this.muted)return;
+    const fallback=()=>this.sayDevice(text);
+    if(this.recorded)this.recorded.play(text,'phonics',fallback,this.slow?.74:1);else fallback();
   }
-  private stopVoice(){if('speechSynthesis' in window)speechSynthesis.cancel();}
+  private sayDevice(text:string){if(!('speechSynthesis' in window)){this.note='這個瀏覽器無語音，請和家長一起念';this.render();return false;}
+    this.stopVoice();const u=new SpeechSynthesisUtterance(text);u.lang='en-US';u.rate=this.slow?.60:.82;const voice=speechSynthesis.getVoices().find(v=>/^en[-_]US$/i.test(v.lang));if(voice)u.voice=voice;
+    u.onerror=e=>{if(!['canceled','interrupted'].includes(e.error)){this.note='語音未播放，請再點一次喇叭';this.render();}};speechSynthesis.speak(u);return true;
+  }
+  private stopVoice(){this.recorded?.stop();if('speechSynthesis' in window)speechSynthesis.cancel();}
   private newQuestion(){const q=this.queue[this.question];if(!q){this.gate=undefined;return;}this.options=shuffled([q,...shuffled(uniqueWords(this.cards()).filter(c=>c.word!==q.word)).slice(0,3)]);this.gate=new AnswerGate(q.id,this.options.map(c=>c.id));}
   private start(){this.listen=true;this.queue=shuffled(uniqueWords(this.cards())).slice(0,10);this.question=0;this.correct=0;this.note='先聽，再選一張';this.newQuestion();this.render();this.say(this.queue[0].word);}
   private action(a:string){
@@ -61,5 +68,5 @@ export class PhonicsLab{
     this.host.innerHTML=`<section class="ph-shell" aria-label="一年級發音工坊"><header><button data-action="back" aria-label="返回英文">←</button><h2>發音工坊</h2><div class="ph-header-controls">${controls}</div><button data-action="slow" aria-pressed="${this.slow}" aria-label="慢速發音">0.6×</button><button data-action="mute" aria-pressed="${this.muted}" aria-label="${this.muted?'開啟':'關閉'}語音">${this.muted?'◌':sound}</button></header><nav aria-label="發音單元">${Object.entries(names).map(([id,n])=>`<button data-action="${id}" aria-pressed="${this.group===id&&!this.listen}">${n}</button>`).join('')}<button data-action="listen" aria-pressed="${this.listen}">聽音四選一</button></nav><div class="ph-body ${this.listen?'is-listening':''}">${content}</div>${!this.listen&&this.note?`<p class="ph-notice" role="status">${escape(this.note)}</p>`:''}</section>`;
 
   }
-  destroy(){this.abort.abort();this.stopVoice();}
+  destroy(){this.abort.abort();this.stopVoice();this.recorded?.dispose();}
 }

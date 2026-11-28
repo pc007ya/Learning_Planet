@@ -19,8 +19,9 @@
 <script src="./sci-art.js"></script>
 <script src="./science-rollout.js"></script>
 <script src="./modules/english-original/weekly-bank.js?v=20261117"></script>
-<script src="./english-vocabulary-tools.js?v=20261026"></script>
-<script src="./story-vocabulary-quiz.js?v=20261026-2"></script>
+<script src="./english-en-us-20261128.js"></script>
+<script src="./english-vocabulary-tools.js?v=20261128-en-us"></script>
+<script src="./story-vocabulary-quiz.js?v=20261128-en-us"></script>
 <link rel="stylesheet" href="./story-vocabulary-quiz.css?v=20261026-2">
 <link rel="stylesheet" href="./modules/math-mission-map/style.css?v=20261115-walk-zoom-v1">
 <link rel="stylesheet" href="./modules/nature-planet/inline.css?v=20261115-reading-v1">
@@ -5944,6 +5945,7 @@ class Component extends DCLogic {
     const previousScreen = this.lastResourceScreen ?? prevState?.screen;
     this.lastResourceScreen = this.state.screen;
     if (previousScreen !== this.state.screen) {
+      if (/^english/.test(previousScreen||''))window.LPEnglishVocabulary?.stopRecording();
       if(previousScreen === 'englishLibrary')window.LPEnglishVocabulary?.cancel();
       if (previousScreen === 'plantWaterLab') this.clearPlantTimers();
       if (previousScreen === 'dayNightLab') this.clearDayNightTimers();
@@ -5978,6 +5980,7 @@ class Component extends DCLogic {
     }
   }
   componentWillUnmount() {
+    window.LPEnglishVocabulary?.stopRecording();
     this.closeEnglishOriginal?.();
     this.cancelGachaRound?.();
     this.mathCourseRequest = (this.mathCourseRequest || 0) + 1;
@@ -6441,16 +6444,16 @@ class Component extends DCLogic {
     });
   }
   englishShuffle(items) { return items.slice().sort(() => Math.random() - .5); }
-  speakEnglish(word) {
+  speakEnglish(word, scope) {
     if (!word || this.state.speechMuted) return;
-    if(!window.LPEnglishVocabulary?.speak(word))this.flash("此裝置暫時無法播放英文聲音。");
+    if(!window.LPEnglishVocabulary?.speak(word,scope||("legacy-g"+this.state.grade)))this.flash("此裝置暫時無法播放英文聲音。");
   }
   englishVoiceControls() {
     const api=window.LPEnglishVocabulary,voices=api?.voices()||[],selected=api?.choose(voices);
     return React.createElement("details",{className:"english-voice-settings"},
       React.createElement("summary",null,"英文聲音 · "+(selected?.name||"裝置預設")),
-      React.createElement("p",null,"點選聲音試聽並套用。各裝置提供的聲音可能不同。"),
-      React.createElement("div",{className:"english-voice-options"},voices.map(v=>React.createElement("button",{key:v.voiceURI+v.lang,type:"button","aria-pressed":v===selected,onClick:()=>{api.select(v);this.speakEnglish("Hello! Let's learn a new word. Butterfly.");}},v.name+" · "+v.lang))),
+      React.createElement("p",null,"固定教材優先播放美式配音；只有未收錄或音檔無法播放時才使用下方裝置聲音。"),
+      React.createElement("div",{className:"english-voice-options"},voices.map(v=>React.createElement("button",{key:v.voiceURI+v.lang,type:"button","aria-pressed":v===selected,onClick:()=>{api.select(v);api.speakDevice("Hello! Let's learn a new word. Butterfly.");}},v.name+" · "+v.lang))),
       !voices.length&&React.createElement("p",null,"正在取得裝置聲音；如無英文聲音，請於裝置設定下載英文語音。"));
   }
   startEnglishUnit(unit) {
@@ -10091,6 +10094,7 @@ class Component extends DCLogic {
   toggleSpeechMute() {
     const muted = !this.state.speechMuted;
     saveSpeechMuted(muted);
+    if (muted) window.LPEnglishVocabulary?.stopRecording();
     if (muted && typeof speechSynthesis !== "undefined") speechSynthesis.cancel();
     if (muted && this.presenterVoiceAudio) { this.presenterVoiceAudio.pause(); this.presenterVoiceAudio.currentTime = 0; }
     this.setState({ speechMuted: muted });
@@ -11285,7 +11289,7 @@ class Component extends DCLogic {
       englishWordCount: englishFiltered.length,
       englishWordCountLabel: englishFiltered.length + (storyLibrary ? " 張字卡" : " words"),
       englishCategories: englishCategoriesRaw.map((label) => ({ label, go: () => this.setState({ englishCategory: label, englishPage: 0 }), bg: s.englishCategory === label ? "#2b1f57" : "#fff", fg: s.englishCategory === label ? "#fff" : "#7c74a8", border: s.englishCategory === label ? "#2b1f57" : "#ece7ff" })),
-      englishLibraryWords: englishFiltered.slice(englishPage * englishPageSize, (englishPage + 1) * englishPageSize).map((word) => Object.assign({}, word, { image: storyLibrary ? word.image : this.englishImageForWord(word), sourceLabel: storyLibrary ? "#"+word.book+" "+word.bookTitle : "", speak: () => this.speakEnglish(word.word) })),
+      englishLibraryWords: englishFiltered.slice(englishPage * englishPageSize, (englishPage + 1) * englishPageSize).map((word) => Object.assign({}, word, { image: storyLibrary ? word.image : this.englishImageForWord(word), sourceLabel: storyLibrary ? "#"+word.book+" "+word.bookTitle : "", speak: () => this.speakEnglish(word.word, storyLibrary ? "story-"+word.book : undefined) })),
       englishPageLabel: (englishPage + 1) + " / " + englishPageCount + " 頁",
       englishPrevDisabled: englishPage <= 0, englishNextDisabled: englishPage >= englishPageCount - 1,
       englishPrevPage: () => this.setState({ englishPage: Math.max(0, englishPage - 1) }), englishNextPage: () => this.setState({ englishPage: Math.min(englishPageCount - 1, englishPage + 1) }),
