@@ -35,7 +35,10 @@ test('stops stale audio, supports slow mode, falls back only when current, and c
 test('both course entry modes preserve the existing access loader and one speaker hook',()=>{
  const original=read('../modules/english-original/index.html');const home=read('../index.html');
  assert.match(original,/data-page-access data-entry="..\/..\/auth-v2\/page-script-loader\.mjs"/);
- assert.match(original,/<script src="..\/..\/english-en-us-20261128\.js"/);
+ const active=[...original.matchAll(/<script\b[^>]*>/g)].map(x=>x[0]).filter(s=>!s.includes('application/x-lp-deferred'));
+ assert.equal(active.length,1);
+ assert.match(active[0],/data-page-access/);
+ assert.match(original,/if\(!candidateDisposed&&hostActive\(\)\)\{\s*const audioScript.*english-en-us-20261128\.js/);
  assert.match(original,/voiceButton\('朗讀整篇'.+unit\.passage\.join/);
  assert.match(original,/voiceButton\('播放題目單字'.+q\.spokenPrompt/);
  assert.match(original,/recordedSpeech\?\.dispose\(\);englishSpeech\?\.dispose\(\)/);

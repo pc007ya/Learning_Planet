@@ -20,7 +20,7 @@ main[data-english-view="map"]>.toolbar{margin:0;padding:0 0 4px}
 #content[data-entered-from-map] button{min-height:44px}
 #returnEnglishMap{width:44px;min-height:44px;line-height:1;padding:0 6px;font-size:22px;border-color:#a9ccfa99}
 @media(max-width:480px){main[data-english-view="map"]{padding-inline:6px}#gradeTabs button{padding:4px 8px}}
-</style><style>[data-auth-content][hidden]{display:none!important}[hidden]{display:none!important}[data-auth-content]{display:contents}</style><script src="../../english-en-us-20261128.js"></script><body><p id="page-auth-status" role="status">正在確認登入…</p><div data-auth-content hidden inert><main><div id="englishTools" data-no-zhuyin><div id="englishModes" role="group" aria-label="課程顯示模式"></div><div class="course-tools"><button type="button" class="compact-control" id="zhuyinToggle" aria-label="注音" aria-pressed="false" title="開啟／關閉注音">ㄅ</button><button type="button" class="compact-control" id="stop" aria-label="停止朗讀" title="停止朗讀">■</button></div></div><details><summary>教材說明</summary><p class="muted">原創延伸試教版，與既有英文遊戲並存。48 個原創延伸單元，年級僅為試教分組，不代表康軒／南一學期同步。出版社、冊次、學年仍待核；裝置朗讀不是發音評分。288 個詞項均有教學配圖；文法、時間與單位示意須配合說明，不作獨立看圖測驗。</p></details><div class="toolbar"><div id="gradeTabs" role="group" aria-label="選擇年級"></div><select id="grade" aria-label="選擇課程" hidden></select></div><p id="voiceStatus" role="status"></p><div id="navigation" hidden>
+</style><style>[data-auth-content][hidden]{display:none!important}[hidden]{display:none!important}[data-auth-content]{display:contents}</style><body><p id="page-auth-status" role="status">正在確認登入…</p><div data-auth-content hidden inert><main><div id="englishTools" data-no-zhuyin><div id="englishModes" role="group" aria-label="課程顯示模式"></div><div class="course-tools"><button type="button" class="compact-control" id="zhuyinToggle" aria-label="注音" aria-pressed="false" title="開啟／關閉注音">ㄅ</button><button type="button" class="compact-control" id="stop" aria-label="停止朗讀" title="停止朗讀">■</button></div></div><details><summary>教材說明</summary><p class="muted">原創延伸試教版，與既有英文遊戲並存。48 個原創延伸單元，年級僅為試教分組，不代表康軒／南一學期同步。出版社、冊次、學年仍待核；裝置朗讀不是發音評分。288 個詞項均有教學配圖；文法、時間與單位示意須配合說明，不作獨立看圖測驗。</p></details><div class="toolbar"><div id="gradeTabs" role="group" aria-label="選擇年級"></div><select id="grade" aria-label="選擇課程" hidden></select></div><p id="voiceStatus" role="status"></p><div id="navigation" hidden>
 <section class="math-mission-map math-planet-map math-planet-art-review" id="englishMissionPanel" aria-label="英文課程地圖" data-expanded="false" data-layout-revision="20261108-expanded-layout-v1" hidden>
  <div class="math-mission-heading"><div><h2 id="englishMissionHeading">英文課程地圖</h2></div><div class="math-planet-heading-actions"><button id="englishExpand" type="button" aria-pressed="false">展開地表</button></div></div>
  <div class="math-planet-summary"><span id="englishMissionCount"></span></div>
@@ -215,9 +215,12 @@ function disposeCandidate(){if(candidateDisposed)return;candidateDisposed=true;d
 window.LPEnglishCandidate={dispose:disposeCandidate};window.addEventListener('keydown',event=>{if(event.key==='Escape'&&!event.defaultPrevented&&hostActive())hostContract.onEscape?.();});window.addEventListener?.('pagehide',disposeCandidate);hostContract?.signal?.addEventListener?.('abort',disposeCandidate,{once:true});if(hostContract?.signal?.aborted)disposeCandidate();
 
 englishSpeech=LPEnglishSpeech.create({synth:window.speechSynthesis,Utterance:typeof SpeechSynthesisUtterance==='function'?SpeechSynthesisUtterance:null,isActive:hostActive,onStatus:text=>{const status=$('#voiceStatus');if(status)status.textContent=/不支援朗讀|無法播放/.test(text)?text:'';}});if(candidateDisposed)englishSpeech.dispose();
-recordedSpeech=window.LPRecordedEnglish?.create({isActive:hostActive});
-if(candidateDisposed)recordedSpeech?.dispose();
-else document.addEventListener('visibilitychange',()=>{if(document.hidden)stopEnglishPlayback();});
+function installRecordedSpeech(){if(!candidateDisposed&&hostActive()&&!recordedSpeech)recordedSpeech=window.LPRecordedEnglish?.create({isActive:hostActive});}
+if(!candidateDisposed&&hostActive()){
+ const audioScript=document.createElement('script');audioScript.src='../../english-en-us-20261128.js';
+ audioScript.addEventListener('load',installRecordedSpeech,{once:true});document.head.append(audioScript);
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)stopEnglishPlayback();});
+}
 function say(text){const device=()=>englishSpeech.speak(text);return recordedSpeech?recordedSpeech.play(text,unit.id,device):device();}
 function stopEnglishPlayback(){recordedSpeech?.stop();englishSpeech?.stop();}
 function voiceButton(label,parent,read){const b=el('button','🔊',parent);b.type='button';b.setAttribute('aria-label',label);b.title=label;b.onclick=()=>say(read());return b;}
