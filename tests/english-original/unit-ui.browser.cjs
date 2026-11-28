@@ -26,7 +26,7 @@ const server=http.createServer((q,r)=>{
 });
 (async()=>{
  await new Promise(r=>server.listen(0,'127.0.0.1',r));
- const browser=await chromium.launch(process.env.LP_TEST_CHROME?{executablePath:process.env.LP_TEST_CHROME}:{});
+ const browser=await chromium.launch({executablePath:process.env.LP_TEST_CHROME||undefined,args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
  try{
   fs.mkdirSync('qa/english-original-ui',{recursive:true});
   for(const [name,width,height]of[['desktop',1165,800],['tablet',768,1024],['phone',390,844]]){
