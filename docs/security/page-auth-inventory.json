@@ -430,5 +430,9 @@
   {
     "path": "science/galaxy/index.html",
     "classification": "route-shell"
+  },
+  {
+    "path": "experiments/3d/discovery-1127/index.html",
+    "classification": "unguarded"
   }
 ]

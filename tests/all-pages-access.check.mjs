@@ -5,8 +5,8 @@ import {execFileSync} from 'node:child_process';
 import {loadPageScripts} from '../auth-v2/page-script-loader.mjs';
 const inventory=JSON.parse(fs.readFileSync(new URL('../docs/security/page-auth-inventory.json',import.meta.url)));
 const scoped=inventory.filter(x=>['unguarded','story-guard','parent-host'].includes(x.classification)&&!/^(chinese-|docs\/|qa\/)/.test(x.path));
-test('72 additional direct pages have an initial lock and a single gate; original scripts are inert',()=>{
- assert.equal(scoped.length,72);
+test('73 additional direct pages have an initial lock and a single gate; original scripts are inert',()=>{
+ assert.equal(scoped.length,73);
  for(const {path:p} of scoped){
   const html=fs.readFileSync(p,'utf8');
   assert.match(html,/data-auth-content hidden inert/,p);
