@@ -46,3 +46,29 @@ test('both course entry modes preserve the existing access loader and one speake
  assert.match(home,/LPEnglishVocabulary\?\.speak\(word,scope/);
  assert.match(home,/if \(muted\) window\.LPEnglishVocabulary\?\.stopRecording\(\)/);
 });
+
+for(const [viewMode,mapLesson,action] of [['map',true,'returnToEnglishMap()'],['classic',false,"showEnglishMode('map')"]]){
+ test(action+' stops a playing recording and cancels late fallback',async()=>{
+ const {runInNewContext}=await import('node:vm');
+ const original=read('../modules/english-original/index.html');
+ const fn=(name)=>{
+   const match=original.match(new RegExp('^function '+name+'[(][^\\n]*\\{(?:[^\\n]*\\}\\n|\\n[\\s\\S]*?^\\}\\n)','m'));
+   assert.ok(match,'missing navigation function '+name);return match[0];
+ };
+   let fallbackCount=0,deviceStops=0,navRenders=0;
+   const recordedSpeech=api.create({AudioCtor:FakeAudio,isActive:()=>true});
+   assert.equal(recordedSpeech.play('Hello! I am Yuyu. This is a book. This is a pen. This is a bag. This is a desk.','en-g1-01',()=>{fallbackCount++;return true;}),true);
+   const active=FakeAudio.last;assert.ok(active.src.endsWith('.mp3'));
+   const queuedMediaError=active.onerror;assert.equal(typeof queuedMediaError,'function');
+   const context={viewMode,mapLesson,hostActive:()=>true,recordedSpeech,englishSpeech:{stop:()=>deviceStops++},setEnglishContent:()=>{},renderNavigation:()=>navRenders++,$:()=>({focus(){}})};
+   runInNewContext(fn('stopEnglishPlayback')+fn('returnToEnglishMap')+fn('showEnglishMode')+action,context);
+   assert.equal(context.viewMode,'map');
+   assert.equal(context.mapLesson,false);
+   assert.equal(navRenders,1);
+   assert.equal(deviceStops,1);
+   assert.equal(active.paused,true,action+' leaves the recording playing');
+   assert.equal(active.src,undefined);
+   queuedMediaError();
+   assert.equal(fallbackCount,0,action+' permits delayed device speech');
+ });
+}

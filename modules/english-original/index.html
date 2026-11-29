@@ -103,11 +103,11 @@ function selectLesson(id,fromMap=false){
 function stopMap(){mapRequest++;mapHandle?.dispose();mapHandle=null;$('#englishMissionCanvas')?.replaceChildren();}
 function returnToEnglishMap(){
  if(!hostActive()||!mapLesson)return;
- englishSpeech?.stop();mapLesson=false;setEnglishContent();renderNavigation();$('#mapView').focus();
+ stopEnglishPlayback();mapLesson=false;setEnglishContent();renderNavigation();$('#mapView').focus();
 }
 function showEnglishMode(mode){
  if(!hostActive())return;
- if(viewMode==='classic'&&mode==='map')englishSpeech?.stop();
+ if(viewMode==='classic'&&mode==='map')stopEnglishPlayback();
  mapLesson=false;viewMode=mode;if(mode==='classic')render();setEnglishContent();renderNavigation();
 }
 function chooseEnglishGrade(grade){
