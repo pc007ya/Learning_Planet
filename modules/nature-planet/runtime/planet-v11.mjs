@@ -394,6 +394,12 @@ export function createNaturePlanetScene(container, options = {}, loadModules = l
       const shipKeepout=(details||flightPlatform)?.conditionalShipKeepout;
       const parkedPhysicsData=shipKeepout?{...activePhysicsData,obstacles:[...activePhysicsData.obstacles,{...shipKeepout}]}:activePhysicsData;
       physics=createWalking(THREE,()=>crew&&state.landed?crew.physicsData:manualLanding&&state.landed&&state.rocketReady&&(!flight?.active||flight.position.y<=craftLanding[1]+.4)?parkedPhysicsData:activePhysicsData,()=>meshes);
+      if(grade<=2&&data.subject==='life'){
+        const {installLifeLandmarks}=await import('./life-landmarks.mjs?v=20261129-life-handcrafted-v1');
+        if(life.disposed||assets.signal.aborted)return false;
+        const lifeLandmarks=installLifeLandmarks(THREE,terrain,data,toWorld,{landscapeRoot:landscape?.root,floorAt:(x,z)=>physics.floor(x,z)});
+        if(lifeLandmarks)life.own(()=>lifeLandmarks.dispose());
+      }
       landmarkCamera=createLandmarkViewCamera({stationsData:data.stationsData,defaultFollowOffset:data.view?.followOffset||[19,24,31],floorAt:(x,z)=>physics.floor(x,z)});
       ocean.refreshGround();
       dayNight.bindTerrain(terrain,data,{floor:(x,z)=>physics.floor(x,z),shadowRoots:[landscape?.root,details?.root,flightPlatform?.root,character].filter(Boolean)});life.own(()=>dayNight?.dispose());
