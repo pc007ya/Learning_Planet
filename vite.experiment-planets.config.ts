@@ -8,7 +8,7 @@ export default defineConfig({
     outDir: 'modules/experiment-planets',
     emptyOutDir: true,
     lib: {
-      entry: {planet:resolve(__dirname, 'src/experiment-planets/app.ts'),legacy:resolve(__dirname,'src/experiment-planets-legacy/app.ts')},
+      entry: {discovery:resolve(__dirname,'src/science-discovery/app.mjs'),planet:resolve(__dirname, 'src/experiment-planets/app.ts'),legacy:resolve(__dirname,'src/experiment-planets-legacy/app.ts')},
       formats: ['es'],
       fileName: (_format,entryName) => entryName+'.js',
     },

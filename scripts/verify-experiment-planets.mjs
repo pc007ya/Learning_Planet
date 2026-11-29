@@ -1,4 +1,5 @@
 import { installLocalStudentFixture } from './browser-auth-fixture.mjs';
+import {verifyDiscovery} from './verify-science-discovery.mjs';
 import {chromium} from 'playwright';
 import {mkdir,writeFile} from 'node:fs/promises';
 import assert from 'node:assert/strict';
@@ -60,7 +61,8 @@ async function verifyQuiz(page,planet,reading,suffix){
  await page.screenshot({timeout:45000,path:`${output}/${suffix}-quiz-${reading?'on':'off'}.png`});await page.locator('#ep-quiz-close').click();await page.locator('#ep-quiz').waitFor({state:'hidden'});assert.deepEqual(await diagnostics(page),before,'Opening/closing quiz changed the paused experiment');
 }
 try{
- const hub=await browser.newPage({viewport:{width:1024,height:600},deviceScaleFactor:1});await installLocalStudentFixture(hub.context());const response=await hub.goto(root,{waitUntil:'domcontentloaded'});assert(response?.ok(),'Hub unavailable');await hub.locator('.card').first().waitFor({state:'visible'});assert.equal(await hub.locator('.card').count(),6);await hub.screenshot({timeout:45000,path:`output/hub-1024x600.png`.replace('output',output)});await hub.close();
+ const hub=await browser.newPage({viewport:{width:1024,height:600},deviceScaleFactor:1});await installLocalStudentFixture(hub.context());const response=await hub.goto(root,{waitUntil:'domcontentloaded'});assert(response?.ok(),'Hub unavailable');await hub.locator('.card').first().waitFor({state:'visible'});assert.equal(await hub.locator('.card').count(),6);await hub.screenshot({timeout:45000,path:`output/hub-1024x600.png`.replace('output',output)});assert.equal(await hub.locator('a[href="./discovery-1127/"]').count(),1);await hub.close();
+ if (['localhost','127.0.0.1'].includes(new URL(root).hostname)) await verifyDiscovery({browser,root,planets,sizes,output});
  for(const size of sizes)for(const planet of planets){
   const context=await browser.newContext({viewport:size,deviceScaleFactor:1});await installLocalStudentFixture(context);const page=await context.newPage();page.setDefaultTimeout(10000);const pageErrors=[];const appChunks=new Set();page.on('response',response=>{if(/\/chunks\/app-[^/]+\.js/.test(response.url()))appChunks.add(response.url());});page.on('pageerror',error=>pageErrors.push(String(error)));const suffix=`${planet}-${size.width}x${size.height}`;
   try{
