@@ -31,7 +31,7 @@ export default {
       <linearGradient id="flt-glass" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#496d8b" stop-opacity=".5"/><stop offset=".42" stop-color="#132c43" stop-opacity=".65"/><stop offset="1" stop-color="#6484aa" stop-opacity=".5"/></linearGradient>
       <pattern id="flt-grains" width="8" height="6" patternUnits="userSpaceOnUse"><rect width="8" height="6" fill="#dcb477"/><circle cx="2" cy="2" r=".85" fill="#7a513f"/><circle cx="6" cy="4" r=".7" fill="#925f42"/></pattern>
     </defs>
-    <rect x="8" y="8" width="624" height="292" rx="25" fill="url(#flt-bg)" stroke="#7cadd0" stroke-opacity=".55" stroke-width="2"/>
+    <rect x="8" y="8" width="624" height="292" rx="25" fill="url(#flt-bg)" fill-opacity=".63" stroke="#7cadd0" stroke-opacity=".55" stroke-width="2"/>
     <path d="M320 24V274M25 261H615M25 273H615" stroke="#6f8ba4" stroke-opacity=".4" stroke-width="2"/>
     ${[160,480].map((x,i)=>`<g data-column="${i}" transform="translate(${x} 0)">
       <rect x="-111" y="25" width="222" height="29" rx="14" fill="#2a475f"/>
@@ -44,7 +44,7 @@ export default {
       <path data-sand d="" fill="url(#flt-grains)" stroke="#edd39a" stroke-width="1"/>
       <path d="M-39 126 0 150 39 126" stroke="#fff1cb" stroke-width="3" fill="none" stroke-linecap="round"/>
       <path data-drip d="M0 172c5 10 5 13 0 13s-5-3 0-13Z" fill="#9fe6f1" opacity="0"/>
-      <path d="M-65 188H62l-7 67H-55l-7-66Z" fill="url(#flt-glass)" stroke="#c3e5f3" stroke-width="2.5" stroke-linejoin="round"/>
+      <image href="${new URL('../art/filter-prop.webp',import.meta.url).href}" x="-65" y="185" width="131" height="73" preserveAspectRatio="none" opacity=".85"/>
       <rect data-water x="-50" y="253" width="101" height="0" rx="4" opacity=".93"/>
       <g data-motes fill="#4d3224">${Array.from({length:9},(_,j)=>`<circle cx="${-38+(j*37)%78}" cy="${249-(j%4)*4}" r="${j%3===0?2:1.5}" opacity="0"/>`).join('')}</g>
       <path d="M52 203H35m16 13H38m12 13H35m14 12H38" stroke="#ecf8ff" stroke-width="2"/>

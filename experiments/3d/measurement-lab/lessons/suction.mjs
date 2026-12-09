@@ -34,8 +34,8 @@ function cupArt(tag, massG, vented, attached) {
     <path d="M50 32h9q16 15 35 17h22q19-2 35-17h9q-19 21-41 24l-4 11H95l-4-11Q69 53 50 32Z" fill="url(#scCup${tag})" stroke="#d4d2ff" stroke-width="1.5" stroke-linejoin="round"/>
     <path d="M100 67v11q5 8 10 0V67" fill="none" stroke="#d4d2ff" stroke-width="3" stroke-linecap="round"/>
     ${hanging ? `<path d="M105 83v6" stroke="#ffe5a3" stroke-width="2.5"/>
-     <rect x="73" y="89" width="64" height="22" rx="5" fill="url(#scMass${tag})" stroke="#ffedb8"/>
-     <text x="105" y="104" fill="#382b21" font-size="12" font-family="system-ui" font-weight="900" text-anchor="middle">${massG} g</text>` : ''}
+     <image href="${new URL('../art/suction-prop.webp',import.meta.url).href}" x="85" y="81" width="40" height="33" preserveAspectRatio="none"/>
+     <text x="105" y="125" fill="#fff0c8" font-size="12" font-family="system-ui" font-weight="900" text-anchor="middle">${massG} g</text>` : ''}
    </g>
    ${vented ? `<path d="M177 44h-30q-12 0-18 6" stroke="#fff4ad" stroke-width="2" stroke-dasharray="4 3" fill="none" marker-end="url(#scAir${tag})"/>
     <circle cx="151" cy="31" r="4" fill="#ffe596" stroke="#593e6d" stroke-width="1.5"/>` : ''}
@@ -74,7 +74,7 @@ const lesson = {
     add(doc,stage,'div','水平玻璃板下｜向下拉的模型','font-weight:750;font-size:.83rem;text-align:center;color:#c4e8ff');
     const grid = add(doc,stage,'div',null,'display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;min-width:0');
     const cards = ['A','B'].map((key,i)=>{
-      const cell = add(doc,grid,'section',null,'min-width:0;display:grid;align-content:start;gap:4px;border:1px solid #9cd6f660;border-radius:13px;padding:5px;background:linear-gradient(165deg,#153857,#242146)');
+      const cell = add(doc,grid,'section',null,'min-width:0;display:grid;align-content:start;gap:4px;border:1px solid #9cd6f660;border-radius:13px;padding:5px;background:linear-gradient(165deg,#153857bd,#242146d4)');
       add(doc,cell,'strong',key+' 吸盤','text-align:center;font-size:.94rem');
       const visual = add(doc,cell,'div',null,'min-width:0'); visual.dataset.suctionArt=key;
       const label = add(doc,cell,'div',null,'text-align:center;font-weight:700;font-size:.78rem'); label.dataset.suctionState=key;
@@ -89,7 +89,7 @@ const lesson = {
     weight.dataset.suctionWeight='500';
     weight.setAttribute('aria-label','選取 500 公克砝碼');
     weight.style.cssText += ';min-height:44px';
-    weight.innerHTML=`<svg aria-hidden="true" viewBox="0 0 36 28" width="29" height="23" style="vertical-align:middle;pointer-events:none"><path d="M14 8c0-5 8-5 8 0v2h-8Z" fill="none" stroke="#ffd998" stroke-width="2"/><path d="M8 10h20l4 15H4Z" fill="#e6a657" stroke="#ffdfa3" stroke-width="1.5" stroke-linejoin="round"/></svg> <span>500 g 砝碼</span>`;
+    weight.innerHTML=`<img class="lab-part" alt="" src="${new URL('../art/suction-prop.webp',import.meta.url).href}"> <span>500 g 砝碼</span>`;
     const vent = api.button('打開 B 的進氣孔',()=>{
       if(open) return;
       open=true; fallen[1]=true; render();

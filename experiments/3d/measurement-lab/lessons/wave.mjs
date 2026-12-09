@@ -49,7 +49,7 @@ const lesson={
   </style>
   <svg viewBox="0 0 600 304" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
    <defs><linearGradient id="lpWaveBase" x2="0" y2="1"><stop stop-color="#694333"/><stop offset="1" stop-color="#2f283c"/></linearGradient><pattern id="lpWaveGrid" width="20" height="16" patternUnits="userSpaceOnUse"><path d="M20 0H0V16" fill="none" stroke="#4e8f9c" stroke-opacity=".23"/></pattern></defs>
-   <rect x="12" y="10" width="576" height="78" rx="22" fill="url(#lpWaveBase)" stroke="#a46e46"/>
+   <rect x="12" y="10" width="576" height="78" rx="22" fill="url(#lpWaveBase)" fill-opacity=".86" stroke="#a46e46"/>
    <path d="M73 46H540" stroke="#a4a5b2" stroke-width="3" stroke-dasharray="7 6"/>
    <path data-wave-string d="M73 46H540" stroke="#ffdc8d" stroke-width="5" stroke-linecap="round"/>
    <path d="M53 23v45M73 26v38" stroke="#b7855a" stroke-width="9" stroke-linecap="round"/>
@@ -63,7 +63,7 @@ const lesson={
    <text x="436" y="287" fill="#c8eaf4" font-size="12">模型波形 · 12 毫秒</text>
   </svg>`;
   const bridge=doc.createElement('button');
-  bridge.type='button';bridge.className='wave-slider';bridge.textContent='琴橋';bridge.dataset.waveBridge='';
+  bridge.type='button';bridge.className='wave-slider';bridge.innerHTML='<img class="lab-part" alt="" src="'+new URL('../art/wave-prop.webp',import.meta.url).href+'"><span>琴橋</span>';bridge.dataset.waveBridge='';
   bridge.setAttribute('aria-label','琴橋：拖曳或選取後選擇弦長');
   panel.append(bridge);
   const stops={};

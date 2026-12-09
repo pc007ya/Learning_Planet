@@ -77,7 +77,7 @@ const lesson={
   draw(doc,'stop',{'stop-color':'#203658'},shade);draw(doc,'stop',{offset:'1','stop-color':'#111e37'},shade);
   const glow=draw(doc,'radialGradient',{id:'lp-circuit-glow'},defs);
   draw(doc,'stop',{'stop-color':'#ffd76f','stop-opacity':'.54'},glow);draw(doc,'stop',{offset:'1','stop-color':'#ffd76f','stop-opacity':'0'},glow);
-  draw(doc,'rect',{x:4,y:4,width:532,height:302,rx:24,fill:'url(#lp-circuit-shade)',stroke:'#6786b66c'},svg);
+  draw(doc,'rect',{x:4,y:4,width:532,height:302,rx:24,fill:'url(#lp-circuit-shade)','fill-opacity':'.68',stroke:'#6786b66c'},svg);
   for(const x of [29,510])for(const y of [27,283])draw(doc,'circle',{cx:x,cy:y,r:4,fill:'#587496'},svg);
   const traces=draw(doc,'g',{'stroke-linecap':'round','stroke-linejoin':'round',fill:'none'},svg);
   const pieces=draw(doc,'g',{},svg);
@@ -97,10 +97,11 @@ const lesson={
    draw(doc,'path',{d:`M257 ${y}h24m44 0h25`,stroke:'#9bb2ce','stroke-width':4},group);
    draw(doc,'rect',{x:280,y:y+2,width:46,height:11,rx:5,fill:'#5a6f8f',stroke:'#afc3d9'},group);
    const bulb=draw(doc,'path',{d:`M292 ${y+3}v-6a17 17 0 1 1 23 0v6z`,fill:'#2c415f',stroke:'#a2b9d4','stroke-width':2},group);
+   const photo=draw(doc,'image',{href:new URL('../art/circuit-prop.webp',import.meta.url).href,x:282,y:y-48,width:42,height:54,'pointer-events':'none'},group);
    const filament=draw(doc,'path',{d:`M298 ${y}v-11l5 4 5-4v11`,fill:'none',stroke:'#90a4bd','stroke-width':1.7,'stroke-linecap':'round'},group);
    for(const x of [257,350])draw(doc,'circle',{cx:x,cy:y,r:4.7,fill:'#14263e',stroke:'#a3c5ec','stroke-width':2},group);
    const status=svgText(doc,group,303,y+32,name+' 燈・熄',{'font-size':17,'font-weight':700});
-   bulbs[name]={radiance,bulb,filament,status};
+   bulbs[name]={radiance,bulb,photo,filament,status};
   }
   const cut=draw(doc,'path',{d:'M289 56l28 28m0-28-28 28',stroke:'#ffafad','stroke-width':3.5,visibility:'hidden'},pieces);
   const slotButtons=doc.createElement('div');slotButtons.style.cssText='position:absolute;inset:0;pointer-events:none;';panel.append(slotButtons);
@@ -173,6 +174,7 @@ const lesson={
    for(const [name,b] of Object.entries(bulbs)){
     const on=readout[name];
     b.radiance.setAttribute('opacity',on?1:0);b.bulb.setAttribute('fill',on?'#ffe5a0':'#2c415f');
+    b.photo.style.filter=on?'sepia(1) saturate(2) brightness(1.7) drop-shadow(0 0 5px #ffd763)':'';
     b.filament.setAttribute('stroke',on?'#965b36':'#90a4bd');
     b.status.textContent=name+' 燈・'+(on?'亮':'熄');
    }

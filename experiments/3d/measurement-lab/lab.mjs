@@ -19,13 +19,18 @@ const btn=(label,fn,host)=>{const b=el('button','',label);b.type='button';b.addE
 const stage=$('.lab-stage'),controls=$('.lab-controls'),readout=$('.lab-measure'),footer=$('#lab-footnote'),voice=$('#lab-speech'),replay=$('#lab-replay');
 const panels={predict:$('#panel-predict'),test:$('#panel-test'),quiz:$('#panel-quiz')};
 let current=null,active=null,pane='predict',ticket=0,sound=false,lastSpeech='',loading=false;
-const nav=$('.lab-lesson-nav');
+const nav=$('.lab-lesson-nav'),shell=$('.lab-shell');
+const artUrl=(id,type)=>new URL('./art/'+id+'-'+type+'.webp',import.meta.url).href;
 const art=(info,visual)=>visual||`<svg viewBox="0 0 180 132" aria-hidden="true">${info.icon}</svg>`;
 function say(t){if(!t)return;lastSpeech=String(t);if(!sound||!window.speechSynthesis||document.hidden)return;const u=new SpeechSynthesisUtterance(lastSpeech);u.lang='zh-TW';u.rate=.87;const voice=window.speechSynthesis.getVoices().find(v=>v.lang.toLowerCase()==='zh-tw');if(voice)u.voice=voice;window.speechSynthesis.cancel();window.speechSynthesis.speak(u);}
 function quiet(){window.speechSynthesis?.cancel();}
 function phases(next,read=true){if(!current||loading)return;if(pane==='test'&&next!=='test')active?.pause();pane=next;quiet();for(const [key,p] of Object.entries(panels))p.hidden=key!==next;all('[data-pane]').forEach(b=>b.setAttribute('aria-current',b.dataset.pane===next?'step':'false'));$('#lab-quiz-toggle').setAttribute('aria-pressed',String(next==='quiz'));active?.drag.cancel();if(next==='predict')prediction();if(next==='quiz')quiz();if(read)say(spoken());}
 function spoken(){if(!current)return '';if(pane==='test')return readout.textContent||current.lesson.intro;if(pane==='quiz'){const q=current.lesson.questions[current.state.q];return current.state.q>=current.lesson.questions.length?'本輪作答完成。':q.prompt+'。'+q.choices.join('、')+(current.state.answers[current.state.q]!=null?'。'+q.explain:'');}return current.lesson.predict.prompt+'。'+current.lesson.predict.choices.join('、');}
-function panelPair(host,kind,visual){const picture=el('div','lab-art');picture.setAttribute('aria-hidden','true');picture.innerHTML=art(current.info,visual);const content=el('div','lab-question');host.replaceChildren(picture,content);return content;}
+function panelPair(host,kind,visual){const picture=el('div','lab-art');picture.setAttribute('aria-hidden','true');if(kind==='predict'){
+  const scene=el('img','lab-scene'), prop=el('img','lab-prop'), caption=el('span','lab-art-caption',current.info.short);
+  for(const [img,type] of [[scene,'scene'],[prop,'prop']]){img.alt='';img.decoding='async';img.src=artUrl(current.info.id,type);}
+  picture.classList.add('lab-cover');picture.append(scene,prop,caption);
+ }else{picture.classList.add('lab-diagram');picture.innerHTML=art(current.info,visual);}const content=el('div','lab-question');host.replaceChildren(picture,content);return content;}
 function choices(content,list,chosen,handler){const wrap=el('div','lab-answers');content.append(wrap);return list.map((label,n)=>{const b=btn('',()=>handler(n),wrap);b.className='lab-answer';b.dataset.choice=String(n);b.setAttribute('aria-pressed',String(chosen===n));b.append(el('span','lab-letter',['A','B','C','D'][n]||String(n+1)),el('span','',label));return b;});}
 function prediction(){const {lesson,state}=current;const c=panelPair(panels.predict,'predict',lesson.predict.visual);const heading=el('h2','',lesson.predict.prompt);heading.id='lab-predict-title';c.append(heading,el('p','',lesson.intro));choices(c,lesson.predict.choices,state.prediction,n=>{state.prediction=n;all('button[data-choice]',c).forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.choice===n)));go.disabled=false;say('已記下你的預測。動手試試看！');});const go=btn('去驗證 →',()=>phases('test'),c);go.className='lab-next';go.disabled=state.prediction==null;}
 function quiz(focus=false){
@@ -56,7 +61,7 @@ function dragManager(signal){
    source.addEventListener('pointerdown',e=>{if(source.disabled||!e.isPrimary||e.button!==0)return;suppressUntil=0;gesture={s:source,id:e.pointerId,x:e.clientX,y:e.clientY};source.setPointerCapture?.(e.pointerId);},{signal});
    source.addEventListener('pointermove',e=>{
     if(gesture?.s!==source||gesture.id!==e.pointerId)return;
-    if(!gesture.ghost&&Math.hypot(e.clientX-gesture.x,e.clientY-gesture.y)>6){select(source);gesture.ghost=el('div','lab-ghost',source.getAttribute('aria-label')||source.textContent.trim());gesture.ghost.setAttribute('aria-hidden','true');document.body.append(gesture.ghost);}
+    if(!gesture.ghost&&Math.hypot(e.clientX-gesture.x,e.clientY-gesture.y)>6){select(source);gesture.ghost=el('div','lab-ghost',source.getAttribute('aria-label')||source.textContent.trim());gesture.ghost.setAttribute('aria-hidden','true');const sprite=source.querySelector('img.lab-part');if(sprite)gesture.ghost.prepend(sprite.cloneNode());document.body.append(gesture.ghost);}
     if(!gesture.ghost)return;
     gesture.ghost.style.left=e.clientX+'px';gesture.ghost.style.top=e.clientY+'px';
     const over=pickTarget(source,e.clientX,e.clientY);for(const t of points(source))t.classList.toggle('lab-over',t===over);
@@ -70,9 +75,9 @@ function dragManager(signal){
  }
  signal.addEventListener('abort',cancel,{once:true});return {bind,cancel};
 }
-async function open(id){const info=lessons.find(l=>l.id===id)||lessons[0];if(current?.info===info&&!loading)return;const n=++ticket;loading=true;quiet();active?.dispose();active=null;current=null;stage.replaceChildren();controls.replaceChildren();readout.textContent='';footer.textContent='準備實驗器材…';$('#lesson-title').textContent=info.short;all('button',nav).forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.lesson===info.id)));replay.disabled=!sound;
+async function open(id){const info=lessons.find(l=>l.id===id)||lessons[0];if(current?.info===info&&!loading)return;const n=++ticket;loading=true;shell.dataset.skin=info.id;stage.style.setProperty('--scene', 'url('+artUrl(info.id,'scene')+')');quiet();active?.dispose();active=null;current=null;stage.replaceChildren();controls.replaceChildren();readout.textContent='';footer.textContent='準備實驗器材…';$('#lesson-title').textContent=info.short;all('button',nav).forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.lesson===info.id)));replay.disabled=!sound;
  try{
-  const {default:lesson}=await import(new URL('./lessons/'+info.id+'.mjs?v=20261209-r1',import.meta.url));if(n!==ticket)return;
+  const {default:lesson}=await import(new URL('./lessons/'+info.id+'.mjs?v=20261209-r2',import.meta.url));if(n!==ticket)return;
   const state={prediction:null,measured:false,q:0,answers:[]};current={info,lesson,state};$('#lesson-title').textContent=lesson.title;document.title=lesson.title+'｜學習星球';
   const abort=new AbortController(),resets=[],cleanups=[],pauses=[],drag=dragManager(abort.signal);
   active={drag,pause:()=>pauses.forEach(fn=>fn()),reset:()=>{drag.cancel();resets.forEach(fn=>fn());},dispose:()=>{abort.abort();for(const fn of cleanups){try{fn();}catch(err){console.warn(err);}}}};
