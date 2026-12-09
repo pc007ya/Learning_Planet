@@ -19,6 +19,13 @@ h1{margin:0;font-size:clamp(22px,3vw,36px);line-height:1.25}header p{margin:4px 
 footer{display:flex;align-items:center;justify-content:space-between;gap:14px;font-size:12px;color:#c9dfe9}footer a{padding:0 12px}.measurement-entry{border-color:#f4d89a;color:#fff5d6;background:#21586b}
 @media(max-height:650px){main{padding:9px;gap:7px}header a{min-height:44px}header p{font-size:12px} .grid{grid-template-rows:repeat(2,minmax(155px,1fr));gap:7px}.card{gap:3px;padding:5px}.card svg{height:62px;width:75px}.card span{font-size:11px}}
 @media(max-width:700px){.grid{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(3,minmax(170px,1fr))}footer{flex-wrap:wrap}}
+#measurement{scroll-margin-top:14px;border:1px solid #a7bfe561;border-radius:18px;padding:14px;background:#152e49}
+#measurement h2{margin:0 0 9px;font-size:clamp(17px,2.2vw,23px)}
+.measurement-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.measurement-grid a{display:flex;align-items:center;gap:8px;min-height:44px;padding:5px 9px;border:1px solid #718fa3;border-radius:11px;color:#fff;text-decoration:none;font-weight:750;font-size:14px;background:#203d5d}
+.measurement-grid b{color:#ffd997;font-size:12px}
+.measurement-grid a:hover,.measurement-grid a:focus-visible{border-color:#ffdc89;outline:2px solid #ffdc89;outline-offset:1px}
+@media(max-width:700px){.measurement-grid{grid-template-columns:repeat(2,minmax(0,1fr))}#measurement{padding:10px}}
 </style>
 <style>[data-auth-content][hidden]{display:none!important}[data-auth-content]{display:contents}</style></head>
 <body><p id="page-auth-status" role="status">正在確認登入…</p><div data-auth-content hidden inert>
@@ -50,7 +57,17 @@ footer{display:flex;align-items:center;justify-content:space-between;gap:14px;fo
  <strong>力與運動（新）</strong><span>推力、質量、摩擦與小車</span>
 </a>
 </nav>
-<footer><a href="./measurement-lab/" class="measurement-entry">動手量測工坊 · 五個實驗</a><a href="./discovery-1127/">本週科學探索館 · 四個 3D 任務</a><span>各星球為獨立 HTML。僅進入課程後載入 3D 引擎，舊版實驗保留。</span><a href="../../index.html?planet=experiment">返回原實驗星球</a></footer>
+<section id="measurement" aria-labelledby="measurement-title">
+ <h2 id="measurement-title">動手量測工坊</h2>
+ <nav class="measurement-grid" aria-label="選擇一個量測實驗">
+  <a href="./measurement-lab/?lab=quake"><b>01</b>抗震校舍</a>
+  <a href="./measurement-lab/?lab=wave"><b>02</b>聲音波形</a>
+  <a href="./measurement-lab/?lab=circuit"><b>03</b>教室電路</a>
+  <a href="./measurement-lab/?lab=filter"><b>04</b>濁水過濾</a>
+  <a href="./measurement-lab/?lab=suction"><b>05</b>吸盤氣壓</a>
+ </nav>
+</section>
+<footer><a href="./discovery-1127/">本週科學探索館 · 四個 3D 任務</a><span>各星球為獨立 HTML。僅進入課程後載入 3D 引擎，舊版實驗保留。</span><a href="../../index.html?planet=experiment">返回原實驗星球</a></footer>
 </main>
 </div><script type="module" data-page-access data-entry="../../auth-v2/page-script-loader.mjs" data-login="../" src="../../auth-v2/page-access.mjs"></script></body>
 </html>

@@ -19,7 +19,7 @@ const btn=(label,fn,host)=>{const b=el('button','',label);b.type='button';b.addE
 const stage=$('.lab-stage'),controls=$('.lab-controls'),readout=$('.lab-measure'),footer=$('#lab-footnote'),voice=$('#lab-speech'),replay=$('#lab-replay');
 const panels={predict:$('#panel-predict'),test:$('#panel-test'),quiz:$('#panel-quiz')};
 let current=null,active=null,pane='predict',ticket=0,sound=false,lastSpeech='',loading=false;
-const nav=$('.lab-lesson-nav'),shell=$('.lab-shell');
+const shell=$('.lab-shell');
 const artUrl=(id,type)=>new URL('./art/'+id+'-'+type+'.webp',import.meta.url).href;
 const art=(info,visual)=>visual||`<svg viewBox="0 0 180 132" aria-hidden="true">${info.icon}</svg>`;
 function say(t){if(!t)return;lastSpeech=String(t);if(!sound||!window.speechSynthesis||document.hidden)return;const u=new SpeechSynthesisUtterance(lastSpeech);u.lang='zh-TW';u.rate=.87;const voice=window.speechSynthesis.getVoices().find(v=>v.lang.toLowerCase()==='zh-tw');if(voice)u.voice=voice;window.speechSynthesis.cancel();window.speechSynthesis.speak(u);}
@@ -75,7 +75,7 @@ function dragManager(signal){
  }
  signal.addEventListener('abort',cancel,{once:true});return {bind,cancel};
 }
-async function open(id){const info=lessons.find(l=>l.id===id)||lessons[0];if(current?.info===info&&!loading)return;const n=++ticket;loading=true;shell.dataset.skin=info.id;stage.style.setProperty('--scene', 'url('+artUrl(info.id,'scene')+')');quiet();active?.dispose();active=null;current=null;stage.replaceChildren();controls.replaceChildren();readout.textContent='';footer.textContent='準備實驗器材…';$('#lesson-title').textContent=info.short;all('button',nav).forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.lesson===info.id)));replay.disabled=!sound;
+async function open(id){const info=lessons.find(l=>l.id===id)||lessons[0];if(current?.info===info&&!loading)return;const n=++ticket;loading=true;shell.dataset.skin=info.id;stage.style.setProperty('--scene', 'url('+artUrl(info.id,'scene')+')');quiet();active?.dispose();active=null;current=null;stage.replaceChildren();controls.replaceChildren();readout.textContent='';footer.textContent='準備實驗器材…';$('#lesson-title').textContent=info.short;replay.disabled=!sound;
  try{
   const {default:lesson}=await import(new URL('./lessons/'+info.id+'.mjs?v=20261209-r2',import.meta.url));if(n!==ticket)return;
   const state={prediction:null,measured:false,q:0,answers:[]};current={info,lesson,state};$('#lesson-title').textContent=lesson.title;document.title=lesson.title+'｜學習星球';
@@ -85,7 +85,6 @@ async function open(id){const info=lessons.find(l=>l.id===id)||lessons[0];if(cur
   loading=false;footer.textContent='先猜，再動手，最後用觀察到的證據作答。';phases('predict',false);
  }catch(err){if(n!==ticket)return;console.error(err);loading=false;footer.textContent='實驗暫時載不進來，請重新選擇。';stage.replaceChildren();controls.replaceChildren();}
 }
-lessons.forEach((info,i)=>{const b=btn('',()=>{const url=new URL(location.href);url.searchParams.set('lab',info.id);history.replaceState(history.state,'',url);open(info.id);},nav);b.dataset.lesson=info.id;b.append(el('small','',String(i+1).padStart(2,'0')),el('span','',info.short));});
 all('[data-pane]').forEach(b=>b.onclick=()=>phases(b.dataset.pane));
 $('#lab-quiz-toggle').onclick=()=>phases(pane==='quiz'?'test':'quiz');
 voice.onclick=()=>{sound=!sound;voice.setAttribute('aria-pressed',String(sound));replay.disabled=!sound;if(sound)say(spoken());else quiet();};
@@ -95,4 +94,6 @@ $('#lab-teacher').onclick=()=>{if(!current)return;const [t,label,href]=refs[curr
 $('#lab-notes-close').onclick=()=>$('#lab-notes').close();
 document.addEventListener('visibilitychange',()=>{if(document.hidden){quiet();active?.drag.cancel();}});
 window.addEventListener('pagehide',e=>{quiet();if(e.persisted)active?.drag.cancel();else{ticket++;active?.dispose();}});
-open(new URL(location.href).searchParams.get('lab'));
+const selected=new URL(location.href).searchParams.get('lab');
+if(lessons.some(lesson=>lesson.id===selected))open(selected);
+else location.replace(new URL('../#measurement',location.href));

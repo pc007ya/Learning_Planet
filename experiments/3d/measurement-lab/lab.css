@@ -8,7 +8,7 @@ button:disabled{opacity:.55;cursor:default}
 button:not(:disabled):hover{border-color:var(--accent)}
 button:focus-visible,a:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 button[aria-pressed=true],button[aria-current=step]{border-color:var(--accent);background:#254e50;font-weight:750}
-.lab-shell{max-width:1440px;min-height:100dvh;margin:auto;padding:clamp(7px,1.5vmin,16px);display:grid;grid-template-rows:auto auto auto 1fr auto;gap:8px}
+.lab-shell{max-width:1440px;min-height:100dvh;margin:auto;padding:clamp(7px,1.5vmin,16px);display:grid;grid-template-rows:auto auto 1fr auto;gap:8px}
 .lab-header{display:flex;gap:10px;align-items:center}
 .lab-icon{display:grid;place-items:center;min-width:44px;min-height:44px;border:1px solid var(--line);border-radius:12px;text-decoration:none;background:var(--panel);font-size:24px}
 .lab-title{flex:1;min-width:0}
@@ -84,3 +84,16 @@ body{background:radial-gradient(ellipse at 25% 0%,#293b54,#101827 51%,#0b1220)}
 .wave-board .wave-slider:has(.lab-part){display:grid;place-content:center;gap:0;background:#172638eb;line-height:1}
 .wave-board .wave-slider .lab-part{width:29px;height:25px}
 @media(max-width:680px){.lab-cover{width:100%;aspect-ratio:2.25;min-height:140px;max-height:174px}.lab-prop{max-height:102px;margin-bottom:5%}.lab-stage{background-position:center}.lab-prompt{align-content:start}}
+
+/* Shared Learning Planet motif, behind the five prediction panels only. */
+#panel-predict{position:relative;isolation:isolate;overflow:hidden}
+#panel-predict::before{
+  content:"";position:absolute;z-index:-1;pointer-events:none;
+  inset:auto clamp(25px,14%,186px) clamp(-18px,-1.5vw,-6px) auto;
+  width:clamp(146px,28%,340px);aspect-ratio:2 / 1;
+  background:url("./art/predict-planet.webp") center / contain no-repeat;
+  opacity:.49
+}
+@media(max-width:680px){
+  #panel-predict::before{width:clamp(116px,36%,170px);right:16px;bottom:-2px;opacity:.42}
+}
