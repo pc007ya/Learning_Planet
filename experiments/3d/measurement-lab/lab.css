@@ -1,0 +1,56 @@
+:root{color-scheme:dark;--base:#0a172e;--panel:#172940;--line:#3d5876;--ink:#f4f8ff;--muted:#c0d0e3;--accent:#8af5da;--gold:#ffdd8a;font:15px/1.4 system-ui,-apple-system,"PingFang TC","Noto Sans CJK TC",sans-serif}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);background:radial-gradient(ellipse at top left,#24475d,#0a182e 52%,#091323);min-block-size:100dvh}
+[hidden]{display:none!important}
+button,a{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);border-radius:11px;background:#233b54;color:var(--ink);min-height:44px;padding:5px 10px}
+button:disabled{opacity:.55;cursor:default}
+button:not(:disabled):hover{border-color:var(--accent)}
+button:focus-visible,a:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+button[aria-pressed=true],button[aria-current=step]{border-color:var(--accent);background:#254e50;font-weight:750}
+.lab-shell{max-width:1440px;min-height:100dvh;margin:auto;padding:clamp(7px,1.5vmin,16px);display:grid;grid-template-rows:auto auto auto 1fr auto;gap:8px}
+.lab-header{display:flex;gap:10px;align-items:center}
+.lab-icon{display:grid;place-items:center;min-width:44px;min-height:44px;border:1px solid var(--line);border-radius:12px;text-decoration:none;background:var(--panel);font-size:24px}
+.lab-title{flex:1;min-width:0}
+.lab-title h1{font-size:clamp(18px,2.5vw,30px);line-height:1.08;margin:0}
+.lab-title>span{display:block;color:var(--accent);font-size:11px;letter-spacing:.07em;margin-bottom:4px}
+.lab-tools,.lab-phases,.lab-footer{display:flex;align-items:center;gap:6px}
+.lab-tools button{display:grid;place-items:center;min-width:47px;line-height:1.05;padding:4px 6px}
+.lab-tools span{font-size:19px}.lab-tools small{color:var(--muted);font-size:11px;margin-top:2px}
+.lab-lesson-nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}.lab-lesson-nav button{display:flex;align-items:center;justify-content:center;gap:7px;font-size:13px}
+.lab-lesson-nav small{font-size:11px;color:var(--accent)}.lab-phases button{flex:1}.lab-phases button[aria-current=step]{background:#274d60}
+.lab-panel{border:1px solid var(--line);border-radius:16px;background:linear-gradient(150deg,#1a3047e8,#142338ed);min-height:100%;padding:10px}
+.lab-work{display:grid;grid-template-columns:minmax(0,1fr) minmax(230px,29%);gap:10px}
+.lab-stage{min-width:0;min-height:0;position:relative;display:grid;align-content:center;border-radius:12px;background:radial-gradient(ellipse at 32% 20%,#274366,#0e243e 79%);padding:8px}
+.lab-stage svg{max-width:100%;display:block}
+.lab-settings{min-width:0;min-height:0;display:flex;flex-direction:column;gap:7px}
+.lab-controls{display:grid;min-width:0;gap:5px;align-content:start}
+.lab-measure{border:1px solid #496774;border-radius:11px;background:#112536;padding:8px;color:#c4fff1;font-weight:700;margin:auto 0 0;white-space:pre-line;font-size:13px}
+.lab-measure:empty{display:none}
+.lab-prompt{display:grid;grid-template-columns:minmax(185px,36%) minmax(0,1fr);align-items:center;gap:clamp(10px,2vw,25px);padding:clamp(12px,2vw,26px)}
+.lab-art{min-width:0;border-radius:14px;background:#122740;padding:14px;display:grid;place-items:center;border:1px solid #3b5576}
+.lab-art svg{width:100%;max-height:230px;display:block}
+.lab-question h2{font-size:clamp(18px,2.4vw,28px);margin:0 0 8px}
+.lab-question>p{margin:0 0 9px;color:var(--muted);font-size:14px}
+.lab-question .lab-answers{display:grid;gap:6px}
+.lab-question .lab-answer{display:flex;align-items:center;gap:8px;text-align:left;min-height:44px}
+.lab-answer .lab-letter{color:var(--accent);flex:0 0 22px;text-align:center;font-weight:800}
+.lab-answer[data-correct=true]{background:#1e584f;border-color:#95e5cc}.lab-answer[data-correct=false]{background:#593849;border-color:#f4a2a2}
+.lab-question .lab-quiz-feedback{min-height:24px;margin:6px 0;color:var(--gold);font-weight:700}
+.lab-question .lab-next{margin-top:3px}.lab-question .lab-next[aria-disabled=true]{opacity:.6}
+.lab-footer{justify-content:space-between;font-size:12px;color:var(--muted)}
+.lab-footer button{white-space:nowrap}
+.lab-drop-source{touch-action:none;user-select:none;cursor:grab}.lab-drop-source[aria-pressed=true]{outline:2px solid var(--gold)}
+.lab-drop-target.lab-receives{outline:2px dashed var(--accent);outline-offset:2px}
+.lab-drop-target.lab-over{outline-style:solid;background:#356260!important}
+.lab-ghost{position:fixed;z-index:99;transform:translate(-50%,-55%);pointer-events:none;background:#264f67;border:1px solid #9df9e2;border-radius:10px;padding:6px 10px;font-size:13px;box-shadow:0 4px 18px #0009;max-width:160px;text-align:center}
+dialog{width:min(575px,calc(100% - 22px));max-height:calc(100dvh - 20px);border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--ink);padding:14px}
+dialog::backdrop{background:#060e1ddc}dialog header{display:flex;justify-content:space-between;align-items:center;gap:12px}dialog header h2{margin:0}dialog a{color:var(--accent)}
+@media(min-width:800px) and (max-height:700px){.lab-shell{gap:5px;padding:6px}.lab-panel{padding:7px}.lab-footer button{min-height:44px}.lab-tools button,.lab-lesson-nav button,.lab-phases button{min-height:44px}.lab-art svg{max-height:180px}.lab-prompt{padding:12px}.lab-stage{padding:5px}}
+@media(max-width:680px){.lab-shell{gap:6px}.lab-title>span{font-size:9px}.lab-title h1{font-size:17px}.lab-header{gap:5px}.lab-tools button{min-width:36px;padding:3px 4px}.lab-tools small{font-size:9px}.lab-icon{min-width:38px}.lab-lesson-nav button{gap:0;font-size:11px;padding:3px;flex-direction:column}.lab-lesson-nav small{font-size:9px}.lab-work,.lab-prompt{grid-template-columns:1fr}.lab-stage{min-height:172px}.lab-art svg{max-height:145px}.lab-prompt{gap:10px}.lab-settings{gap:5px}.lab-footer span{line-height:1.2}}
+@media(prefers-reduced-motion:reduce){*,*::after,*::before{scroll-behavior:auto!important}}
+.lab-stage [data-filter-station]>svg{max-height:min(47vh,385px)}
+@media(max-width:680px){.lab-stage [data-filter-station]>svg{max-height:240px}}
+@media(max-width:680px){
+ .lab-tools button,.lab-icon{min-width:44px}
+}
