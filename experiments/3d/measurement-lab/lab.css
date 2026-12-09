@@ -97,3 +97,12 @@ body{background:radial-gradient(ellipse at 25% 0%,#293b54,#101827 51%,#0b1220)}
 @media(max-width:680px){
   #panel-predict::before{width:clamp(116px,36%,170px);right:16px;bottom:-2px;opacity:.42}
 }
+
+.lab-tools button{width:44px;min-width:44px;height:44px;padding:0;font-weight:750}
+.lab-tools button[aria-pressed=true]{color:#ffe39e;border-color:#ffe39e;background:#2d425d}
+.lab-ruby{display:inline-flex;align-items:center;vertical-align:baseline;white-space:nowrap;line-height:inherit;gap:.04em}
+.lab-ruby rt{position:relative;display:inline-flex;flex-direction:column;justify-content:center;align-items:center;min-width:.45em;font-size:.44em;line-height:.84;font-weight:500;color:#f4e3ae}
+.lab-ruby rt b{position:absolute;left:90%;top:32%;font-weight:600;font-size:.86em}
+.lab-ruby rt b.neutral{top:-.55em;left:21%}
+@media(max-width:470px){.lab-header .lab-tools{gap:3px}.lab-header .lab-icon{min-width:44px}.lab-title h1{overflow-wrap:anywhere}}
+@media(max-width:350px){.lab-header{flex-wrap:wrap}.lab-header .lab-tools{margin-inline-start:auto}}

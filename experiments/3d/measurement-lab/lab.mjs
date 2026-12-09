@@ -1,3 +1,4 @@
+import {plainText,setupReading} from './lab-zhuyin.mjs';
 const lessons=[
  {id:'quake',short:'抗震校舍',icon:'<path d="M10 85h160M20 78V23h55v55m30 0V23h55v55M24 49h47m38 0h47m-45-23 42 48m0-48-42 48" fill="none" stroke="#9bf2d2" stroke-width="6"/><path d="M19 95h142" stroke="#ffcf76" stroke-width="8"/>'},
  {id:'wave',short:'聲音波形',icon:'<path d="M10 65h160" stroke="#6690a8" stroke-width="3"/><path d="M10 65q20-60 40 0t40 0t40 0t40 0" fill="none" stroke="#95efd9" stroke-width="7"/><path d="M64 78v27m54-27v27" stroke="#ffd282" stroke-width="7"/>'},
@@ -25,7 +26,7 @@ const art=(info,visual)=>visual||`<svg viewBox="0 0 180 132" aria-hidden="true">
 function say(t){if(!t)return;lastSpeech=String(t);if(!sound||!window.speechSynthesis||document.hidden)return;const u=new SpeechSynthesisUtterance(lastSpeech);u.lang='zh-TW';u.rate=.87;const voice=window.speechSynthesis.getVoices().find(v=>v.lang.toLowerCase()==='zh-tw');if(voice)u.voice=voice;window.speechSynthesis.cancel();window.speechSynthesis.speak(u);}
 function quiet(){window.speechSynthesis?.cancel();}
 function phases(next,read=true){if(!current||loading)return;if(pane==='test'&&next!=='test')active?.pause();pane=next;quiet();for(const [key,p] of Object.entries(panels))p.hidden=key!==next;all('[data-pane]').forEach(b=>b.setAttribute('aria-current',b.dataset.pane===next?'step':'false'));$('#lab-quiz-toggle').setAttribute('aria-pressed',String(next==='quiz'));active?.drag.cancel();if(next==='predict')prediction();if(next==='quiz')quiz();if(read)say(spoken());}
-function spoken(){if(!current)return '';if(pane==='test')return readout.textContent||current.lesson.intro;if(pane==='quiz'){const q=current.lesson.questions[current.state.q];return current.state.q>=current.lesson.questions.length?'本輪作答完成。':q.prompt+'。'+q.choices.join('、')+(current.state.answers[current.state.q]!=null?'。'+q.explain:'');}return current.lesson.predict.prompt+'。'+current.lesson.predict.choices.join('、');}
+function spoken(){if(!current)return '';if(pane==='test')return plainText(readout)||current.lesson.intro;if(pane==='quiz'){const q=current.lesson.questions[current.state.q];return current.state.q>=current.lesson.questions.length?'本輪作答完成。':q.prompt+'。'+q.choices.join('、')+(current.state.answers[current.state.q]!=null?'。'+q.explain:'');}return current.lesson.predict.prompt+'。'+current.lesson.predict.choices.join('、');}
 function panelPair(host,kind,visual){const picture=el('div','lab-art');picture.setAttribute('aria-hidden','true');if(kind==='predict'){
   const scene=el('img','lab-scene'), prop=el('img','lab-prop'), caption=el('span','lab-art-caption',current.info.short);
   for(const [img,type] of [[scene,'scene'],[prop,'prop']]){img.alt='';img.decoding='async';img.src=artUrl(current.info.id,type);}
@@ -48,7 +49,7 @@ function dragManager(signal){
  const links=new Map(),registered=new WeakSet();let picked=null,gesture=null,suppressUntil=0;
  const points=(s)=>[...(links.get(s)?.keys()||[])].filter(t=>t.isConnected&&!t.disabled);
  function clearStyle(){for(const [s,ts] of links){s.setAttribute('aria-pressed','false');for(const t of ts.keys())t.classList.remove('lab-receives','lab-over');}}
- function select(s){clearStyle();picked=s;if(!s)return;s.setAttribute('aria-pressed','true');for(const t of points(s))t.classList.add('lab-receives');footer.textContent='已選取 '+(s.getAttribute('aria-label')||s.textContent.trim())+'，選擇放置位置。';}
+ function select(s){clearStyle();picked=s;if(!s)return;s.setAttribute('aria-pressed','true');for(const t of points(s))t.classList.add('lab-receives');footer.textContent='已選取 '+(s.getAttribute('aria-label')||plainText(s).trim())+'，選擇放置位置。';}
  function pickTarget(s,x,y){return points(s).find(t=>{const r=t.getBoundingClientRect();return r.width&&r.height&&x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom;});}
  function drop(s,t){const fn=links.get(s)?.get(t);if(!fn||s.disabled||t.disabled)return;select(null);footer.textContent='已放置。現在可以操作或量測。';fn();}
  function cancel(){gesture?.ghost?.remove();gesture=null;select(null);}
@@ -61,7 +62,7 @@ function dragManager(signal){
    source.addEventListener('pointerdown',e=>{if(source.disabled||!e.isPrimary||e.button!==0)return;suppressUntil=0;gesture={s:source,id:e.pointerId,x:e.clientX,y:e.clientY};source.setPointerCapture?.(e.pointerId);},{signal});
    source.addEventListener('pointermove',e=>{
     if(gesture?.s!==source||gesture.id!==e.pointerId)return;
-    if(!gesture.ghost&&Math.hypot(e.clientX-gesture.x,e.clientY-gesture.y)>6){select(source);gesture.ghost=el('div','lab-ghost',source.getAttribute('aria-label')||source.textContent.trim());gesture.ghost.setAttribute('aria-hidden','true');const sprite=source.querySelector('img.lab-part');if(sprite)gesture.ghost.prepend(sprite.cloneNode());document.body.append(gesture.ghost);}
+    if(!gesture.ghost&&Math.hypot(e.clientX-gesture.x,e.clientY-gesture.y)>6){select(source);gesture.ghost=el('div','lab-ghost',source.getAttribute('aria-label')||plainText(source).trim());gesture.ghost.setAttribute('aria-hidden','true');const sprite=source.querySelector('img.lab-part');if(sprite)gesture.ghost.prepend(sprite.cloneNode());document.body.append(gesture.ghost);}
     if(!gesture.ghost)return;
     gesture.ghost.style.left=e.clientX+'px';gesture.ghost.style.top=e.clientY+'px';
     const over=pickTarget(source,e.clientX,e.clientY);for(const t of points(source))t.classList.toggle('lab-over',t===over);
@@ -94,6 +95,7 @@ $('#lab-teacher').onclick=()=>{if(!current)return;const [t,label,href]=refs[curr
 $('#lab-notes-close').onclick=()=>$('#lab-notes').close();
 document.addEventListener('visibilitychange',()=>{if(document.hidden){quiet();active?.drag.cancel();}});
 window.addEventListener('pagehide',e=>{quiet();if(e.persisted)active?.drag.cancel();else{ticket++;active?.dispose();}});
+setupReading(shell,$('#lab-zhuyin'));
 const selected=new URL(location.href).searchParams.get('lab');
 if(lessons.some(lesson=>lesson.id===selected))open(selected);
 else location.replace(new URL('../#measurement',location.href));
