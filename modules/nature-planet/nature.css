@@ -28,3 +28,35 @@
 .nature-control-menu{position:absolute;right:0;bottom:51px;width:142px;max-height:180px;overflow:auto;display:grid;gap:5px;padding:6px;box-sizing:border-box;background:#172742f5;border:1px solid #bac9e077;border-radius:12px;z-index:10}
 .nature-control-menu button{width:100%;min-height:44px!important;font-size:12px!important}
 .nature-control-more:not([open])>.nature-control-menu{display:none}
+
+/* Match the Math Planet card hierarchy and bottom anchor; leave nature's scenes intact. */
+.nature-dialog .nature-stage .nature-station-card{
+ width:134px;min-height:48px;box-sizing:border-box;transform:translate(-50%,-100%);
+ gap:6px;text-align:left;padding:5px 7px;touch-action:manipulation;background:rgba(35,40,65,.92);
+}
+.nature-dialog .nature-stage .nature-station-card[data-placed=false]{visibility:hidden}
+.nature-dialog .nature-stage .nature-station-card[aria-pressed=true]{background:linear-gradient(135deg,#514669ef,#243047f5);outline:2px solid #ffe4a9;outline-offset:3px}
+.nature-dialog .nature-stage .nature-station-card > img,.nature-dialog .nature-station-fallback{width:34px;height:34px;flex:none;object-fit:contain}
+.nature-dialog .nature-stage .nature-station-card > [hidden]{display:none}
+.nature-dialog .nature-station-fallback{display:grid;place-items:center;color:var(--station-accent);border-radius:6px;background:#394566;font-size:18px}
+.nature-dialog .nature-stage .nature-station-card .math-planet-unit-label{min-width:0;flex:1}
+.nature-dialog .nature-stage .nature-station-card .math-planet-unit-label small{color:var(--station-accent);font-size:10px;line-height:1.25;margin-bottom:2px}
+.nature-dialog .nature-stage .nature-station-card .math-planet-unit-label b{color:#fff;font-size:12px;line-height:1.35;overflow-wrap:anywhere}
+.nature-dialog .nature-stage .math-planet-art-leaders path{fill:none;stroke:#e4e7ee;stroke-width:1.4;opacity:.8}
+.nature-dialog .nature-stage[data-compact-labels=true] .nature-station-card{width:104px;min-height:64px;padding:6px;gap:4px}
+.nature-dialog .nature-stage[data-compact-labels=true] .nature-station-card > img,
+.nature-dialog .nature-stage[data-compact-labels=true] .nature-station-fallback{width:24px;height:28px}
+.nature-dialog .nature-stage[data-compact-labels=true] .nature-station-card .math-planet-unit-label b{font-size:11px}
+.nature-dialog .nature-stage .nature-station-card[data-nearby=true]{z-index:4}
+.nature-dialog .nature-station-card .math-planet-near-difficulty{
+ position:absolute;bottom:calc(100% + 8px);left:50%;transform:translateX(-50%);
+ display:grid;justify-items:center;min-width:112px;padding:6px 10px;box-sizing:border-box;
+ border:1px solid #f2d896;border-radius:13px;background:#262c48;box-shadow:0 4px 12px #07112788;
+ color:#ecf1fa;pointer-events:none;white-space:nowrap
+}
+.nature-dialog .nature-station-card .math-planet-near-difficulty::after{
+ content:'';position:absolute;left:calc(50% - 4px);bottom:-5px;
+ width:8px;height:8px;transform:rotate(45deg);background:#262c48;
+ border-right:1px solid #f2d896;border-bottom:1px solid #f2d896
+}
+.nature-dialog .nature-station-card .math-planet-near-difficulty small{font-size:10px;font-weight:600;line-height:1.4}

@@ -241,7 +241,7 @@ export function createNaturePlanetScene(container, options = {}, loadModules = l
         const distance=entry.distanceTo(actorPosition);
         if(distance<nearestDistance){nearestDistance=distance;nearest=station.id;}
         const p=new THREE.Vector3(...toWorld(station.p || station.entry)).add(new THREE.Vector3(0,station.labelHeight ?? 5.2,0)).project(camera);
-        return {courseId:station.id,x:(p.x+1)/2,y:(1-p.y)/2,visible:p.z>-1&&p.z<1&&Math.abs(p.x)<1&&Math.abs(p.y)<1,nearby:distance<=4};
+        return {courseId:station.id,x:(p.x+1)/2,y:(1-p.y)/2,visible:p.z>-1&&p.z<1&&Math.abs(p.x)<1&&Math.abs(p.y)<1,nearby:distance<=4,atEntry:Math.hypot(entry.x-actorPosition.x,entry.z-actorPosition.z)<1.8-1e-9,distance};
       });
       state.nearbyCourseId=nearestDistance<=4?nearest:null;
       notify(onProject,projected);
