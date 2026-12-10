@@ -103,7 +103,7 @@ export function createExplorer(container,options){
   const pin=doc.createElement('button');pin.type='button';pin.dataset.englishUnit=n.id;pin.textContent=n.title;
   pin.setAttribute('aria-label',n.number+' · '+n.title);pin.setAttribute('lang','en');pin.title=n.title;
   pin.style.cssText='position:absolute;box-sizing:border-box;display:grid;place-items:center;background:#fffbea;color:#205b66;border:1.5px solid #328388;border-radius:9px;box-shadow:0 2px 4px #1b4c5160;text-align:center;line-height:1.1;padding:3px 4px;font-size:12px;font-family:system-ui,sans-serif;font-weight:800;min-height:46px;overflow-wrap:normal;pointer-events:auto;cursor:pointer;touch-action:manipulation;';
-  pin.onclick=()=>{if(options.mathMissionPanel&&n.id===selected&&at(n.id))options.onSelect?.(n.id);else go(n);};labelLayer.append(pin);
+  pin.onclick=()=>{if(options.mathMissionPanel&&!options.requireExplicitEnter&&n.id===selected&&at(n.id))options.onSelect?.(n.id);else go(n);};labelLayer.append(pin);
   stationSigns.push({pin,line,at:new T.Vector3(n.x,gardenStationSignPosition(n).y,n.z-.6)});
   mesh(scene,new T.CylinderGeometry(.025,.035,.5,10),color(0x76533c),[entries[i].x,.33,entries[i].z]);const marker=mesh(scene,new T.BoxGeometry(.23,.14,.025),color(0x37a3b0),[entries[i].x+.11,.51,entries[i].z]);marker.userData.unitId=n.id;markers.push(marker);
  });

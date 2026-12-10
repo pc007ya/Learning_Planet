@@ -45,7 +45,8 @@ test('both course entry modes preserve access authorization, lazy audio and one 
  assert.match(original,/voiceButton\('朗讀整篇'.+unit\.passage\.join/);
  assert.match(original,/voiceButton\('播放題目單字'.+q\.spokenPrompt/);
  assert.match(original,/recordedSpeech\?\.dispose\(\);englishSpeech\?\.dispose\(\)/);
- assert.match(home,/\.\/english-en-us-20261128\.js/);
+ assert.doesNotMatch(home,/<script[^>]+src="[^"]*english-en-us-20261128\.js/);
+ assert.match(read('../english-vocabulary-tools.js'),/function prepareRecording\(\)/);
  assert.match(home,/LPEnglishVocabulary\?\.speak\(word,scope/);
  assert.match(home,/if \(muted\) window\.LPEnglishVocabulary\?\.stopRecording\(\)/);
 });
@@ -63,8 +64,8 @@ for(const [viewMode,mapLesson,action] of [['map',true,'returnToEnglishMap()'],['
    assert.equal(recordedSpeech.play('Hello! I am Yuyu. This is a book. This is a pen. This is a bag. This is a desk.','en-g1-01',()=>{fallbackCount++;return true;}),true);
    const active=FakeAudio.last;assert.ok(active.src.endsWith('.mp3'));
    const queuedMediaError=active.onerror;assert.equal(typeof queuedMediaError,'function');
-   const context={viewMode,mapLesson,speechTicket:0,lessonRenderGeneration:0,mapHandle:null,hostActive:()=>true,recordedSpeech,englishSpeech:{stop:()=>deviceStops++},setEnglishContent:()=>{},renderNavigation:()=>navRenders++,$:()=>({focus(){},replaceChildren(){}})};
-   runInNewContext(fn('stopEnglishPlayback')+fn('returnToEnglishMap')+fn('showEnglishMode')+action,context);
+   const context={viewMode,mapLesson,speechTicket:0,lessonRenderGeneration:0,lessonRequest:null,lessonSelected:true,mapHandle:null,hostActive:()=>true,recordedSpeech,englishSpeech:{stop:()=>deviceStops++},setEnglishContent:()=>{},renderNavigation:()=>navRenders++,$:()=>({focus(){},replaceChildren(){}})};
+   runInNewContext(fn('stopEnglishPlayback')+fn('clearLesson')+fn('returnToEnglishMap')+fn('showEnglishMode')+action,context);
    assert.equal(context.viewMode,'map');
    assert.equal(context.mapLesson,false);
    assert.equal(navRenders,1);
@@ -75,3 +76,23 @@ for(const [viewMode,mapLesson,action] of [['map',true,'returnToEnglishMap()'],['
    assert.equal(fallbackCount,0,action+' permits delayed device speech');
  });
 }
+
+test('the main English vocabulary loads the recording index after entry and preserves first-tap speech',async()=>{
+ const {runInNewContext}=await import('node:vm');
+ const scripts=[],spoken=[],played=[];let stop=0;
+ const window={
+  document:{baseURI:'https://learnplanet.win/',head:{append:n=>scripts.push(n)},createElement:()=>({remove(){}}),addEventListener(){}},
+  speechSynthesis:{getVoices:()=>[],speak:u=>spoken.push(u.text),cancel(){},addEventListener(){}},
+  SpeechSynthesisUtterance:function(value){this.text=value;},addEventListener(){},dispatchEvent(){}
+ };
+ runInNewContext(read('../english-vocabulary-tools.js'),{window,URL,Event});
+ assert.equal(scripts.length,0,'no recording manifest before entry');
+ const w=window.LPEnglishVocabulary,p=w.prepareRecording(),q=w.prepareRecording();
+ assert.equal(p,q);assert.equal(scripts.length,1);
+ assert.match(scripts[0].src,/english-en-us-20261128\.js$/);
+ assert.equal(w.speak('book','legacy-g1'),true);assert.deepEqual(spoken,['book']);
+ window.LPRecordedEnglish={create:()=>({play:(...args)=>{played.push(args.slice(0,2));return true;},stop:()=>++stop})};
+ scripts[0].onload();await p;
+ assert.equal(w.speak('book','legacy-g1'),true);assert.deepEqual(played,[['book','legacy-g1']]);
+ w.stopRecording();assert.equal(stop,1);
+});

@@ -18,9 +18,8 @@
 <script src="./entry-image-progress.js" defer></script>
 <script src="./sci-art.js"></script>
 <script src="./science-rollout.js"></script>
-<script src="./modules/english-original/weekly-bank.js?v=20261117"></script>
-<script src="./english-en-us-20261128.js"></script>
-<script src="./english-vocabulary-tools.js?v=20261128-en-us"></script>
+<script src="./modules/english-original/weekly-catalog-r35.js"></script>
+<script src="./english-vocabulary-tools.js?v=20261210-lazy-audio"></script>
 <script src="./story-vocabulary-quiz.js?v=20261128-en-us"></script>
 <link rel="stylesheet" href="./story-vocabulary-quiz.css?v=20261026-2">
 <link rel="stylesheet" href="./modules/math-mission-map/style.css?v=20261115-walk-zoom-v1">
@@ -33,7 +32,7 @@
 <script type="module" src="./modules/math-question-engine/math-question-engine-v1.js?v=20260909-concept-engine-v1"></script>
 <script type="module" src="./src/firebase-config.js?v=20261117-single-auth"></script>
 <script type="module" src="./auth-v2/firebase-client.js"></script>
-<script src="./home-resources.js" defer></script>
+<script src="./home-resources.js?v=20261210-lazy-unit" defer></script>
 <script src="./home-routes.js?v=20261112-science-release" defer></script>
 
 
@@ -4571,7 +4570,7 @@ const SPEECH_MUTE_STORE_KEY = "learning-planet.question-speech-muted.v1";
 const AUTO_NEXT_STORE_KEY = "learning-planet.quiz-auto-next.v1";
 const WARDROBE_FIT_STORE_KEY = "learning-planet.wardrobe-fit.v1";
 const WEEKLY_CONFIG_STORE_KEY = "learning-planet.weekly-exam-config.v1";
-const EN_WEEKLY_UNITS = window.LPEnglishWeekly.units;
+const EN_WEEKLY_UNITS = window.LPEnglishWeeklyCatalog;
 const WEEKLY_SUBJECT_META = { english: { label: "原創英文", icon: "🇬🇧" }, math: { label: "數學", icon: "🔢" }, science: { label: "自然", icon: "🔬" }, chinese: { label: "國語", icon: "📖" } };
 function weeklySubjectForUnit(unitId) {
   const id = String(unitId || "");
@@ -5556,7 +5555,7 @@ function readScienceMapView() {
 }
 function ScienceMissionMap(props) {
   const [View,setView]=React.useState(null),[failed,setFailed]=React.useState(false),[attempt,setAttempt]=React.useState(0);
-  React.useEffect(()=>{let active=true;setFailed(false);import("./modules/nature-planet/inline-view.mjs?v=20261115-timer-reentry-v1&life=20261129-v1&labels=20261209-v1&perf=20261210-v1"+(attempt?"&retry="+attempt:"")).then(({createNatureInlineView})=>{if(active)setView(()=>createNatureInlineView(React));},()=>{if(active)setFailed(true);});return()=>{active=false;};},[attempt]);
+  React.useEffect(()=>{let active=true;setFailed(false);import("./modules/nature-planet/inline-view.mjs?v=20261115-timer-reentry-v1&life=20261129-v1&labels=20261209-v1&perf=20261210-v1&unit=20261210-v1"+(attempt?"&retry="+attempt:"")).then(({createNatureInlineView})=>{if(active)setView(()=>createNatureInlineView(React));},()=>{if(active)setFailed(true);});return()=>{active=false;};},[attempt]);
   if(View)return React.createElement(View,props);
   return React.createElement("p",{className:"math-mission-loading",role:"status"},failed?"探索地圖暫時無法載入。":"正在準備探索地圖…",failed&&React.createElement("button",{type:"button",onClick:()=>setAttempt(n=>n+1)},"重試"),failed&&React.createElement("button",{type:"button",onClick:props.onClassic},"切回傳統"));
 }
@@ -5602,7 +5601,7 @@ class Component extends DCLogic {
     const learnerId=s.currentId,grade=s.grade,generation=this.sessionGeneration||0,request=(this.englishOriginalRequest||0)+1;
     this.englishOriginalRequest=request;this.englishOriginalOpening=true;
     const isActive=()=>this.englishOriginalRequest===request&&this.state.screen==="map"&&this.state.subject==="english"&&!this.state.teacher&&this.state.currentId===learnerId&&this.state.grade===grade&&(this.sessionGeneration||0)===generation;
-    try { const {openEnglishOriginal}=await import("./modules/english-original/launch.mjs?v=20261210-english-perf-r34");if(!isActive())return;
+    try { const {openEnglishOriginal}=await import("./modules/english-original/launch.mjs?v=20261210-english-unit-r35");if(!isActive())return;
       let dismissed=false;const close=await openEnglishOriginal({learnerId,grade,isActive,initialView,onClose:()=>{dismissed=true;if(this.englishOriginalRequest===request)this.englishOriginalClose=null;}});
       if(!dismissed&&isActive())this.englishOriginalClose=close;else await close?.();
     }catch(e){if(isActive())this.flash("英文原創課程暫時無法開啟，請重試。");}
@@ -5741,7 +5740,7 @@ class Component extends DCLogic {
   }
 
 
-  loadLearningData(retry = false) {
+  loadLearningData(retry = false, requestedEnglishGrade = null) {
     const s = this.state;
     if (s.screen === "login" || s.screen === "home") return Promise.resolve();
     this.dataLoaded ||= new Set(); this.dataRequests ||= new Map(); this.dataFailures ||= new Set();
@@ -5761,7 +5760,7 @@ class Component extends DCLogic {
     const json = path => fetch(path).then(r => { if (!r.ok) throw new Error("題庫載入失敗"); return r.json(); });
     if (!s.teacher && s.subject === "science" && s.screen === "map" && s.scienceMapView !== "mission" && window.LPScienceRollout?.enabled === true) {
       const scope = s.grade + ":" + (s.scienceSemester || 1);
-      load("science-classic:" + scope, () => import("./modules/science-curriculum/classic-cards.mjs?v=20261115-reading-v1").then(async mod => {
+      load("science-classic:" + scope, () => import("./modules/science-curriculum/classic-cards.mjs?v=20261115-reading-v1&unit=20261210-v1").then(async mod => {
         this.scienceClassicProgress = mod.getClassicProgress;
         return mod.loadClassicCards({grade:s.grade,semester:s.scienceSemester || 1});
       }), cards => state => ({scienceClassicCatalogs:{...state.scienceClassicCatalogs,[scope]:cards}}));
@@ -5770,9 +5769,17 @@ class Component extends DCLogic {
     const selected = weekly ? MATH_UNITS.concat(CH_UNITS, SCI_UNITS).filter(unit => unit.grade === s.grade && Number(s.weeklyConfig.modules[unit.id]?.count) > 0) : [];
     if ((!s.teacher && s.subject === "chinese" && s.screen !== "profile") || selected.some(unit => unit.id.startsWith("c")) || (this.backendRole === "admin" && s.adminTab === "vocab"))
       load(0, () => json("chinese-words.json?v=20260929-metadata"), words => ({ words, vUnit: words.length ? words[0].u : "" }));
-    if ((!s.teacher && s.subject === "english" && s.screen !== "profile") || (this.backendRole === "admin" && s.adminTab === "weekly"))
-      load(1, () => Promise.all([1,2,3].map(grade => json("data/english-words-grade" + grade + "-v2.json"))), banks => ({englishWords:{1:banks[0].words || [],2:banks[1].words || [],3:banks[2].words || []}}));
-    if (!s.teacher && s.subject === "english" && s.grade === 7)
+    // The English overview and 3D map do not use the legacy vocabulary banks.
+    // Fetch only the selected grade, after choosing a legacy exercise or opening its library.
+    const englishBankScreens = ["englishLibrary","englishScramble","englishMatch","englishChain","englishAssociation"];
+    const legacyGrade = requestedEnglishGrade ?? (!s.teacher && s.subject === "english" && englishBankScreens.includes(s.screen) ? s.grade : null);
+    if ([1,2,3].includes(legacyGrade)) {
+      load("english-words:" + legacyGrade, () => json("data/english-words-grade" + legacyGrade + "-v2.json"), bank => {
+        if (!Array.isArray(bank?.words) || !bank.words.length) throw new Error("英文單字庫格式錯誤");
+        return state => ({englishWords:{...state.englishWords,[legacyGrade]:bank.words}});
+      });
+    }
+    if (!s.teacher && s.subject === "english" && s.grade === 7 && s.screen === "englishLibrary")
       load("story-vocabulary", () => json("data/story-vocabulary.json?v=20261026"), bank => ({storyVocabulary:bank.words,storyVocabularyBooks:bank.books}));
     const math = (!s.teacher && s.subject === "math" && s.screen !== "profile") || (this.backendRole === "admin" && s.adminTab === "weekly");
     const bankPatch = bank => {
@@ -6456,10 +6463,27 @@ class Component extends DCLogic {
       React.createElement("div",{className:"english-voice-options"},voices.map(v=>React.createElement("button",{key:v.voiceURI+v.lang,type:"button","aria-pressed":v===selected,onClick:()=>{api.select(v);api.speakDevice("Hello! Let's learn a new word. Butterfly.");}},v.name+" · "+v.lang))),
       !voices.length&&React.createElement("p",null,"正在取得裝置聲音；如無英文聲音，請於裝置設定下載英文語音。"));
   }
-  startEnglishUnit(unit) {
+  async startEnglishUnit(unit) {
     const grade = Number(unit.grade) || 1;
-    if(unit.kind === "english-story-library") {this.setState({screen:"englishLibrary",grade:7,englishPage:0});return;}
-    if (unit.kind !== "english-grammar" && unit.kind !== "english-phonics" && !this.englishPool(grade).length) { this.flash("英文單字庫還在載入中，請稍等一下"); return; }
+    const request = this.englishLegacyOpen = (this.englishLegacyOpen || 0) + 1;
+    const before = this.state;
+    const priorOverlay = this.englishOriginalRequest;
+    const generation = this.sessionGeneration || 0;
+    const stillHere = () => request === this.englishLegacyOpen && priorOverlay === this.englishOriginalRequest && generation === (this.sessionGeneration || 0) &&
+      this.state.currentId === before.currentId && this.state.subject === before.subject &&
+      this.state.screen === before.screen && this.state.grade === before.grade && !this.state.teacher;
+    if (unit.kind === "english-story-library") {
+      window.LPEnglishVocabulary?.prepareRecording?.();
+      this.setState({screen:"englishLibrary",grade:7,englishPage:0});return;
+    }
+    if (unit.kind !== "english-grammar" && unit.kind !== "english-phonics" && !this.englishPool(grade).length) {
+      this.flash("正在載入這一課…");
+      try { await this.loadLearningData(true,grade); }
+      catch (_) { if (stillHere()) this.flash("英文單字庫暫時無法載入，請再按一次。"); return; }
+      if (!stillHere()) return;
+      if (!this.englishPool(grade).length) { this.flash("這一課的字卡尚未開放。"); return; }
+    }
+    if (unit.kind !== "english-phonics") window.LPEnglishVocabulary?.prepareRecording?.();
     if (unit.kind === "english-phonics") this.setState({ screen: "englishPhonics", grade, phonicsGroup: unit.phonicsGroup });
     else if (unit.kind === "english-library") this.setState({ screen: "englishLibrary", grade, englishCategory: "全部", englishPage: 0 });
     else if (unit.kind === "english-scramble") this.setState({ screen: "englishScramble", grade }, () => this.newEnglishScramble());
@@ -8610,6 +8634,10 @@ class Component extends DCLogic {
       }
       if (!this.matchesMathNavigation(navigation)) return;
       if (generation !== (this.sessionGeneration || 0) || this.state.screen !== "weekly") return;
+    if (EN_WEEKLY_UNITS.some(unit => unit.grade === this.state.grade && Number(this.state.weeklyConfig.modules[unit.id]?.count) > 0)) {
+      await window.LPHomeResources.ensureEnglishWeekly();
+      if (!this.matchesMathNavigation(navigation) || generation !== (this.sessionGeneration || 0) || this.state.screen !== "weekly") return;
+    }
     const units = MATH_UNITS.concat(CH_UNITS, SCI_UNITS, EN_WEEKLY_UNITS).filter((unit) => unit.grade === this.state.grade && unit.kind !== "library" && unit.kind !== "writing" && unit.kind !== "math-game" && unit.kind !== "memory");
     const questions = [];
     units.forEach((unit) => {
@@ -8759,7 +8787,7 @@ class Component extends DCLogic {
     this.scienceCurriculumOpening = true;
     let dismissed = false;
     try {
-      const { openScienceCurriculum } = await import("./modules/science-curriculum/launch.mjs?v=20261115-timer-reentry-v1");
+      const { openScienceCurriculum } = await import("./modules/science-curriculum/launch.mjs?v=20261115-timer-reentry-v1&unit=20261210-v1");
       if (!isActive()) return;
       const close = await openScienceCurriculum({ grade, learnerId, isActive, onReward: info=>this.awardSciencePractice(info,learnerId), onSpeechMuteChange: muted=>this.setState({speechMuted:muted}), unitId: legacyUnitId, curriculum: legacyUnitId === null || integrated ? "publisher" : "legacy", semester: this.state.scienceSemester || 1,
         onClose: () => { dismissed = true; this.scienceCurriculumClose = null; this.setState(st=>({scienceClassicRevision:st.scienceClassicRevision+1})); } });
@@ -8777,7 +8805,7 @@ class Component extends DCLogic {
     this.naturePlanetOpening = true;
     let dismissed = false;
     try {
-      const { openNaturePracticePlanet } = await import("./modules/science-curriculum/nature-entry.mjs?v=20261115-timer-reentry-v1&labels=20261209-v1&perf=20261210-v1");
+      const { openNaturePracticePlanet } = await import("./modules/science-curriculum/nature-entry.mjs?v=20261115-timer-reentry-v1&labels=20261209-v1&perf=20261210-v1&unit=20261210-v1");
       if (!isActive()) return;
       const close = await openNaturePracticePlanet({ grade, learnerId, isActive, onReward: info=>this.awardSciencePractice(info,learnerId), onSpeechMuteChange: muted=>this.setState({speechMuted:muted}),
         onClose: () => { dismissed = true; this.naturePlanetClose = null; } });
@@ -8854,7 +8882,7 @@ class Component extends DCLogic {
     }
     clearTimeout(this.autoNextTimer);
     const englishUnit = EN_UNITS.find((unit) => unit.id === id);
-    if (englishUnit) { this.startEnglishUnit(englishUnit); return; }
+    if (englishUnit) { await this.startEnglishUnit(englishUnit); return; }
     if (id === "u38" || id === "s6") { this.startMemory(id); return; }
     if (id === "exp-dissolve") { this.startDissolveLab(); return; }
     if (id === "exp-magnet") { this.startMagnetLab(); return; }

@@ -13,7 +13,7 @@ function environment(){const window=new EventTarget(),body=new Node('body'),stac
 const wait=()=>new Promise(r=>setImmediate(r));
 test('bootstrap denies standalone/wrong-source; inline cannot fall back to preview learner',()=>{
  for(const kind of ['standalone','wrongSource']){const body=new Node('body'),w={location:{origin:'https://example.test'},name:'token'};w.parent=kind==='standalone'?w:{location:{origin:w.location.origin},__LPEnglishOriginalHosts:new Map([['token',source=>null]])};const c={window:w,document:{body,createElement:t=>new Node(t)}};assert.throws(()=>vm.runInNewContext(bootstrap,c));assert.equal(w.LPEnglishCandidateHost,undefined);assert.match(body.children[0].textContent,/不會使用示範帳號/);}
- assert(html.indexOf('src="bootstrap.js"')<html.indexOf('src="english-writer-lease-r29.js"'));assert(html.indexOf('src="english-writer-lease-r29.js"')<html.indexOf('src="english-progress-r29.js"'));assert.match(html,/if\(!window.LPEnglishCandidateHost\)throw Error\("Active host required"\)/);
+ assert(html.indexOf('src="bootstrap.js"')<html.indexOf('src="english-writer-lease-r29.js"'));assert(html.indexOf('src="english-writer-lease-r29.js"')<html.indexOf('src="english-progress-r29.js?v=20261210-english-unit-r35"'));assert.match(html,/if\(!window.LPEnglishCandidateHost\)throw Error\("Active host required"\)/);
 });
 test('launcher authenticates frame claim, disposes on close, preserves history and can reopen',async()=>{
  const e=environment();const {openEnglishOriginal}=await import(new URL('launch.mjs?review=serial',base));let active=true,closed=0;

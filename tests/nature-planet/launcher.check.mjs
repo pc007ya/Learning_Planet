@@ -112,3 +112,17 @@ test('math-style stage cards represent each visible course for all grades and te
   }
  } finally{await close();}
 });
+
+import {createUnitEntryController as createUnitEntry} from '../../modules/nature-planet/planet-unit-entry.mjs';
+test('nearby station repeated mouse and touch only select; the explicit start still works',()=>{
+ let launches=0,clock=1000;
+ const unit={id:'demo',showStart:true,start:()=>launches++};
+ const context={landed:true,coursesReady:true,canExplore:true,walking:false,units:[unit],landmarks:[{id:'demo',x:4,z:4}],exploration:{grade:3,mode:'surface',selectedId:'demo',position:[4,4]}};
+ const input=createUnitEntry({allowShortcutStart:false,now:()=>clock,getContext:()=>context});
+ const mouse=()=>({timeStamp:clock,button:0,detail:1,pointerType:'mouse'});
+ assert.equal(input.click(unit.id,mouse()).kind,'selected');clock+=50;
+ input.click(unit.id,mouse());input.doubleClick(unit.id,mouse());assert.equal(launches,0);
+ const touch=()=>({timeStamp:clock,button:0,detail:1,pointerType:'touch',isPrimary:true,pointerId:1,clientX:5,clientY:7});
+ for(let i=0;i<2;i++){clock+=10;input.pointerDown(unit.id,touch());clock+=10;input.pointerUp(unit.id,touch());}
+ assert.equal(launches,0);assert.equal(input.start(unit.id).kind,'started');assert.equal(launches,1);
+});

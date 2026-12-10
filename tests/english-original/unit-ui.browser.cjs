@@ -39,6 +39,8 @@ const server=http.createServer((q,r)=>{
    await page.locator('#open').click();
    const course=page.frameLocator('dialog iframe');
    await course.locator('#lessonList .card').first().waitFor();
+   assert.equal(await course.locator('#content').isHidden(),true);
+   await course.locator('#lessonList .card button').first().click();
    await course.locator('#content>h2').first().waitFor();
    const ruby=course.locator('ruby.english-zhuyin'),
          toggle=course.locator('#zhuyinToggle');
@@ -60,6 +62,8 @@ const server=http.createServer((q,r)=>{
    assert.equal(await lesson.textContent(),'Hello, My Classroom');
    await course.locator('#gradeTabs [data-grade="6"]').click();
    await course.locator('#gradeTabs [data-grade="6"][aria-pressed="true"]').waitFor();
+   assert.equal(await course.locator('#content').isHidden(),true);
+   await course.locator('#lessonList .card button').first().click();
    await course.locator('#content>h2').waitFor();
    assert(await ruby.count()>100);
    await toggle.click();

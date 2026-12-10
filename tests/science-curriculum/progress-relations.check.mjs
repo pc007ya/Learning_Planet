@@ -8,12 +8,13 @@ import { createProgressStore, validProgress, PREFIX } from '../../modules/scienc
 
 // Deliberately synthetic, single-unit fixtures for persistence invariants only.
 // They do not stand in for authoring or acceptance of the real question bank.
-const catalog = { sources: {}, units: [{ id: 'u', grade: 3, publisher: '康軒', semester: 1, subject: '自然科學', title: 'Test unit', activities: [{ id: 'a', scope: 'current_publisher_activity' }] }] };
+const U='s-kh-g3-t1-u01';
+const catalog = { integrated:true, sources: {}, units: [{ id: U, grade: 3, publisher: '康軒', semester: 1, subject: '自然科學', title: 'Test unit', activities: [{ id: 'a', scope: 'current_publisher_activity' }] }] };
 const question = id => ({ id, stem: `Fixture ${id}`, ans: 'A', opts: ['A','B','C','D'], explain: `Fixture explanation ${id}` });
 const ids = n => Array.from({ length: n }, (_,i) => 'q'+i);
-const content = { version: 'synthetic-test', questions: ids(35).map(id => ({ id, unit_id: 'u', activity_id: 'a', stem: `Fixture ${id}`, explanation: `Fixture explanation ${id}`, options: ['A','B','C','D'], answer_index: 0, skill: 'observe', difficulty: 1, original: true, review_status: 'candidate', core_practice_eligible: true })), tasks: [] };
-const makeRun = (questionIds, id = 'run') => ({ id, unitId: 'u', version: 'old', started: 1, questions: questionIds.map(question), answers: {}, index: 0, warnings: [], finished: false });
-const state = unit => ({ schemaVersion: 1, units: { u: { attempts: [], seen: [], ...unit } }, tasks: {}, settings: {} });
+const content = { version: 'synthetic-test', questions: ids(35).map(id => ({ id, unit_id: U, activity_id: 'a', stem: `Fixture ${id}`, explanation: `Fixture explanation ${id}`, options: ['A','B','C','D'], answer_index: 0, skill: 'observe', difficulty: 1, original: true, review_status: 'candidate', core_practice_eligible: true })), tasks: [] };
+const makeRun = (questionIds, id = 'run') => ({ id, unitId: U, version: 'old', started: 1, questions: questionIds.map(question), answers: {}, index: 0, warnings: [], finished: false });
+const state = unit => ({ schemaVersion: 1, units: { [U]: { attempts: [], seen: [], ...unit } }, tasks: {}, settings: {} });
 const answered = q => ({ questionId: q.id, selected: q.ans, correct: true, time: 2 });
 const memory = () => { const map = new Map(); return { getItem: key => map.get(key) ?? null, setItem: (key,value) => map.set(key,value) }; };
 const clone = value => JSON.parse(JSON.stringify(value));
@@ -103,33 +104,33 @@ function setupDOM() {
   globalThis.localStorage = memory(); window.speechSynthesis = {cancel(){}};
   window.HTMLElement.prototype.showModal = function(){this.open=true;}; window.HTMLElement.prototype.close = function(){this.open=false;};
   window.HTMLElement.prototype.focus = function(){Object.defineProperty(document,'activeElement',{configurable:true,value:this});};
-  globalThis.fetch = async url => new Response(JSON.stringify(String(url).endsWith('catalog.json') ? catalog : content),{status:200});
+  globalThis.fetch = async url => new Response(JSON.stringify(String(url).endsWith('catalog.json') ? catalog : {...content,unit_id:U}),{status:200});
 }
 const click = selector => { const node=document.querySelector(selector); assert.ok(node,selector); node.click(); };
 const finishRound = () => { while(document.querySelector('.sc-question')) { if(document.querySelector('[data-option-index]:not([disabled])')){click('[data-option-index]');click('.sc-submit');} click('.sc-next'); } };
 
 test('legacy migration consumes interrupted and completed allocations without rewriting them', async t => {
-  setupDOM(); const engine=createCurriculumEngine(catalog,content), questions=engine.createRound('u',{count:35,allowCandidate:true,rng:()=>.371}).questions;
+  setupDOM(); const engine=createCurriculumEngine(catalog,content), questions=engine.createRound(U,{count:35,allowCandidate:true,rng:()=>.371}).questions;
   const prior={...makeRun([],'interrupted10'),questions:questions.slice(0,10)};
   const active={...makeRun([],'active5'),questions:questions.slice(10,15)};
   const attempt={id:'completed5',answers:questions.slice(15,20).map(answered),total:5,correct:5};
   const old=state({active,interrupted:[prior],attempts:[attempt]});
   const key=PREFIX+'legacy-history';localStorage.setItem(key,JSON.stringify(old));
-  const close=await openScienceCurriculum({grade:3,learnerId:'legacy-history',unitId:'u'});t.after(close);
-  const next=JSON.parse(localStorage.getItem(key)), unit=next.units.u;
+  const close=await openScienceCurriculum({grade:3,learnerId:'legacy-history',unitId:U});t.after(close);
+  const next=JSON.parse(localStorage.getItem(key)), unit=next.units[U];
   assert.deepEqual(unit.interrupted,[clone(prior),clone(active)]); assert.deepEqual(unit.attempts,[attempt]);
   assert.ok(unit.active.questions.every(q=>!questions.slice(0,20).some(p=>p.id===q.id)));
   assert.equal(unit.questionPool.cycle,1);assert.equal(unit.questionPool.remainingIds.length,5);
 });
 
 test('legacy ten-question resume reserves IDs and next round excludes them', async t => {
-  setupDOM();const engine=createCurriculumEngine(catalog,content),round=engine.createRound('u',{count:10,allowCandidate:true,rng:()=>.371});
+  setupDOM();const engine=createCurriculumEngine(catalog,content),round=engine.createRound(U,{count:10,allowCandidate:true,rng:()=>.371});
   const active={...makeRun([]),questions:round.questions};active.answers[active.questions[0].id]=answered(active.questions[0]);
   const key=PREFIX+'legacy-ten';localStorage.setItem(key,JSON.stringify(state({active})));
-  const close=await openScienceCurriculum({grade:3,learnerId:'legacy-ten',unitId:'u'});t.after(close);
-  assert.deepEqual(JSON.parse(localStorage.getItem(key)).units.u.active,clone(active));finishRound();
+  const close=await openScienceCurriculum({grade:3,learnerId:'legacy-ten',unitId:U});t.after(close);
+  assert.deepEqual(JSON.parse(localStorage.getItem(key)).units[U].active,clone(active));finishRound();
   [...document.querySelectorAll('button')].find(b=>b.textContent==='再挑戰一次').click();
-  const next=JSON.parse(localStorage.getItem(key)).units.u;assert.ok(next.active.questions.every(q=>!active.questions.some(prior=>prior.id===q.id)));
+  const next=JSON.parse(localStorage.getItem(key)).units[U];assert.ok(next.active.questions.every(q=>!active.questions.some(prior=>prior.id===q.id)));
 });
 
 test('close callback identifies a requested history traversal, but not host-driven dismissal', async () => {
@@ -154,7 +155,7 @@ test('history API failure still cleans the session and lease, reports bounded me
   await close();assert.equal(document.querySelector('dialog'),null);assert.equal(notices.length,1);
   assert.deepEqual(notices[0],{fromHistory:false,reason:'close',historyBackRequested:false,historyError:true});
   assert.equal(JSON.stringify(notices).includes('private'),false);await close();assert.equal(notices.length,1);
-  const reopened=await openScienceCurriculum({grade:3,learnerId:'history-failed',unitId:'u'});t.after(()=>reopened(true));
+  const reopened=await openScienceCurriculum({grade:3,learnerId:'history-failed',unitId:U});t.after(()=>reopened(true));
   assert.ok(document.querySelector('.sc-question'),'the same learner must reacquire the released lease');
   assert.doesNotMatch(document.body.textContent,/另一個分頁|private native/);
 });

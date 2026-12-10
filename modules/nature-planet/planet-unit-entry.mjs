@@ -33,7 +33,7 @@ export function createUnitEntryController({
   getContext, onSelect = () => {}, onNavigate = () => {}, onBeforeStart = () => {}, onError = () => {},
   now = () => globalThis.performance?.now?.() ?? Date.now(),
   timeOrigin = globalThis.performance?.timeOrigin ?? 0,
-  doublePressMs = 500, maxTapMs = 450, tapSlop = 12, doubleTapSlop = 28,
+  allowShortcutStart = true, doublePressMs = 500, maxTapMs = 450, tapSlop = 12, doubleTapSlop = 28,
   maxEventAgeMs = 750, cooldownMs = 700,
 } = {}) {
   if (typeof getContext !== 'function') throw new TypeError('getContext is required');
@@ -104,7 +104,7 @@ export function createUnitEntryController({
     const previous = mouse, press = mousePress;
     mousePress = null;
     const chosen = choose(id);
-    if (chosen.kind !== 'selected' || keyboard || !event || (press && (!press.eligible || press.id !== id || press.generation !== generation))) { mouse = null; tap = null; return chosen; }
+    if (!allowShortcutStart || chosen.kind !== 'selected' || keyboard || !event || (press && (!press.eligible || press.id !== id || press.generation !== generation))) { mouse = null; tap = null; return chosen; }
     tap = null;
     const context = getContext();
     if (!unitEntryEligibility(context, id).allowed) { mouse = null; return chosen; }
@@ -115,6 +115,7 @@ export function createUnitEntryController({
     return chosen;
   }
   function doubleClick(id, event) {
+    if (!allowShortcutStart) return result('ignored', 'explicit-enter-required');
     if (isTouch(event) || now() < touchUntil) return result('ignored', 'touch-compatibility');
     const pair = mouse;
     mouse = null;
@@ -162,7 +163,7 @@ export function createUnitEntryController({
       clear(); return result('ignored', 'invalid-tap');
     }
     const previous = tap, chosen = choose(id), context = getContext();
-    if (chosen.kind !== 'selected' || !press.eligible || !unitEntryEligibility(context, id).allowed) { tap = null; return chosen; }
+    if (!allowShortcutStart || chosen.kind !== 'selected' || !press.eligible || !unitEntryEligibility(context, id).allowed) { tap = null; return chosen; }
     const time = now(), eventStamp = stamp(event);
     if (previous?.id === id && previous.grade === context.exploration.grade && time - previous.time <= doublePressMs &&
       eventStamp >= previous.stamp && Math.hypot(event.clientX - previous.x, event.clientY - previous.y) <= doubleTapSlop) {

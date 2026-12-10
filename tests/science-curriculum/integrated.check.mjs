@@ -39,3 +39,31 @@ test('shared inquiry tasks remain reachable from every applicable source unit in
   }
  }
 });
+
+test('every shard retains its question policy, aliases, question snapshots and applicable tasks',async()=>{
+ const {loadIntegratedUnitContent}=await import('../../modules/science-curriculum/scoped-data.mjs');
+ let checked=0;
+ for(let grade=1;grade<=6;grade++)for(let semester=1;semester<=2;semester++){
+  const {catalog,content}=await loadIntegratedCurriculum({grade,semester},{fetcher:get});
+  const complete=createCurriculumEngine(catalog,content);
+  for(const unit of catalog.units){
+   const args={allowCandidate:true,rng:()=>.49},calls=[];
+   const found=await loadIntegratedUnitContent(catalog,unit.source_unit_ids.at(-1),{fetcher:url=>{calls.push(url.pathname);return get(url);}});
+   assert.equal(found.unit.id,unit.id);assert.deepEqual(calls.map(p=>p.split('/').pop()),[unit.id+'.json']);
+   const engine=createCurriculumEngine(catalog,found.content);
+   assert.deepEqual(engine.createCycleRound(unit.id,args),complete.createCycleRound(unit.id,args));
+   assert.equal(complete.listUnits().find(u=>u.id===unit.id).candidateQuestionCount,unit.coreQuestionCount);
+   assert.equal(engine.getTasks(unit.id,args).length,unit.taskCount);
+   checked++;
+  }
+ }
+ assert.equal(checked,88);
+});
+
+test('a wrong unit payload fails closed instead of silently opening another course',async()=>{
+ const {loadIntegratedUnitContent}=await import('../../modules/science-curriculum/scoped-data.mjs');
+ const {catalog}=await loadIntegratedCurriculum({grade:3,semester:1},{fetcher:get,exercises:false});
+ const [first,second]=catalog.units;
+ const wrong=await loadIntegratedUnitContent(catalog,second.id,{fetcher:get});
+ await assert.rejects(loadIntegratedUnitContent(catalog,first.id,{fetcher:async()=>new Response(JSON.stringify(wrong.content))}),/單元練習範圍不一致/);
+});

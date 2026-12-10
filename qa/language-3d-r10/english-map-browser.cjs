@@ -35,12 +35,12 @@ const authFixture='export const auth={};export function onAuthStateChanged(_auth
    assert.deepEqual((await labels().allTextContents()).slice(0,2),['Hello, My Classroom','Colors Around Me']);
    assert.equal(await frame.locator('#content').isHidden(),true);
    assert.equal(await frame.locator('#content').locator('h2').count(),0);
-   assert.equal(paths.some(p=>p.includes('/lesson-data-g')||p.endsWith('english-en-us-20261128.js')),false,'Map does not request lesson data or speech');
+   assert.equal(paths.some(p=>p.includes('/lesson-data-')||p.includes('/reviewed-story-cards/')||p.endsWith('english-en-us-20261128.js')),false,'Map does not request lesson data, teaching pictures or speech');
    const canvas=stage.locator('canvas');
    await canvas.evaluate(el=>{el.dataset.qaOriginalCanvas='true';});
    await canvas.scrollIntoViewIfNeeded();
    const points=await canvas.evaluate(async(canvas)=>{
-    const [{gardenCameraFit},T]=await Promise.all([import('/modules/english-original/english-exploration-r11.mjs?v=20261210-english-perf-r34'),import('/modules/math-knowledge/vendor/three-r187/three.module.js')]);
+    const [{gardenCameraFit},T]=await Promise.all([import('/modules/english-original/english-exploration-r11.mjs?v=20261210-english-unit-r35'),import('/modules/math-knowledge/vendor/three-r187/three.module.js')]);
     const r=canvas.getBoundingClientRect(),{aspect,overview}=gardenCameraFit(r.width,r.height),p=.63,t=.08;
     const cam=new T.PerspectiveCamera(43,aspect,.1,100);
     cam.position.set(overview*Math.sin(p)*Math.sin(t),overview*Math.cos(p),overview*Math.sin(p)*Math.cos(t));cam.lookAt(0,0,0);cam.updateMatrixWorld(true);
@@ -69,11 +69,12 @@ const authFixture='export const auth={};export function onAuthStateChanged(_auth
    assert.equal(await selected.innerText(),'Colors Around Me');
    await frame.getByText('已抵達，可以進入課程。',{exact:true}).waitFor({state:'visible',timeout:30000});
    assert.equal(await title.count(),0,'arrival is not course entry');
+   assert.equal(paths.some(p=>p.includes('/lesson-data-')||p.includes('/reviewed-story-cards/')),false,'Arrival preloads no teaching payload');
    await start[touch?'tap':'click']();
    await title.waitFor({state:'visible',timeout:30000});
    assert.equal(await frame.locator('#content>section.math-mission-chart').count()>0,true);
    assert.equal(await title.innerText(),'Colors Around Me');
-   assert.deepEqual(paths.filter(p=>p.includes('/lesson-data-g')),['/modules/english-original/lesson-data-g1-r34.json']);
+   assert.deepEqual(paths.filter(p=>p.includes('/lesson-data-')),['/modules/english-original/lesson-data-r35/en-g1-02.json']);
    assert.equal(await frame.locator('#navigation').isHidden(),true);
    const frameBefore=page.frames()[1].url();
    await frame.locator('#returnEnglishMap')[touch?'tap':'click']();

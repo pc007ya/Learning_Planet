@@ -1,7 +1,7 @@
 import {createResultPresenter} from './result-presenter.mjs';
 import {QUESTION_SECONDS,secondsRemaining,timeoutAnswer,startQuestionClock,resumeQuestionClock} from './quiz-timer.mjs?v=20261115-timer-reentry-v1';
 import {integrateProgress,needsIntegration} from './integration-progress.mjs';
-import {loadIntegratedCurriculum} from './scoped-data.mjs?v=20261115-integrated-v1';
+import {curriculumScope,loadIntegratedCurriculum,loadIntegratedUnitContent} from './scoped-data.mjs?v=20261210-unit-v1';
 import { isScienceCurriculumEnabled } from './rollout.mjs';
 import { createCurriculumEngine } from './engine.mjs';
 import { createProgressStore, PREFIX } from './store.mjs?v=20261115-quiz-v3';
@@ -17,7 +17,7 @@ const button = (text, action, cls = '') => { const n = el('button', text, cls); 
 const SPEECH_MUTE_STORE_KEY = 'learning-planet.question-speech-muted.v1';
 function readSpeechMuted() { try { return localStorage.getItem(SPEECH_MUTE_STORE_KEY) === '1'; } catch (_) { return false; } }
 let opened = null;
-export async function openScienceCurriculum({ grade = 1, unitId = null, curriculum = 'publisher', publisher = '康軒', semester = 1, learnerId = 'preview', onClose, onOpen, onReward, onSpeechMuteChange, parentSession = null, isActive: identityActive = () => true } = {}) {
+export async function openScienceCurriculum({ grade = 1, unitId = null, readyCatalog = null, curriculum = 'publisher', publisher = '康軒', semester = 1, learnerId = 'preview', onClose, onOpen, onReward, onSpeechMuteChange, parentSession = null, isActive: identityActive = () => true } = {}) {
   if (!isScienceCurriculumEnabled()) throw Error('生活與自然練習暫時未開放。');
   if (!['publisher', 'legacy'].includes(curriculum)) throw new RangeError('不支援的課程模式。');
   const legacy = curriculum === 'legacy';
@@ -77,18 +77,25 @@ export async function openScienceCurriculum({ grade = 1, unitId = null, curricul
     const css = el('link'); css.id = 'science-curriculum-css'; css.rel = 'stylesheet'; const cssUrl = new URL('./style.css', import.meta.url); cssUrl.searchParams.set('v', '20261115-reading-v1'); css.href = cssUrl; document.head.append(css);
   }
   body.append(button('← 返回自然星球', () => close()), el('p', '正在準備生活與自然練習…', 'sc-loading'));
-  let catalog, content, engine, store;
+  let catalog, content, engine, store, unitChoice = null;
   const filters = { grade: Math.min(6, Math.max(legacy ? 3 : 1, Number(grade) || 1)), publisher: legacy ? '原主題' : undefined, semester: legacy ? 0 : semester === 2 ? 2 : 1 };
   function ensureActive() { if (closed) return false; if (!isActive()) { close(false, 'inactive'); return false; } if (lease && !lease.acquired) { close(false, 'lock-lost'); return false; } return true; }
   async function load() {
     const dataPath = legacy ? '../../data/science-curriculum/legacy/' : '../../data/science-curriculum/';
     const get = async name => { const r = await fetch(new URL(dataPath + name, import.meta.url), { signal: abort.signal, cache: 'no-cache' }); if (!r.ok) throw Error('課程資料暫時無法讀取'); return r.json(); };
     if (legacy) [catalog, content] = await Promise.all([get('catalog.json'), get('exercises.json')]);
-    else { const loaded=await loadIntegratedCurriculum(filters,{unitId,signal:abort.signal}); catalog=loaded.catalog; content=loaded.content; Object.assign(filters,loaded.scope); }
+    else {
+      const {grade,semester}=curriculumScope(filters,unitId);
+      const scopedReady=readyCatalog?.integrated===true&&readyCatalog.units?.length&&readyCatalog.units.every(u=>u.grade===grade&&u.semester===semester);
+      if(scopedReady){catalog=readyCatalog;Object.assign(filters,{grade,semester});}
+      else {const loaded=await loadIntegratedCurriculum(filters,{unitId,signal:abort.signal,exercises:false});catalog=loaded.catalog;Object.assign(filters,loaded.scope);}
+    }
     if ((catalog.kind === 'legacy_topic_catalog') !== legacy) throw new RangeError('課程資料與開啟模式不符，尚未開始練習。');
     if (closed || !isActive()) { close(); return; }
-    const entry = unitId == null ? null : catalog.units.find(u => u.id === unitId || u.source_unit_ids?.includes(unitId));
+    let entry = unitId == null ? null : catalog.units.find(u => u.id === unitId || u.source_unit_ids?.includes(unitId));
     if (unitId != null && !entry) throw new RangeError('指定的生活／自然單元不存在，沒有改開其他單元。');
+    if (entry&&!legacy) ({unit:entry,content}=await loadIntegratedUnitContent(catalog,entry.id,{signal:abort.signal}));
+    if (closed || !isActive()) { close(); return; }
     if (entry) Object.assign(filters, { grade: entry.grade, publisher: legacy ? entry.publisher : undefined, semester: entry.semester });
     if (!lease?.acquired) {
       const acquired = await acquireProgressLease(window.navigator?.locks, PREFIX + encodeURIComponent(String(learnerId)), { isActive: () => !closed && isActive() });
@@ -102,7 +109,7 @@ export async function openScienceCurriculum({ grade = 1, unitId = null, curricul
       }
       lease = acquired;
     }
-    engine = createCurriculumEngine(catalog, content); store = createProgressStore(localStorage, learnerId, { canWrite: () => ensureActive() && !!lease?.acquired });
+    engine = legacy||entry?createCurriculumEngine(catalog,content):null; store = createProgressStore(localStorage, learnerId, { canWrite: () => ensureActive() && !!lease?.acquired });
     if(catalog.integrated&&needsIntegration(store.read(),catalog)) store.update(s=>integrateProgress(s,catalog));
     if (store.read().settings.zhuyin) {
       try { readings = await import('./readings.mjs?v=20261115-complete-v1'); await readings.load(); }
@@ -230,6 +237,29 @@ export async function openScienceCurriculum({ grade = 1, unitId = null, curricul
     catch (_) { if (!closed) notice = '注音暫時無法載入，文字練習仍可使用。'; }
     finally { readingBusy = false; if (!closed) render(); }
   }
+  function cancelUnitChoice(){if(unitChoice){unitChoice.abort();unitChoice=null;}}
+  async function openCatalogUnit(unit,mode){
+    if(!ensureActive()||view!=='catalog'||unitChoice)return;
+    const show=chosen=>{if(mode==='tasks'){selectedUnit=chosen;view='tasks';render();}else begin(chosen);};
+    if(legacy){show(unit);return;}
+    const request=new AbortController();unitChoice=request;
+    const closedSession=()=>request.abort();
+    abort.signal.addEventListener('abort',closedSession,{once:true});
+    body.replaceChildren(button('← 單元列表',()=>{cancelUnitChoice();render();},'sc-back'),el('p','正在準備這個單元…','sc-loading'));
+    try{
+      const loaded=await loadIntegratedUnitContent(catalog,unit.id,{signal:request.signal});
+      if(request.signal.aborted||unitChoice!==request||!ensureActive())return;
+      const unitEngine=createCurriculumEngine(catalog,loaded.content);
+      content=loaded.content;engine=unitEngine;
+      show(loaded.unit);
+    }catch(error){
+      if(request.signal.aborted||unitChoice!==request||!ensureActive())return;
+      body.replaceChildren(button('← 單元列表',()=>render(),'sc-back'),el('p','這個單元暫時無法讀取，原有紀錄保留。','sc-notice'),button('重試',()=>openCatalogUnit(unit,mode)));
+    }finally{
+      abort.signal.removeEventListener('abort',closedSession);
+      if(unitChoice===request)unitChoice=null;
+    }
+  }
   function begin(unit) {
     if (!ensureActive()) return;
     try {
@@ -325,10 +355,11 @@ export async function openScienceCurriculum({ grade = 1, unitId = null, curricul
   let scopeTicket=0, scopeAbort=null;
   async function reloadScope(){
     if(!ensureActive())return;
+    cancelUnitChoice();
     const ticket=++scopeTicket;scopeAbort?.abort();scopeAbort=new AbortController();
     const cancel=()=>scopeAbort?.abort();abort.signal.addEventListener('abort',cancel,{once:true});
     body.replaceChildren(button('← 返回自然星球',()=>close()),el('p','正在載入選定的教材…'));
-    try{const loaded=await loadIntegratedCurriculum(filters,{signal:scopeAbort.signal});if(closed||ticket!==scopeTicket||!ensureActive())return;catalog=loaded.catalog;content=loaded.content;engine=createCurriculumEngine(catalog,content);if(catalog.integrated&&needsIntegration(store.read(),catalog))store.update(s=>integrateProgress(s,catalog));view='catalog';render();}
+    try{const loaded=await loadIntegratedCurriculum(filters,{signal:scopeAbort.signal,exercises:false});if(closed||ticket!==scopeTicket||!ensureActive())return;catalog=loaded.catalog;content=null;engine=null;if(catalog.integrated&&needsIntegration(store.read(),catalog))store.update(s=>integrateProgress(s,catalog));view='catalog';render();}
     catch(error){if(closed||ticket!==scopeTicket||error.name==='AbortError')return;body.replaceChildren(button('← 返回自然星球',()=>close()),el('p','教材暫時無法載入，請重試。'),button('重新載入',reloadScope));}
     finally{abort.signal.removeEventListener('abort',cancel);}
   }
@@ -340,15 +371,15 @@ export async function openScienceCurriculum({ grade = 1, unitId = null, curricul
     groups.append(el('p','每單元至少30題 · 每回10題 · 題池用完才重新循環','sc-round-policy')); body.append(groups);
     body.append(el('p', filters.grade <= 2 ? '生活：觀察、表達、創作，也練習合作與照顧環境。' : '自然科學：先觀察，再用證據想一想。', 'sc-intro'));
     const grid=el('section',null,'sc-grid');grid.setAttribute('aria-label','單元列表');
-    for (const unit of engine.listUnits(filters)) {
+    for (const unit of legacy?engine.listUnits(filters):catalog.units) {
       const card=el('article',null,'sc-card'); const records=store.read().units[unit.id];
-      card.append(el('span',unit.subject,'sc-label'),textNode(unit.title,'h2'),el('p',unit.activities.filter(a=>a.scope===(legacy?'legacy_topic':'current_publisher_activity')).length+'個活動 · '+unit.candidateQuestionCount+'題練習'));
+      card.append(el('span',unit.subject,'sc-label'),textNode(unit.title,'h2'),el('p',unit.activities.filter(a=>a.scope===(legacy?'legacy_topic':'current_publisher_activity')).length+'個活動 · '+(legacy?unit.candidateQuestionCount:unit.coreQuestionCount)+'題練習'));
       const attempted=records?.attempts?.length||0; if(attempted)card.append(el('p','已完成 '+attempted+' 次本機練習','sc-record'));
-      const b=button(records?.active&&!records.active.finished?'繼續練習':'開始練習',()=>begin(unit),'sc-primary');b.dataset.unitId=unit.id;card.append(b);if(engine.getTasks(unit.id,{allowCandidate:true}).length)card.append(button('實作與反思',()=>{selectedUnit=unit;view='tasks';render();},'sc-secondary')); grid.append(card);
+      const b=button(records?.active&&!records.active.finished?'繼續練習':'開始練習',()=>openCatalogUnit(unit,'quiz'),'sc-primary');b.dataset.unitId=unit.id;card.append(b);if(legacy?engine.getTasks(unit.id,{allowCandidate:true}).length:unit.taskCount)card.append(button('實作與反思',()=>openCatalogUnit(unit,'tasks'),'sc-secondary')); grid.append(card);
     }
     body.append(grid,el('p',legacy?'沿用原主題分類，未宣稱出版社或學期對應。練習紀錄另存，原有成績與星星保留。':'課綱為全國共通要求；兩版單元安排不同。練習為原創，並非出版社官方題庫。','sc-footnote'));
   }
-  function returnToUnits(){stopTimer();stopSpeech();pickedChoice=null;if(unitId!=null){close();return;}view='catalog';render();}
+  function returnToUnits(){stopTimer();stopSpeech();pickedChoice=null;if(unitId!=null){close();return;}if(!legacy){content=null;engine=null;}view='catalog';render();}
   function unitNav() { body.append(button('← 單元列表',returnToUnits,'sc-back')); }
   function quizView() {
     const q = run.questions[run.index], a = run.answers[q.id];

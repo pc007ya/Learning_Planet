@@ -116,5 +116,9 @@
     mounted.clear(); pending.clear();
   }
   function ensureMathObjects() { return window.MathConceptObjects ? Promise.resolve() : loadScript('./modules/math-concepts/objects.js'); }
-  window.LPHomeResources = { sync, destroy, ensureMathObjects };
+  async function ensureEnglishWeekly() {
+    if (!window.LPEnglishWeekly) await loadScript('./modules/english-original/weekly-bank.js?v=20261117');
+    if (typeof window.LPEnglishWeekly?.build !== 'function') throw new Error("英文週考尚未載入");
+  }
+  window.LPHomeResources = { sync, destroy, ensureMathObjects, ensureEnglishWeekly };
 })();

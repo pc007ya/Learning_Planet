@@ -1,6 +1,6 @@
 const fs=require('node:fs');const assert=require('node:assert/strict');const z=require('../../modules/english-original/english-zhuyin.js');
 const root=require('node:path').resolve(__dirname,'../..');
-const files=['index.html','curriculum.json','speech-r33.js','bootstrap.js','english-progress-r29.js','english-writer-lease-r29.js','launch.mjs',...Array.from({length:6},(_,i)=>'lesson-data-g'+(i+1)+'-r34.json')];
+const files=['index.html','curriculum.json','speech-r33.js','bootstrap.js','english-progress-r29.js','english-writer-lease-r29.js','launch.mjs',...fs.readdirSync(root+'/modules/english-original/lesson-data-r35').filter(f=>f.endsWith('.json')).map(f=>'lesson-data-r35/'+f)];
 let count=0;for(const f of files){const source=fs.readFileSync(root+'/modules/english-original/'+f,'utf8');const unknown=z.tokens(source).filter(t=>/[\u3400-\u9fff]/.test(t.char)&&!t.reading);assert.deepEqual([...new Set(unknown.map(t=>t.char))],[],f+' unmapped Han');count+=z.tokens(source).filter(t=>t.reading).length;}
 const cases={'重聽':'ㄔㄨㄥˊ ㄊㄧㄥ','重複':'ㄔㄨㄥˊ ㄈㄨˋ','銀行':'ㄧㄣˊ ㄏㄤˊ','旅行':'ㄌㄩˇ ㄒㄧㄥˊ','睡覺':'ㄕㄨㄟˋ ㄐㄧㄠˋ','覺得':'ㄐㄩㄝˊ ˙ㄉㄜ','可數':'ㄎㄜˇ ㄕㄨˇ','數量':'ㄕㄨˋ ㄌㄧㄤˋ','量測':'ㄌㄧㄤˊ ㄘㄜˋ','測量':'ㄘㄜˋ ㄌㄧㄤˊ','教室':'ㄐㄧㄠˋ ㄕˋ','先教':'ㄒㄧㄢ ㄐㄧㄠ','因為':'ㄧㄣ ㄨㄟˋ','作為':'ㄗㄨㄛˋ ㄨㄟˊ','穿著':'ㄔㄨㄢ ㄓㄨㄛˊ','試著':'ㄕˋ ˙ㄓㄜ','家長':'ㄐㄧㄚ ㄓㄤˇ','長度':'ㄔㄤˊ ㄉㄨˋ','重的':'ㄓㄨㄥˋ ˙ㄉㄜ','下載':'ㄒㄧㄚˋ ㄗㄞˋ'};
 for(const [s,r] of Object.entries(cases))assert.equal(z.tokens(s).map(x=>x.reading).join(' '),r,s);

@@ -21,3 +21,16 @@ export async function loadIntegratedCurriculum(filters, {unitId=null,signal,fetc
  if(!catalog.units?.length||catalog.units.some(u=>u.grade!==grade||u.semester!==semester))throw Error('課程範圍不一致');
  return {catalog,content,scope:{grade,semester,key}};
 }
+
+/** Publisher practice must never request a full grade bank at runtime. An alias is
+ * resolved against the active catalog and only its canonical unit is fetched. */
+export async function loadIntegratedUnitContent(catalog, requestedId, {signal,fetcher=fetch}={}) {
+ const unit=catalog?.integrated===true&&catalog.units?.find(u=>u.id===requestedId||u.source_unit_ids?.includes(requestedId));
+ if(!unit||!/^s-(?:kh|na)-g[1-6]-t[12]-u\d+$/.test(unit.id))throw new RangeError('指定的生活／自然單元不存在，沒有改開其他單元。');
+ const url=new URL(`../../data/science-curriculum/scoped/unit-practice-v1/${unit.id}.json`,import.meta.url);
+ const response=await fetcher(url,{signal});
+ if(!response.ok)throw Error('單元練習暫時無法讀取');
+ const content=await response.json();
+ if(content.unit_id!==unit.id||!Array.isArray(content.questions)||!content.questions.length||content.questions.some(q=>q.unit_id!==unit.id)||!Array.isArray(content.tasks)||content.tasks.some(t=>!(t.applicable_unit_ids||[t.unit_id]).includes(unit.id)))throw Error('單元練習範圍不一致');
+ return {unit,content};
+}

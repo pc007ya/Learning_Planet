@@ -1,5 +1,4 @@
 import {loadIntegratedCurriculum} from './scoped-data.mjs';
-import {unitArtURL} from '../nature-planet/unit-art.mjs';
 import {createProgressStore} from './store.mjs?v=20261115-quiz-v3';
 
 const TINTS=['#58c7a0','#63b5e5','#9b8ce8','#e7aa61','#73c6b8','#c48dde'];
@@ -8,8 +7,8 @@ export async function loadClassicCards({grade=1,semester=1,fetcher=fetch,signal}
  const {catalog}=await loadIntegratedCurriculum({grade,semester},{fetcher,signal,exercises:false});
  return catalog.units.map(unit=>({
   id:unit.id,grade:unit.grade,kind:'curriculum-unit',difficulty:1,icon:'🌱',
-  // Resolve availability through the same registry as the 3D map, not a guessed filename.
-  art:unitArtURL(unit.id)?`images/science-unit-art/${unit.id}.webp`:null,
+  // This list also fronts 3D for first-time visitors. Do not fetch lesson art.
+  art:null,
   tint:TINTS[unit.grade-1],title:unit.title,
   sub:(unit.activities||[]).map(a=>a.title).slice(0,2).join(' · '),
   semester:unit.semester,source_unit_ids:[...(unit.source_unit_ids||[unit.id])]

@@ -4,6 +4,13 @@ PREFIXES=('images/story/','images/story-vocabulary/','images/science/','images/m
 BASE='https://pc007ya.github.io/Learning_Planet_Assets/'
 text_ext={'.js','.mjs','.json','.html','.css','.svg'}
 
+# Integrated grade/term aggregates are generated for local authoring and QA only.
+# The app receives all canonical per-unit practice files and catalog metadata.
+SCIENCE_AUTHORING_ONLY=re.compile(r'data/science-curriculum/scoped/all-g[1-6]-t[12]-exercises\.json')
+def include_public_file(relative_path):
+ return SCIENCE_AUTHORING_ONLY.fullmatch(relative_path) is None
+
+
 # Match only standalone path tokens, never a suffix inside a URL/path.
 pattern=re.compile(r'''(?P<boundary>^|[\s"'`(=])(?P<relative>(?:(?:\.\./|\./)+|/)?)(?P<asset>images/(?:story/|story-vocabulary/|science/|math-grade1/))''',re.MULTILINE)
 
@@ -37,7 +44,9 @@ def main():
  for p in sorted(ROOT.rglob('*')):
   if p.is_symlink():raise SystemExit('Unexpected symlink: '+str(p))
   if not p.is_file():continue
-  rel=p.relative_to(ROOT).as_posix(); data=p.read_bytes(); original[rel]=hashlib.sha256(data).hexdigest(); unit='assets' if rel.startswith(PREFIXES) else 'app'
+  rel=p.relative_to(ROOT).as_posix()
+  if not include_public_file(rel):continue
+  data=p.read_bytes(); original[rel]=hashlib.sha256(data).hexdigest(); unit='assets' if rel.startswith(PREFIXES) else 'app'
   if unit=='app' and p.suffix in text_ext:
    text=data.decode('utf-8'); text,count=rewrite_asset_paths(text)
    if count:

@@ -1,5 +1,4 @@
 import {arrangeArtLabels,artActorReserve,measureArtLabel} from './planet-art-v2-labels.mjs';
-import {unitArtURL} from './unit-art.mjs?v=20261114-unit-art-v2';
 
 const svgNS='http://www.w3.org/2000/svg';
 const node=(doc,tag,cls,text)=>{const el=doc.createElement(tag);if(cls)el.className=cls;if(text)el.textContent=text;return el;};
@@ -36,13 +35,7 @@ export function createNatureLabelLayer(stage,labels,entry,{overlays=()=>[]}={}){
   text.append(node(doc,'small',null,code),node(doc,'b',null,unit.title));
   const fallback=node(doc,'span','nature-station-fallback','✦');fallback.setAttribute('aria-hidden','true');
   button.append(fallback,text);
-  const src=unitArtURL(unit.id);
-  if(src){
-   const img=node(doc,'img');img.alt='';img.decoding='async';img.draggable=false;
-   img.hidden=true;img.onload=()=>{img.hidden=false;fallback.hidden=true;};img.onerror=()=>img.remove();
-   button.insertBefore(img,fallback);img.src=src;
-  }
-  button.onclick=e=>entry.click(unit.id,e);button.ondblclick=e=>entry.doubleClick(unit.id,e);
+  button.onclick=e=>entry.click(unit.id,e);
   button.onpointerdown=e=>entry.pointerDown(unit.id,e);button.onpointermove=e=>entry.pointerMove(unit.id,e);
   button.onpointerup=e=>entry.pointerUp(unit.id,e);button.onpointercancel=()=>entry.pointerCancel();
   button.onlostpointercapture=e=>entry.lostPointerCapture(unit.id,e);

@@ -26,7 +26,7 @@ async function waitFor(selector){for(let i=0;i<50;i++){if(document.querySelector
 test('timer DOM: rerender preserves deadline, hidden expiry saves only on return and close stops writes',async()=>{
  setup();storageMap.clear();const realNow=Date.now;let now=100000;Date.now=()=>now;
  let close;try{
- close=await openScienceCurriculum({learnerId:'timer-dom'});click('[data-unit-id]');
+ close=await openScienceCurriculum({learnerId:'timer-dom'});click('[data-unit-id]');await waitFor('.sc-question');
  const key='lp-science-curriculum-candidate-v2:timer-dom';const read=()=>Object.values(JSON.parse(localStorage.getItem(key)).units).find(u=>u.active).active;
  assert.equal(read().questionDeadline,130000);assert.equal(read().rewardEligible,true);
  now=110000;click('[data-option-index="0"]');assert.equal(read().questionDeadline,130000);assert.equal(document.querySelector('.sc-pace-circle strong').textContent,'20');

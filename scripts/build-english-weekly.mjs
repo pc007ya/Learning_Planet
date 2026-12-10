@@ -18,6 +18,9 @@ function build(id,count,random=Math.random){
 }
 root.LPEnglishWeekly={units,build};
 })(typeof window!=='undefined'?window:globalThis);\n`;
-const path='modules/english-original/weekly-bank.js';
-if(process.argv.includes('--check')) {if(fs.readFileSync(path,'utf8')!==body) throw new Error('English weekly bank is stale');}
-else fs.writeFileSync(path,body);
+const meta = units.map(({vocabulary, ...unit})=>({...unit,maxQuestions:vocabulary.length}));
+const catalogue = `(function(root){'use strict';root.LPEnglishWeeklyCatalog=${JSON.stringify(meta)};})(typeof window!=='undefined'?window:globalThis);\n`;
+for (const [path,expected] of [['modules/english-original/weekly-bank.js',body],['modules/english-original/weekly-catalog-r35.js',catalogue]]) {
+ if(process.argv.includes('--check')) {if(fs.readFileSync(path,'utf8')!==expected) throw new Error(path+' is stale');}
+ else fs.writeFileSync(path,expected);
+}

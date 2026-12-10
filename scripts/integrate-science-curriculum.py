@@ -4,6 +4,16 @@ root=pathlib.Path(__file__).resolve().parents[1]/'data/science-curriculum'
 c=json.loads((root/'catalog.json').read_text());e=json.loads((root/'exercises.json').read_text());groups=json.loads((root/'integration-map.json').read_text())['groups'];out=root/'scoped'
 original={u['id']:u for u in c['units']};mapping={i:g['canonical_id'] for g in groups for i in g['source_unit_ids']}
 assert len(mapping)==len(original) and set(mapping)==set(original)
+practice=out/'unit-practice-v1'
+verify='--verify' in sys.argv
+if not verify:practice.mkdir(exist_ok=True)
+expected_practice=set()
+def save(path,data):
+ text=json.dumps(data,ensure_ascii=False,separators=(',',':'))+'\n'
+ if verify:
+  assert path.exists() and path.read_text()==text,'Stale integration '+str(path)
+ else:path.write_text(text)
+
 for grade in range(1,7):
  for term in [1,2]:
   cc=copy.deepcopy(c);cc['integrated']=True;cc['units']=[]
@@ -36,8 +46,26 @@ for grade in range(1,7):
    key=json.dumps([q['unit_id'],q['stem'],q['options'],q['answer_index'],q['explanation'],q.get('core_practice_eligible',True)],ensure_ascii=False)
    if key in seen:ee['question_policy']['excluded_from_core'].append({'question_id':q['id'],'reason':'整併後與 '+seen[key]+' 完全相同，保留來源及舊紀錄，新的核心練習不重複抽取。'})
    else:seen[key]=q['id']
+  # Metadata is safe to read for the map/list. No question text or tasks enter the catalogue.
+  final_excluded={v['question_id'] for v in ee['question_policy']['excluded_from_core']}
+  for unit in cc['units']:
+   ident=unit['id']
+   rows=[q for q in ee['questions'] if q['unit_id']==ident];qids={q['id'] for q in rows}
+   tasks=[t for t in ee['tasks'] if ident in t.get('applicable_unit_ids',[t['unit_id']])]
+   a_scope={a['id']:a['scope'] for a in unit['activities']}
+   unit['coreQuestionCount']=sum(q['id'] not in final_excluded and q.get('core_practice_eligible',True) is not False and a_scope[q['activity_id']]!='extension_from_114_school_plan' for q in rows)
+   unit['taskCount']=len(tasks)
+   payload={k:ee[k] for k in ['schema_version','version']}
+   payload.update(unit_id=ident,questions=rows,tasks=tasks,question_policy={
+    k:[v for v in vs if v['question_id'] in qids] for k,vs in ee['question_policy'].items()
+   })
+   shard=practice/(ident+'.json')
+   expected_practice.add(shard)
+   save(shard,payload)
+  # Integrated aggregate is authoring/QA input only; hosting excludes this redundant copy.
   for name,data in [('catalog',cc),('exercises',ee)]:
-   path=out/f'all-g{grade}-t{term}-{name}.json';text=json.dumps(data,ensure_ascii=False,separators=(',',':'))+'\n'
-   if '--verify' in sys.argv:
-    assert path.exists() and path.read_text()==text,'Stale integration '+str(path)
-   else:path.write_text(text)
+   save(out/f'all-g{grade}-t{term}-{name}.json',data)
+if verify:
+ assert set(practice.glob('*.json'))==expected_practice, 'Stale per-unit files'
+else:
+ for stale in set(practice.glob('*.json'))-expected_practice:stale.unlink()

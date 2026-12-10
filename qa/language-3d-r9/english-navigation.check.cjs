@@ -3,7 +3,7 @@ const assert=require('node:assert/strict'),test=require('node:test'),vm=require(
 const source=fs.readFileSync(path.join(__dirname,'../../modules/english-original/index.html'),'utf8');
 const launcher=fs.readFileSync(path.join(__dirname,'../../modules/english-original/launch.mjs'),'utf8');
 const lines=source.slice(source.indexOf('function gardenProgress'),source.indexOf('function initializeNavigation'));
-const defs=lines.replaceAll("import('./english-exploration-r11.mjs?v=20261210-english-perf-r34')","load('map')").replaceAll("import('../math-knowledge/vendor/three-r187/three.module.js')","load('three')");
+const defs=lines.replaceAll("import('./english-exploration-r11.mjs?v=20261210-english-unit-r35')","load('map')").replaceAll("import('../math-knowledge/vendor/three-r187/three.module.js')","load('three')");
 const runtime=source.match(/<script type="application\/x-lp-deferred" data-auth-script="text\/javascript">([\s\S]*?)<\/script>/)?.[1];
 assert.ok(runtime);new vm.Script(runtime);
 const unitSet=JSON.parse(runtime.match(/^const MAP_CATALOG=(.*);$/m)[1]);
@@ -29,7 +29,7 @@ function harness(){
   events,mounts,resolvers,api,T,
  });
  vm.runInContext(`
- let unit=MAP_CATALOG[0],learner=true,scopeGeneration=123,viewMode='classic',mapLesson=false,mapHandle=null,mapRequest=0,mapSelected=null,mapArrived=null,mapWalking=false,mapUnavailable=false,lessonRenderGeneration=0;
+ let unit=MAP_CATALOG[0],learner=true,scopeGeneration=123,viewMode='classic',mapLesson=false,mapHandle=null,mapRequest=0,mapSelected=null,mapArrived=null,mapWalking=false,mapUnavailable=false,lessonRenderGeneration=0,lessonRequest=null,lessonSelected=false;
  const progressStore={summary:id=>id==='en-g1-02'?{completed:true}:{completed:false}};
  const stopEnglishPlayback=()=>events.push('stop-speech');
  const hostActive=()=>learner,progressLabel=id=>id,
@@ -52,7 +52,7 @@ test('exact production page remains hosted, gated and speaker/learner progress u
  assert.match(source,/hostContract\?\.signal\?\.addEventListener\?\.\('abort',disposeCandidate/);
  assert.match(launcher,/isActive\(\)/);
  assert.match(launcher,/source!==frame.contentWindow\|\|!active\(\)/);
- assert.match(launcher,/v=20261210-english-perf-r34/);
+ assert.match(launcher,/v=20261210-english-unit-r35/);
  assert.doesNotMatch(source,/english-map-r26\.js/);
 });
 test('3D is lazy; real lessons and same-grade progress reach the explorer; return preserves selection',async()=>{
@@ -68,7 +68,7 @@ test('3D is lazy; real lessons and same-grade progress reach the explorer; retur
  assert.equal(mount.options.progress['en-g1-02'].completed,true);
  assert.equal(h.nodes['#content'].hidden,true);
  mount.options.onSelect('en-g2-01');assert.equal(h.nodes['#content'].hidden,true);
- mount.options.onSelect('en-g1-02');
+ h.run("focusMapUnit('en-g1-02',false)");mount.options.onSelect('en-g1-02');
  assert.equal(h.nodes['#content'].hidden,false);
  assert.equal(h.nodes['#returnEnglishMap'].hidden,false);
  assert.equal(h.nodes['#navigation'].hidden,true);
@@ -82,7 +82,7 @@ test('3D is lazy; real lessons and same-grade progress reach the explorer; retur
  h.run("showEnglishMode('classic')");
  assert.equal(h.events.filter(e=>e==='dispose').length,1);
  mount.options.onSelect('en-g1-03');assert.equal(h.run('unit.id'),'en-g1-02');
- assert.equal(h.nodes['#content'].hidden,false);
+ assert.equal(h.nodes['#content'].hidden,true);
  assert.equal(h.nodes['#returnEnglishMap'].hidden,true);
  assert.equal(h.nodes['#lessonList'].children.length,8);
 });

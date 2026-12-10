@@ -1,4 +1,4 @@
-import {scopedFixture} from './scoped-fixtures.mjs';
+import {scopedFixture,unitFixture} from './scoped-fixtures.mjs';
 import test from 'node:test';import assert from'node:assert/strict';import{readFileSync}from'node:fs';
 import{parseHTML}from'linkedom';
 import{openScienceCurriculum}from'../../modules/science-curriculum/launch.mjs';
@@ -17,17 +17,18 @@ function setup(){
  globalThis.localStorage={getItem:k=>storageMap.get(k)||null,setItem:(k,v)=>storageMap.set(k,v)};
  globalThis.speechSynthesis=window.speechSynthesis={cancel(){},getVoices(){return[]},speak(){}};globalThis.SpeechSynthesisUtterance=function(text){this.text=text};window.SpeechSynthesisUtterance=SpeechSynthesisUtterance;
  window.HTMLElement.prototype.showModal=function(){this.open=true};window.HTMLElement.prototype.close=function(){this.open=false};window.HTMLElement.prototype.focus=function(){Object.defineProperty(document,'activeElement',{configurable:true,value:this})};document.querySelector('#opener').focus();
- globalThis.fetch=async url=>{if(failFetch&&String(url).endsWith('exercises.json'))return new Response('',{status:503});if(String(url).endsWith('exercises.json'))return new Response(JSON.stringify(scopedFixture(url,catalog,contentOverride||domContent)),{status:200});return new Response(readFileSync(new URL(url)),{status:200,headers:{'Content-Type':'application/json'}})};
+ globalThis.fetch=async url=>{if(failFetch)return new Response('',{status:503});if(String(url).includes('/unit-practice-v1/'))return new Response(JSON.stringify(unitFixture(url,contentOverride)),{status:200});if(String(url).endsWith('exercises.json'))return new Response(JSON.stringify(scopedFixture(url,catalog,contentOverride||domContent)),{status:200});return new Response(readFileSync(new URL(url)),{status:200,headers:{'Content-Type':'application/json'}})};
  return window;
 }
 function buttons(){return [...document.querySelectorAll('button')]}function clickText(text){const b=buttons().find(b=>b.textContent===text);assert.ok(b,'button '+text);b.click();return b}function click(s){const b=document.querySelector(s);assert.ok(b,s);b.click();return b}const tick=()=>new Promise(r=>setTimeout(r,10));
+async function settledUnit(){for(let i=0;i<50&&document.querySelector('.sc-loading');i++)await tick();}
 function chooseAndSubmit(selector){const b=click(selector);const submit=document.querySelector('.sc-submit');if(submit&&!submit.disabled)submit.click();return b;}
 async function waitFor(selector){for(let i=0;i<50;i++){if(document.querySelector(selector))return;await tick()}throw Error('Not found '+selector)}
 test('reading toggle annotates full stems and all options across grades without changing answers or deadline',async()=>{
  for(let grade=1;grade<=6;grade++){
   setup();storageMap.clear();const close=await openScienceCurriculum({grade,learnerId:'ruby-'+grade});
   try{
-   click('[data-unit-id]');const id=document.querySelector('.sc-question').dataset.questionId;
+   click('[data-unit-id]');await settledUnit();const id=document.querySelector('.sc-question').dataset.questionId;
    const key='lp-science-curriculum-candidate-v2:ruby-'+grade;
    const before=JSON.parse(localStorage.getItem(key));const uid=Object.keys(before.units)[0],deadline=before.units[uid].active.questionDeadline;
    const targets=()=>[document.querySelector('.sc-stem'),...document.querySelectorAll('.sc-option-text')];

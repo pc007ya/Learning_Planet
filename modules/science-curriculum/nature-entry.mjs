@@ -1,8 +1,7 @@
 import { waitForOverlayHistory } from './overlay-history.mjs';
 import { claimRootOverlay } from './overlay-owner.mjs';
-import { openNaturePlanet } from '../nature-planet/launch.mjs?v=20261115-walk-zoom-v2&life=20261129-v1&labels=20261209-v1&perf=20261210-v1';
+import { openNaturePlanet } from '../nature-planet/launch.mjs?v=20261115-walk-zoom-v2&life=20261129-v1&labels=20261209-v1&perf=20261210-v1&unit=20261210-v1';
 import { isScienceCurriculumEnabled } from './rollout.mjs';
-import { openScienceCurriculum } from './launch.mjs?v=20261115-timer-reentry-v1';
 
 let session = null;
 /** The map owns exploration; its explicitly owned child owns local records. */
@@ -48,7 +47,7 @@ export async function openNaturePracticePlanet({ grade = 1, publisher = '康軒'
       isActive: () => !closed && (childOpen || (!closing && owner.isActive())),
       onOpen: handle => { mapClose = handle; resolveMapHandle(handle); if (closed) handle(true); },
       onClose: finish,
-      onEnterUnit: async (unitId, { onReturn }) => {
+      onEnterUnit: async (unitId, { onReturn, readyCatalog }) => {
         if (closed || closing || !owner.isActive()) return false;
         childOpen = true; let returned = false, resolveChild;
         const ready = new Promise(resolve => { resolveChild = resolve; }); childHandle = ready;
@@ -59,7 +58,9 @@ export async function openNaturePracticePlanet({ grade = 1, publisher = '康軒'
           if (!closed) onReturn();
         };
         try {
-          const closePractice = await openScienceCurriculum({ unitId, learnerId, onReward, onSpeechMuteChange, parentSession: owner,
+          const {openScienceCurriculum}=await import('./launch.mjs?v=20261115-timer-reentry-v1&unit=20261210-v1');
+          if(closed||closing||!owner.isActive()){resolveChild(null);returnToMap();return false;}
+          const closePractice = await openScienceCurriculum({ unitId, readyCatalog, learnerId, onReward, onSpeechMuteChange, parentSession: owner,
             isActive: () => !closed && !closing && owner.isActive(), onClose: returnToMap,
             onOpen: handle => { childClose = handle; resolveChild(handle); if (closed) handle(true, 'map-closed'); } });
           resolveChild(closePractice);

@@ -6,7 +6,7 @@ import {parseHTML} from 'linkedom';
 // Real map launcher and real practice panel; only the GPU renderer is mocked.
 registerHooks({load(url,context,next){if(url.split('?')[0].endsWith('/nature-planet/runtime/planet-v11.mjs'))return{format:'module',shortCircuit:true,source:`export const WORLD_VERSION='nature-planet-world-v1';export function createNaturePlanetScene(container,o){let dead=false;let s={worldVersion:WORLD_VERSION,grade:o.grade,position:o.initialState?.position||[0,0,4],ready:true,rocketReady:true,landed:o.initialState?.landed||false,moving:false,remainingWaypoints:0,mode:'overview'};const emit=()=>{if(!dead)o.onState({...s});};globalThis.bridgeScenes.mounted++;globalThis.bridgeScenes.positions.push([...s.position]);const api={ready:globalThis.bridgeSceneReady||Promise.resolve(true),beginLanding(){s.landed=true;emit();return true},navigate(id){const n=o.sceneData.stationsData.find(n=>n.id===id);s.position=[n.entry[0],n.entry[2],-n.entry[1]];emit();return true},getState(){return structuredClone(s)},setSuspended(value){if(dead||globalThis.bridgeContextLost)return false;globalThis.bridgeScenes.suspensions.push({value,position:[...s.position]});emit();return true},dispose(){if(!dead)globalThis.bridgeScenes.disposed++;dead=true},setMode(){},reset(){},cancelLanding(){},setMovement(){},setDayNightPreview(){},moveTo(){}};queueMicrotask(emit);return api}`};return next(url,context)}});
 const {openNaturePracticePlanet}=await import('../../modules/science-curriculum/nature-entry.mjs');
-const {openScienceCurriculum}=await import('../../modules/science-curriculum/launch.mjs?v=20261115-timer-reentry-v1');
+const {openScienceCurriculum}=await import('../../modules/science-curriculum/launch.mjs?v=20261115-timer-reentry-v1&unit=20261210-v1');
 const catalog=JSON.parse(readFileSync(new URL('../../data/science-curriculum/catalog.json',import.meta.url)));
 const content=JSON.parse(readFileSync(new URL('../../data/science-curriculum/exercises.json',import.meta.url)));
 // Full authored candidate data; only GPU rendering is mocked.
@@ -79,12 +79,12 @@ test('logout immediately after requesting a child leaves neither a suspended map
 });
 
 function delayNextExercises(){const original=fetch;let pending=false,aborted=false;globalThis.fetch=(url,options)=>{
- if(!pending&&/exercises\.json$/.test(String(url))){pending=true;return new Promise((resolve,reject)=>{options.signal.addEventListener('abort',()=>{aborted=true;reject(new DOMException('aborted','AbortError'));},{once:true});});}return original(url,options);
+ if(!pending&&(/exercises\.json$/.test(String(url))||String(url).includes('/unit-practice-v1/'))){pending=true;return new Promise((resolve,reject)=>{options.signal.addEventListener('abort',()=>{aborted=true;reject(new DOMException('aborted','AbortError'));},{once:true});});}return original(url,options);
 };return {get pending(){return pending},get aborted(){return aborted}};}
 
 test('pending practice data is aborted before map handoff, without waiting for loading',async()=>{
  environment();const delayed=delayNextExercises();let notices=0;
- const old=openScienceCurriculum({learnerId:'pending-practice',onClose:()=>notices++});await until(()=>delayed.pending);
+ const old=openScienceCurriculum({learnerId:'pending-practice',unitId:'s-kh-g1-t1-u01',onClose:()=>notices++});await until(()=>delayed.pending);
  const close=await openNaturePracticePlanet({catalog,learnerId:'pending-practice'});await old;
  assert.equal(delayed.aborted,true);assert.equal(notices,1);assert.equal(document.querySelectorAll('dialog').length,1);assert.ok(document.querySelector('.nature-dialog'));await close();assert.equal(history.index,0);
 });
@@ -173,4 +173,40 @@ test('three lesson round trips reuse the same map and a lost context remounts on
  click('.sc-quiz-back');await until(()=>bridgeScenes.mounted===2);
  assert.equal(bridgeScenes.disposed,1);assert.equal(history.index,1);
  await close();assert.equal(bridgeScenes.disposed,2);
+});
+
+test('G1 and G3 map fetches only catalog and map metadata until explicit entry, then only selected unit',async t=>{
+ for(const grade of [1,3]){
+  environment();const read=fetch,requests=[];
+  globalThis.fetch=(url,options)=>{requests.push(new URL(url).pathname);return read(url,options);};
+  const host=document.createElement('div');document.body.append(host);
+  const close=await openNaturePracticePlanet({grade,learnerId:'lazy-unit-g'+grade,container:host});t.after(close);
+  assert.deepEqual(requests.map(p=>p.split('/').pop()).sort(),[`all-g${grade}-t1-catalog.json`,`grade${grade}-scene.json`].sort());
+  textButton(grade===1?'↓ 降落生活星球':'↓ 降落自然星球');
+  assert.equal(document.querySelector('.nature-cover img'),null);
+  textButton('前往單元');
+  const count=requests.length;
+  await tick();
+  assert.equal(requests.length,count);
+  textButton('進入單元練習');
+  await until(()=>document.querySelector('.sc-question'));
+  const content=requests.slice(count);
+  assert.equal(content.length,1);
+  assert.match(content[0],new RegExp(`/unit-practice-v1/s-(kh|na)-g${grade}-t1-u01[.]json$`));
+  assert.match(document.querySelector('.sc-question').dataset.questionId,new RegExp(`^s-(kh|na)-g${grade}-t1-u01-`));
+  await close();
+ }
+});
+
+test('standalone classic can show catalog and change grade without banks, then fetch exact chosen unit',async t=>{
+ environment();const read=fetch,requests=[];
+ globalThis.fetch=(url,options)=>{requests.push(new URL(url).pathname);return read(url,options);};
+ const close=await openScienceCurriculum({grade:1,learnerId:'lazy-classic'});t.after(close);
+ assert.equal(requests.length,1);
+ textButton('3年級');await until(()=>document.querySelector('.sc-shell').dataset.grade==='3'&&document.querySelector('.sc-grid'));
+ assert.equal(requests.length,2);assert.ok(requests.every(p=>p.endsWith('-catalog.json')));
+ const selected=document.querySelectorAll('[data-unit-id]')[1].dataset.unitId;
+ click(`[data-unit-id="${selected}"]`);await until(()=>document.querySelector('.sc-question'));
+ assert.equal(requests.length,3);assert.ok(requests[2].endsWith(`/unit-practice-v1/${selected}.json`));
+ await close();
 });

@@ -19,4 +19,13 @@ test('parsed DOM keeps original SVG on missing/error and ignores stale completio
  render({id:'missing-unit-b',title:'奇妙的電磁世界'});assert.equal(cover.innerHTML,original);
 });
 
- test('production ESM chain versions the art revision end-to-end',async()=>{for(const [path,dependency] of [['../../index.html','inline-view.mjs'],['../../modules/nature-planet/inline-view.mjs','nature-entry.mjs'],['../../modules/science-curriculum/nature-entry.mjs','launch.mjs'],['../../modules/nature-planet/launch.mjs','unit-art.mjs']]){const source=await fs.readFile(new URL(path,import.meta.url),'utf8');assert.ok(source.includes(dependency+'?v='+(dependency==='unit-art.mjs'?'20261114-unit-art-v2':path.includes('nature-entry')?'20261115-walk-zoom-v2':'20261115-timer-reentry-v1')),path);}});
+test('production map entry chain versions metadata-only landmarks without requesting unit art',async()=>{
+ for(const [path,dependency] of [['../../index.html','inline-view.mjs'],['../../modules/nature-planet/inline-view.mjs','nature-entry.mjs'],['../../modules/science-curriculum/nature-entry.mjs','launch.mjs'],['../../modules/nature-planet/launch.mjs','station-label-layer.mjs']]){
+  const source=await fs.readFile(new URL(path,import.meta.url),'utf8');
+  assert.ok(source.split('\n').some(l=>l.includes(dependency+'?v=')&&l.includes('unit=20261210-v1')),path);
+ }
+ for(const path of ['../../modules/nature-planet/launch.mjs','../../modules/nature-planet/station-label-layer.mjs']){
+  const source=await fs.readFile(new URL(path,import.meta.url),'utf8');
+  assert.doesNotMatch(source,/unit-art|unitArtURL|createUnitArtRenderer/);
+ }
+});

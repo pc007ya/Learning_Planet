@@ -3,7 +3,6 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import {loadClassicCards,getClassicProgress} from '../../modules/science-curriculum/classic-cards.mjs';
 import {PREFIX} from '../../modules/science-curriculum/store.mjs';
-import {unitArtURL} from '../../modules/nature-planet/unit-art.mjs';
 
 const empty={completed:0,totalCorrect:0,totalAnswers:0,hasActive:false};
 const unit={id:'kh',source_unit_ids:['kh','na']};
@@ -16,13 +15,13 @@ function storage(units,learnerId='a/b') {
  return {raw,reads,getItem:key=>{reads.push(key);return key===PREFIX+encodeURIComponent(learnerId)?raw:null},setItem:()=>{throw Error('must never write')}};
 }
 
-test('all 12 scopes load only their catalog and every classic card has a registered existing image',async()=>{
+test('all 12 scopes load only their catalog; classic entry cards use no lesson image',async()=>{
  let count=0;
  for(let grade=1;grade<=6;grade++)for(let semester=1;semester<=2;semester++){
   const calls=[],controller=new AbortController();
   const cards=await loadClassicCards({grade,semester,signal:controller.signal,fetcher:async(url,options)=>{calls.push(String(url));assert.equal(options.signal,controller.signal);return new Response(await fs.readFile(url))}});
   assert.equal(calls.length,1);assert.ok(calls[0].endsWith(`all-g${grade}-t${semester}-catalog.json`));
-  for(const card of cards){assert.equal(card.grade,grade);assert.equal(card.semester,semester);assert.equal(card.kind,'curriculum-unit');assert.equal(card.difficulty,1);assert.equal(card.icon,'🌱');assert.ok(card.title&&card.tint&&card.sub);assert.ok(card.source_unit_ids.includes(card.id));assert.ok(unitArtURL(card.id));assert.equal(card.art,`images/science-unit-art/${card.id}.webp`);assert.ok((await fs.stat(new URL('../../'+card.art,import.meta.url))).size>0);}
+  for(const card of cards){assert.equal(card.grade,grade);assert.equal(card.semester,semester);assert.equal(card.kind,'curriculum-unit');assert.equal(card.difficulty,1);assert.equal(card.icon,'🌱');assert.ok(card.title&&card.tint&&card.sub);assert.ok(card.source_unit_ids.includes(card.id));assert.equal(card.art,null);}
   count+=cards.length;
  }
  assert.equal(count,88);

@@ -1,0 +1,24 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import progress from '../../modules/english-original/english-progress-r29.js';
+const root=new URL('../../modules/english-original/',import.meta.url);
+const html=readFileSync(new URL('index.html',root),'utf8');
+const meta=JSON.parse(html.match(/^const MAP_CATALOG=(.+);$/m)[1]);
+const curriculum=JSON.parse(readFileSync(new URL('curriculum.json',root))).units;
+const id='en-g1-01',original=curriculum.find(u=>u.id===id);
+test('metadata can summarize an existing ledger without exposing answer keys; writes need the selected lesson',()=>{
+ const values=new Map(),storage={getItem:k=>values.get(k)??null,setItem:(k,v)=>values.set(k,v)};
+ const old=progress.create({storage,learnerId:'r35-existing',catalog:curriculum});
+ original.questions.forEach((q,i)=>assert.equal(old.answer(id,i,q.answer),true));
+ const lazy=progress.create({storage,learnerId:'r35-existing',catalog:meta});
+ assert.equal(lazy.summary(id).best,10);
+ const saved=values.get(lazy.key);
+ assert.equal(lazy.answer(id,0,0),false);
+ assert.equal(values.get(lazy.key),saved);
+ assert.equal(lazy.registerLesson({...original,questions:original.questions.slice(1)}),false);
+ assert.equal(lazy.registerLesson(original),true);
+ assert.deepEqual(lazy.read(),old.read());
+ assert.equal(lazy.restart(id),true);assert.equal(lazy.answer(id,0,original.questions[0].answer),true);
+ assert.equal(lazy.summary(id).answered,1);
+});
