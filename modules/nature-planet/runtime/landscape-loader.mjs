@@ -13,7 +13,7 @@ export function assertLandscapeNavigation(original,derived,replacedActorIds=[]){
  * The installer owns reversible source edits; this loader owns and releases its decoded GLB.
  * Caller must add walkMeshes to the existing walking raycasts, and use physicsData.
  */
-export async function loadVerifiedLandscape({THREE,GLTFLoader,terrain,data,sourceBuffer,fetcher,signal,disposed,descriptor,install,transition,reviewFauna}){
+export async function loadVerifiedLandscape({THREE,GLTFLoader,terrain,data,sourceBuffer,fetcher,signal,disposed,descriptor,install,transition,reviewFauna,progressive}){
  if(transition&&(typeof transition.deactivate!=='function'||typeof transition.restore!=='function'))throw Error('Landscape transition requires deactivate and restore');
  if(!descriptor||descriptor.grade!==data.grade||typeof install!=='function')throw Error('Reviewed landscape descriptor and installer are required');
  const manifestResponse=await fetcher(descriptor.manifestUrl,{signal});
@@ -27,13 +27,17 @@ export async function loadVerifiedLandscape({THREE,GLTFLoader,terrain,data,sourc
  await verifyBotanicalBytes(sourceBuffer,manifest.baseTerrainSha256,'Landscape source terrain');
  if(manifest.baseTerrainSha256!==data.sha256)throw Error('Landscape source metadata mismatch');
  if(disposed()||signal.aborted)return null;
- const response=await fetcher(descriptor.modelUrl,{signal});
- if(!response.ok)throw Error(`Landscape model HTTP ${response.status}`);
- const buffer=await response.arrayBuffer();
- if(buffer.byteLength!==manifest.bytes)throw Error('Landscape byte size mismatch');
- await verifyBotanicalBytes(buffer,manifest.sha256,'Landscape model');
- if(disposed()||signal.aborted)return null;
- const {scene:root}=await new GLTFLoader().parseAsync(buffer,new URL('.',descriptor.modelUrl).href);
+ let root,loadDecor;
+ if(progressive)try{root=await progressive.core();loadDecor=progressive.decor;}catch(error){if(disposed()||signal.aborted)return null;}
+ if(!root){
+  const response=await fetcher(descriptor.modelUrl,{signal});
+  if(!response.ok)throw Error(`Landscape model HTTP ${response.status}`);
+  const buffer=await response.arrayBuffer();
+  if(buffer.byteLength!==manifest.bytes)throw Error('Landscape byte size mismatch');
+  await verifyBotanicalBytes(buffer,manifest.sha256,'Landscape model');
+  if(disposed()||signal.aborted)return null;
+  ({scene:root}=await new GLTFLoader().parseAsync(buffer,new URL('.',descriptor.modelUrl).href));
+ }
  if(disposed()||signal.aborted){disposeTree(root);return null;}
  const snapshot=navigationSnapshot(data);let installed,deactivated=false;
  let hiddenIds=[];
@@ -60,7 +64,7 @@ export async function loadVerifiedLandscape({THREE,GLTFLoader,terrain,data,sourc
   throw error;
  }
  let dead=false;
- return {...installed,manifest,root,dispose(){if(dead)return;dead=true;try{installed.dispose();}finally{disposeTree(root);}}};
+ return {...installed,manifest,root,loadDecor,dispose(){if(dead)return;dead=true;try{installed.dispose();}finally{disposeTree(root);}}};
 }
 
 /** A hiding list is never approval. Review must bind real route/collision evidence to these exact bytes.

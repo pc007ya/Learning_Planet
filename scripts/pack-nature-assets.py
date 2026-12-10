@@ -14,3 +14,7 @@ if '--verify-manifest' in sys.argv:
  if manifest.read_text()!=expected: raise SystemExit('Transport manifest mismatch: regenerate and review asset-packs.mjs before deployment')
 else: manifest.write_text(expected)
 print('original',sum(r['bytes'] for r in rows.values()),'packed',sum(r['packedBytes'] for r in rows.values()))
+
+# A second deterministic transport view; both commitments are verified on CI.
+import subprocess
+subprocess.run([sys.executable, str(root / "scripts/pack-nature-progressive.py"), *(["--verify-manifest"] if "--verify-manifest" in sys.argv else [])],check=True)

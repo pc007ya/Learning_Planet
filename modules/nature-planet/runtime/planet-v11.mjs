@@ -1,5 +1,5 @@
 import {clampZoom,createZoomGesture} from '../../planet-controls/zoom-gesture.mjs';
-import {createNatureAssetFetch} from './asset-fetch.mjs?v=20261210-load-v1';
+import {createNatureAssetFetch} from './asset-fetch.mjs?v=20261210-progressive-v1';
 import {createSkyCruise} from './sky-cruise.mjs';
 import {createCrewedArrival} from './crewed-arrival.mjs';
 import {createCrewedWorldHost} from './crewed-world-host.mjs?v=20261115-walk-zoom-v1';
@@ -7,9 +7,10 @@ import {mountYuyuRig} from '../../shared-actors/yuyu-rig-adapter.mjs';
 import {loadFlightPlatform} from './flight-platform-loader.mjs';
 import {createShipFlight} from './ship-flight.mjs';
 import {createWorldWildlife} from './world-wildlife.mjs';
-import {loadLandscapeDetails,reviewedLandscapeDetailsURL} from './landscape-details-loader.mjs?v=20261210-load-v1';
+import {loadLandscapeDetails,reviewedLandscapeDetailsURL,reviewedLandscapeDetailsSource} from './landscape-details-loader.mjs?v=20261210-progressive-v1';
+import {reviewedProgressiveLandscape} from './progressive-landscape.mjs?v=20261210-v1';
 import {createCoastVisibility} from './coast-visibility.mjs';
-import {loadVerifiedLandscape} from './landscape-loader.mjs';
+import {loadVerifiedLandscape} from './landscape-loader.mjs?v=20261210-progressive-v1';
 import {reviewedLandscapeDescriptor,reviewReleasedFauna} from './landscape-releases.mjs';
 import {installLandscapeV3} from './landscape-v3.mjs';
 import {createLandscapeMotionHost} from './landscape-host-motion.mjs';
@@ -191,6 +192,7 @@ export function createNaturePlanetScene(container, options = {}, loadModules = l
   const reducedMotion=win.matchMedia?.('(prefers-reduced-motion: reduce)');
   function frame(now) {
     frameId=0;if(!canRender())return;
+    queueScenery();
     const activeFrame=crewedArrival?.active||crewApproach||crew?.getState().active||flight?.active||(!ocean?.active&&!aerial?.active&&!exploration?.active&&!landscapeMotion?.active&&!worldWildlife?.active&&!skyCruise?.active)||needsFrame||keys.size||path.length||cameraSettling||(!state.landed&&(!manualLanding||timeline.active));
     needsFrame=false;
     if(!activeFrame){const cost=renderOcean(now);if(cost>=0)ambientWait(cost);return;}
@@ -321,6 +323,38 @@ export function createNaturePlanetScene(container, options = {}, loadModules = l
   if(win.ResizeObserver){const ro=new win.ResizeObserver(resize);ro.observe(root);life.own(()=>ro.disconnect());}else listen(win,'resize',resize);
   if(win.IntersectionObserver){const io=new win.IntersectionObserver(entries=>{visible=entries.some(e=>e.isIntersecting);if(visible)wake();else{keys.clear();stopFrame();}});io.observe(root);life.own(()=>io.disconnect());}
   life.own(assetFetch.clearStaged);
+  // These layers are visual only: startup still installs the exact reviewed walk
+  // meshes, station graph and all colliders before making movement available.
+  const sceneryJobs=[];
+  let sceneryTimer=0;
+  const sceneryActive=()=>state.landed&&state.ready&&canRender()&&!flight?.active&&!crewApproach&&!crew?.getState()?.active;
+  life.own(()=>{if(sceneryTimer)win.clearTimeout(sceneryTimer);});
+  function queueScenery(){
+    if(sceneryTimer||!sceneryActive())return;
+    const job=sceneryJobs.find(x=>x.status==='waiting'||x.status==='decoded');
+    if(!job)return;
+    sceneryTimer=win.setTimeout(async()=>{
+      sceneryTimer=0;
+      if(!sceneryActive())return;
+      try{
+        if(!job.node){job.status='loading';job.attempts++;job.node=await job.layer.loadDecor();job.status='decoded';}
+        if(life.disposed||assets.signal.aborted){disposeTree(job.node);job.node=null;return;}
+        if(!sceneryActive())return;
+        // Attach beneath the same root and keep whole-layer GPU ownership. No
+        // collision, transform, camera, animation or input state is replaced.
+        job.layer.root.add(job.node);job.node.updateMatrixWorld(true);dayNight?.bindShadows(job.node);
+        job.node=null;job.status='installed';
+        if(sceneryJobs.every(x=>x.status==='installed'))root.setAttribute('data-scenery','complete');
+        wake();
+      }catch(error){
+        if(job.node){disposeTree(job.node);job.node=null;}
+        if(life.disposed||assets.signal.aborted)return;
+        job.status=job.attempts<2?'waiting':'unavailable';
+        if(job.status==='unavailable')root.setAttribute('data-scenery','optional-unavailable');
+      }
+      queueScenery();
+    },job.attempts&&!job.node?2200:650);
+  }
   const ready = (async()=>{
     let parsedRoot=null, botanical=null;
     try {
@@ -372,10 +406,13 @@ export function createNaturePlanetScene(container, options = {}, loadModules = l
       const descriptor=options.landscapeV3===false?null:reviewedLandscapeDescriptor(grade);
       // Overlap transfer of the exact selected release only. Digests and activation
       // still wait for the verified base in the original authoritative order.
+      const progressiveSpec=(kind,sourceSha256)=>options.progressiveLandscape===true&&sourceSha256?reviewedProgressiveLandscape({grade,kind,sourceSha256,terrainSha256:data.sha256,fetcher:assetFetch,GLTFLoader,signal:assets.signal,disposed:()=>life.disposed,decompress:win.DecompressionStream,urgent:false}):null;
+      const progressiveV3=progressiveSpec('v3',descriptor?.modelSha256);
+      const progressiveV4=progressiveSpec('v4',options.landscapeDetailsV4===true&&reviewedLandscapeDetailsSource(grade,data.sha256,descriptor?.modelSha256));
       if(!isLowPower&&descriptor?.sourceTerrainSha256===data.sha256&&typeof data.sha256==='string'){
-        assetFetch.stagePacked(descriptor.modelUrl,assets.signal);
+        if(progressiveV3)progressiveV3.prime();else if(options.progressiveLandscape!==true)assetFetch.stagePacked(descriptor.modelUrl,assets.signal);
         const detailsURL=options.landscapeDetailsV4===true&&reviewedLandscapeDetailsURL(grade,data.sha256,descriptor.modelSha256);
-        if(detailsURL)assetFetch.stagePacked(detailsURL,assets.signal);
+        if(progressiveV4)progressiveV4.prime();else if(detailsURL&&options.progressiveLandscape!==true)assetFetch.stagePacked(detailsURL,assets.signal);
       }
       const response=await terrainRequest;if(!response.ok)throw Error(`地形模型 HTTP ${response.status}`);
       const buffer=await response.arrayBuffer();if(life.disposed||assets.signal.aborted)return false;
@@ -388,7 +425,7 @@ export function createNaturePlanetScene(container, options = {}, loadModules = l
       // surface. Install it only when V3 is not available/verified.
       if(descriptor&&data.grade===grade&&typeof data.sha256==='string'){
         try{
-          landscape=await loadVerifiedLandscape({THREE,GLTFLoader,terrain,data,sourceBuffer:buffer,fetcher:assetFetch,signal:assets.signal,disposed:()=>life.disposed,descriptor,reviewFauna:reviewReleasedFauna,install:modules[3]?.installLandscapeV3||installLandscapeV3,transition:{deactivate(){landscapeInstalling=true;stopFrame();},restore(){landscapeInstalling=false;}}});
+          landscape=await loadVerifiedLandscape({THREE,GLTFLoader,terrain,data,sourceBuffer:buffer,fetcher:assetFetch,signal:assets.signal,disposed:()=>life.disposed,descriptor,progressive:progressiveV3,reviewFauna:reviewReleasedFauna,install:modules[3]?.installLandscapeV3||installLandscapeV3,transition:{deactivate(){landscapeInstalling=true;stopFrame();},restore(){landscapeInstalling=false;}}});
           if(life.disposed||assets.signal.aborted){landscape?.dispose();landscape=null;return false;}
           if(landscape){life.own(()=>{landscape?.dispose();landscape=null;});landscapeMotion=createLandscapeMotionHost(landscape,{clock:ambientClock,getPlayerPosition:()=>character?.visible?character.getWorldPosition(new THREE.Vector3()):null,mode:oceanMode,reduced:reducedMotion?.matches===true,lowPower:options.lowPower===true||win.navigator?.connection?.saveData===true});life.own(()=>{landscapeMotion?.dispose();landscapeMotion=null;});}
         }catch(error){if(life.disposed||assets.signal.aborted)return false;if(error instanceof AggregateError)throw error;if(landscape){landscapeMotion?.dispose();landscapeMotion=null;landscape.dispose();landscape=null;}landscapeFallback=error.message||String(error);}
@@ -400,8 +437,12 @@ export function createNaturePlanetScene(container, options = {}, loadModules = l
         if(!botanical)return false;
         life.own(()=>botanical?.dispose());
       }
-      if(landscape&&options.landscapeDetailsV4===true){try{details=await loadLandscapeDetails({THREE,GLTFLoader,terrain,data,sourceBuffer:buffer,landscape,fetcher:assetFetch,signal:assets.signal,disposed:()=>life.disposed});if(details)life.own(()=>{details?.dispose();details=null;});}catch(error){if(life.disposed||assets.signal.aborted)return false;detailsFallback=error.message||String(error);}}
+      if(landscape&&options.landscapeDetailsV4===true){try{details=await loadLandscapeDetails({THREE,GLTFLoader,terrain,data,sourceBuffer:buffer,landscape,fetcher:assetFetch,signal:assets.signal,disposed:()=>life.disposed,progressive:progressiveV4});if(details)life.own(()=>{details?.dispose();details=null;});}catch(error){if(life.disposed||assets.signal.aborted)return false;detailsFallback=error.message||String(error);}}
       if(options.flightCandidate===true&&landscape&&!details){try{flightPlatform=await loadFlightPlatform({THREE,GLTFLoader,terrain,data,landscape,fetcher:assetFetch,signal:assets.signal,disposed:()=>life.disposed});if(flightPlatform)life.own(()=>{flightPlatform?.dispose();flightPlatform=null;});}catch(error){if(life.disposed||assets.signal.aborted)return false;flightFallback=error.message||String(error);}}
+      for(const layer of [landscape,details])if(layer?.loadDecor){
+        const job={layer,status:'waiting',attempts:0,node:null};sceneryJobs.push(job);life.own(()=>{if(job.node){disposeTree(job.node);job.node=null;}});
+      }
+      root.setAttribute('data-scenery',sceneryJobs.length?'core':'complete');
       assetFetch.clearStaged();
       if(landscape&&options.worldWildlife!==false){try{worldWildlife=createWorldWildlife(THREE,{scene,terrain,landscape,details:details||flightPlatform,clock:ambientClock,mode:oceanMode,reduced:reducedMotion?.matches===true,lowPower:options.lowPower===true,reserveFlight:()=>crewApproach||Boolean(crew?.getState().active)||Boolean(flight?.active)||(manualLanding&&!state.landed)});life.own(()=>{worldWildlife?.dispose();worldWildlife=null;});}catch(error){wildlifeFallback=error.message||String(error);}}
       const activePhysicsData=flightPlatform?.physicsData||details?.physicsData||landscape?.physicsData||botanical?.physicsData||data;

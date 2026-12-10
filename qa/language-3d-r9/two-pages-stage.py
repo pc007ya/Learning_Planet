@@ -7,8 +7,11 @@ text_ext={'.js','.mjs','.json','.html','.css','.svg'}
 # Integrated grade/term aggregates are generated for local authoring and QA only.
 # The app receives all canonical per-unit practice files and catalog metadata.
 SCIENCE_AUTHORING_ONLY=re.compile(r'data/science-curriculum/scoped/all-g[1-6]-t[12]-exercises\.json')
+MONOLITHIC_SCENERY=re.compile(r'assets/models/nature-landscape-v(?:3/grade[1-6]-landscape-v3|4/grade[1-6]-landscape-details-v4)\.glb\.gzip\.bin')
 def include_public_file(relative_path):
- return SCIENCE_AUTHORING_ONLY.fullmatch(relative_path) is None
+ # Keep canonical raw GLBs for failed/unsupported progressive loads, but only
+ # publish one compressed copy split by priority. No Pages-budget exception.
+ return not (SCIENCE_AUTHORING_ONLY.fullmatch(relative_path) or MONOLITHIC_SCENERY.fullmatch(relative_path))
 
 
 # Match only standalone path tokens, never a suffix inside a URL/path.

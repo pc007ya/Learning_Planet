@@ -32,7 +32,16 @@ export function createNatureAssetFetch(fetcher, {decompress = globalThis.Decompr
    // A speculative failure must not replace the ordinary loader's error/retry path.
    packed = await stagedEntry.promise;
   }
-  if (!packed) packed = await readPacked(url, pack, init);
+  if (!packed) {
+   try {packed = await readPacked(url, pack, init);}
+   catch(error){
+    // Split releases no longer publish both monolithic transport copies.
+    // The original GLB stays available and the reviewed loader still checks its digest.
+    if (/^Compressed asset HTTP (?:404|410)$/.test(error.message) &&
+        /\/nature-landscape-v[34]\//.test(url.pathname)) return fetcher(input,init);
+    throw error;
+   }
+  }
   if (init.signal?.aborted) throw cancelled();
   const decoded = new Response(new Blob([packed]).stream().pipeThrough(new decompress('gzip')));
   const bytes = await decoded.arrayBuffer();

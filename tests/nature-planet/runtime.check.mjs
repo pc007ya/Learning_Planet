@@ -162,11 +162,11 @@ function releaseFixture(grade,{failLandscape=false}={}){
 }
 
 test('Life and Nature keep reviewed bridge and parked-ship collision through warm return; successful G3 omits inactive pilot',async()=>{
- for(const grade of [1,3]){
+ for(const progressiveLandscape of [false,true])for(const grade of [1,3]){
   const {f,win,sceneData,modules}=releaseFixture(grade);
   const details=JSON.parse(fs.readFileSync(new URL(`../../assets/models/nature-landscape-v4/grade${grade}-landscape-details-v4.json`,import.meta.url),'utf8'));
   const [a,b,c]=details.bridges[0].sections.slice(0,3).map(p=>toWorld(p.center));
-  const api=createNaturePlanetScene(f.container,{grade,assetBaseUrl:releasedAssetBase.href,sceneData,manualLanding:true,landscapeDetailsV4:true,oceanMotion:'static',initialState:{worldVersion:'nature-planet-world-v1',grade,position:a,landed:true}},modules);
+  const api=createNaturePlanetScene(f.container,{grade,assetBaseUrl:releasedAssetBase.href,sceneData,manualLanding:true,landscapeDetailsV4:true,progressiveLandscape,oceanMotion:'static',initialState:{worldVersion:'nature-planet-world-v1',grade,position:a,landed:true}},modules);
   try{
    assert.equal(await api.ready,true);
    assert.equal(api.getState().details.status,'v4');
@@ -185,7 +185,11 @@ test('Life and Nature keep reviewed bridge and parked-ship collision through war
    assert.equal(api.moveTo([c[0],c[2]]),true,'bridge still walkable after returning');
    assert.equal(api.moveTo([details.conditionalShipKeepout.x,-details.conditionalShipKeepout.y]),false);
    assert.equal(f.requests.filter(r=>r.url.includes('/nature-botanical-pilot/')).length,0);
-   for(const kind of ['landscape-v3','landscape-details-v4'])assert.equal(f.requests.filter(r=>r.url.includes(kind)&&r.url.endsWith('.gzip.bin')&&r.priority==='low').length,1);
+   if(progressiveLandscape){
+    assert.deepEqual(f.requests.map(r=>r.url.split('/').at(-1)).filter(n=>n.endsWith('-core.glb.gzip.bin')),[`g${grade}-v3-core.glb.gzip.bin`,`g${grade}-v4-core.glb.gzip.bin`]);
+    assert.equal(f.requests.filter(r=>r.url.endsWith('-decor.glb.gzip.bin')).length,0);
+    assert.equal(f.requests.filter(r=>/-landscape-(?:v3|details-v4)\.glb/.test(r.url)).length,0);
+   }else for(const kind of ['landscape-v3','landscape-details-v4'])assert.equal(f.requests.filter(r=>r.url.includes(kind)&&r.url.endsWith('.gzip.bin')&&r.priority==='low').length,1);
   }finally{api.dispose();}
  }
 });

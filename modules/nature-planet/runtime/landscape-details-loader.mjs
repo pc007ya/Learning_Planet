@@ -10,16 +10,25 @@ export function reviewedLandscapeDetailsURL(grade, sourceSha256, v3ModelSha256) 
  return release&&release.sourceSha256===sourceSha256&&release.v3ModelSha256===v3ModelSha256
   ? new URL(`grade${grade}-landscape-details-v4.glb`,assetBase).href : null;
 }
-export async function loadLandscapeDetails({THREE,GLTFLoader,terrain,data,sourceBuffer,landscape,fetcher,signal,disposed}){
+export function reviewedLandscapeDetailsSource(grade,terrainSha256,landscapeSha256){
+ const spec=releases.find(x=>x.grade===grade);
+ return spec&&spec.sourceSha256===terrainSha256&&spec.v3ModelSha256===landscapeSha256?spec.modelSha256:null;
+}
+export async function loadLandscapeDetails({THREE,GLTFLoader,terrain,data,sourceBuffer,landscape,fetcher,signal,disposed,progressive}){
  const release=releases.find(r=>r.grade===data.grade);if(!release||!landscape)return null;
  if(landscape.manifest.sha256!==release.v3ModelSha256)throw Error('V4 requires reviewed final V3');
  await verifyBotanicalBytes(sourceBuffer,release.sourceSha256,'V4 original terrain');
  const base=assetBase,read=async name=>{const response=await fetcher(new URL(name,base).href,{signal});if(!response.ok)throw Error('V4 asset HTTP '+response.status);return response.arrayBuffer();};
  const metadata=await read(`grade${data.grade}-landscape-details-v4.json`);await verifyBotanicalBytes(metadata,release.manifestSha256,'V4 metadata');const manifest=JSON.parse(new TextDecoder().decode(metadata));
  if(manifest.sha256!==release.modelSha256||manifest.bytes!==release.modelBytes)throw Error('V4 release mismatch');
- const bytes=await read(`grade${data.grade}-landscape-details-v4.glb`);if(bytes.byteLength!==release.modelBytes)throw Error('V4 model size mismatch');await verifyBotanicalBytes(bytes,release.modelSha256,'V4 model');
- if(disposed()||signal.aborted)return null;const {scene:root}=await new GLTFLoader().parseAsync(bytes,base.href);let installed;
+ let root,loadDecor,installed;
+ if(progressive)try{root=await progressive.core();loadDecor=progressive.decor;}catch(error){if(disposed()||signal.aborted)return null;}
+ if(!root){
+  const bytes=await read(`grade${data.grade}-landscape-details-v4.glb`);if(bytes.byteLength!==release.modelBytes)throw Error('V4 model size mismatch');await verifyBotanicalBytes(bytes,release.modelSha256,'V4 model');
+  if(disposed()||signal.aborted)return null;
+  ({scene:root}=await new GLTFLoader().parseAsync(bytes,base.href));
+ }
  try{if(disposed()||signal.aborted){disposeTree(root);return null;}installed=installLandscapeDetailsV4(THREE,terrain,root,data,manifest,{landscape,landscapeManifest:landscape.manifest});assertLandscapeNavigation(data,installed.physicsData,landscape.manifest.hideOriginalActorIds);}
  catch(error){installed?.dispose();disposeTree(root);throw error;}
- let dead=false;return {...installed,manifest,dispose(){if(dead)return;dead=true;try{installed.dispose();}finally{disposeTree(root);}}};
+ let dead=false;return {...installed,manifest,loadDecor,dispose(){if(dead)return;dead=true;try{installed.dispose();}finally{disposeTree(root);}}};
 }
