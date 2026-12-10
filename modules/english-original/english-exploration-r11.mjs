@@ -77,7 +77,7 @@ export function englishLabelLayout(points,width,height,bottomReserve=30){
 }
 export function createExplorer(container,options){
  const T=options.THREE,doc=container.ownerDocument,win=doc.defaultView,nodes=gardenLayout(options.units),nav=createGardenNavigation(nodes),roads=gardenRoadPaths(nodes,nav),routeOnRoad=createGardenRoadRouting(roads,nav);
- let closed=false,frame=0,last=0,route=[],pending=null,progress=options.progress||{},selected=options.selectedId,radius=17,viewRadius=17,overview=17,theta=.08,phi=.63;
+ let closed=false,paused=false,frame=0,last=0,elapsed=0,route=[],pending=null,progress=options.progress||{},selected=options.selectedId,radius=17,viewRadius=17,overview=17,theta=.08,phi=.63;
  const cleanup=[],resources=new Set(),keys=new Set(),pointers=new Map(),markers=[],stationSigns=[];
  const own=r=>(resources.add(r),r),color=(c,extra={})=>own(new T.MeshStandardMaterial({color:c,roughness:.85,...extra}));
  const scene=new T.Scene();scene.background=new T.Color('#d7f0ee');scene.fog=new T.Fog('#d7f0ee',28,55);
@@ -115,16 +115,27 @@ export function createExplorer(container,options){
  const dpad=doc.createElement('span');if(!options.mathMissionPanel)dpad.style.cssText='display:flex;gap:3px';toolbar.prepend(dpad);
  for(const [text,key,label]of[['←','ArrowLeft','向左'],['↑','ArrowUp','向前'],['↓','ArrowDown','向後'],['→','ArrowRight','向右']]){const b=button(text,label,()=>{});dpad.append(b);listen(b,'pointerdown',e=>{e.preventDefault();keys.add(key);cancelWalk();b.setPointerCapture(e.pointerId);});listen(b,'pointerup',()=>keys.delete(key));listen(b,'pointercancel',()=>keys.delete(key));listen(b,'lostpointercapture',()=>keys.delete(key));}
  function updateProgress(next,id){progress=next||{};if(id!==undefined)selected=id;for(const m of markers){const p=progress[m.userData.unitId];m.material.color.setHex(m.userData.unitId===selected?0xeaa945:p===true||p?.completed?0x438a57:0x37a3b0);}}
- function cancelWalk(){if(pending)options.onWalkCancel?.(pending.id);route=[];pending=null;}
- function stop(){keys.clear();cancelWalk();pointers.clear();}
+ function cancelWalk(){if(pending)options.onWalkCancel?.(pending.id);route=[];pending=null;groundPending=false;}
+ function stop(){keys.clear();cancelWalk();pointers.clear();drag=null;gap=null;gesture=false;}
+ function ensureFrame(){
+  if(!closed&&!paused&&!doc.hidden&&!frame)frame=win.requestAnimationFrame(animate);
+ }
+ function setPaused(value){
+  if(closed)return false;
+  if(paused===value)return true;
+  paused=value;
+  if(paused){stop();win.cancelAnimationFrame(frame);frame=0;last=0;}
+  else {last=0;resize();ensureFrame();}
+  return true;
+ }
  function at(id){const n=nodes.find(x=>x.id===id);return !!n&&!pending&&isAtGardenStation(actor.root.position,n);}
  function go(n){
-  if(closed||!n)return false;
+  if(closed||paused||!n)return false;
   const p={x:n.x,z:n.z+.5},found=routeOnRoad(actor.root.position,p);
   if(found){selected=n.id;route=found;pending=n;options.onFocusUnit?.(n.id,true);status.textContent=`🚶 ${n.number} · ${n.title}`;return true;}
   status.textContent='未找到可走的路，請再試一次。';return false;
  }
- const ray=new T.Raycaster(),mouse=new T.Vector2();let gesture=false,drag=null,gap=null;
+ const ray=new T.Raycaster(),mouse=new T.Vector2();let gesture=false,drag=null,gap=null,groundPending=false,groundMeasured=false;
  function pointerGap(){const p=[...pointers.values()];return p.length===2?Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y):null;}
  listen(canvas,'pointerdown',e=>{if(e.button!==0)return;canvas.focus({preventScroll:true});canvas.setPointerCapture(e.pointerId);pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pointers.size===1){gesture=false;drag={x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY};}else{gesture=true;gap=pointerGap();}});
  listen(canvas,'pointermove',e=>{if(!pointers.has(e.pointerId))return;pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pointers.size>1){const g=pointerGap();if(g&&gap)radius=Math.max(7,Math.min(overview*1.5,radius*gap/g));gap=g;gesture=true;return;}if(!drag)return;if(Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)>6)gesture=true;if(gesture){theta-=(e.clientX-drag.x)*.006;phi=Math.max(.3,Math.min(1.1,phi+(e.clientY-drag.y)*.005));}drag.x=e.clientX;drag.y=e.clientY;});
@@ -142,14 +153,15 @@ export function createExplorer(container,options){
   const destination=pickGardenGround(ray,garden.walkMeshes,nav);
   if(!destination)return;
   const found=nav.path(actor.root.position,destination);
-  if(found){cancelWalk();route=found;status.textContent='🚶 前往地圖位置';}
+  if(found){cancelWalk();route=found;groundPending=true;status.textContent='🚶 前往地圖位置';}
  }
  listen(canvas,'pointerup',end);listen(canvas,'pointercancel',end);listen(canvas,'lostpointercapture',e=>{release(e.pointerId);gesture=true;});
  listen(canvas,'wheel',e=>{e.preventDefault();radius=Math.max(7,Math.min(overview*1.5,radius*Math.exp(Math.max(-300,Math.min(300,e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?300:1)))*.001)));},{passive:false});
  const movement=new Set(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','w','a','s','d']);
- listen(canvas,'keydown',e=>{if(movement.has(e.key)){e.preventDefault();keys.add(e.key);cancelWalk();}});listen(win,'keyup',e=>keys.delete(e.key));listen(win,'blur',stop);listen(canvas,'blur',()=>keys.clear());listen(doc,'visibilitychange',()=>{if(doc.hidden)stop();});listen(canvas,'webglcontextlost',e=>{e.preventDefault();fail(Error('WebGL unavailable; use traditional lessons.'));});
+ listen(canvas,'keydown',e=>{if(movement.has(e.key)){e.preventDefault();keys.add(e.key);cancelWalk();}});listen(win,'keyup',e=>keys.delete(e.key));listen(win,'blur',stop);listen(canvas,'blur',()=>keys.clear());listen(doc,'visibilitychange',()=>{if(doc.hidden){stop();win.cancelAnimationFrame(frame);frame=0;last=0;}else ensureFrame();});listen(canvas,'webglcontextlost',e=>{e.preventDefault();fail(Error('WebGL unavailable; use traditional lessons.'));});
  const projected=new T.Vector3();let mapWidth=1,mapHeight=1,labelSignature="",cameraReserve=30;
  function resize(){
+  if(paused||closed||!container.clientWidth||!container.clientHeight)return;
   const w=mapWidth=container.clientWidth,h=mapHeight=container.clientHeight,{overview:next,aspect,compact:isCompact}=gardenCameraFit(w,h);labelSignature="";
   const scale=next/overview;overview=next;radius*=scale;viewRadius*=scale;compact=isCompact;
   renderer.setSize(Math.max(1,w),Math.max(1,h),false);camera.aspect=aspect;camera.updateProjectionMatrix();
@@ -161,7 +173,7 @@ export function createExplorer(container,options){
   if(options.mathMissionPanel)cameraReserve=Math.min(100,Math.max(62,(toolbar.offsetHeight||0)+14));
  }
  const observer=new win.ResizeObserver(resize);observer.observe(container);cleanup.push(()=>observer.disconnect());
- function animate(time){if(closed)return;try{const dt=last?Math.min(.05,(time-last)/1000):0;last=time;let moved=0;if(!doc.hidden){let x=(keys.has('d')||keys.has('ArrowRight')?1:0)-(keys.has('a')||keys.has('ArrowLeft')?1:0),z=(keys.has('s')||keys.has('ArrowDown')?1:0)-(keys.has('w')||keys.has('ArrowUp')?1:0);const prev=actor.root.position.clone();if(x||z){const len=Math.hypot(x,z);const p={x:prev.x+(x*Math.cos(theta)+z*Math.sin(theta))/len*dt*2.4,z:prev.z+(-x*Math.sin(theta)+z*Math.cos(theta))/len*dt*2.4};if(nav.clear(prev,p)){actor.root.position.x=p.x;actor.root.position.z=p.z;moved=1;}}else moved=advance(actor.root.position,route,dt,nav);if(moved){actor.root.position.y=gardenSurfaceHeight(actor.root.position);options.onPosition?.({x:actor.root.position.x,z:actor.root.position.z});actor.root.rotation.y=Math.atan2(actor.root.position.x-prev.x,actor.root.position.z-prev.z);actor.body.rotation.y=0;}const reduceMotion=win.matchMedia('(prefers-reduced-motion: reduce)').matches;actor.animate(time/1000,!!moved,reduceMotion,{stride:.624});garden.animate(reduceMotion?0:time/1000);if(pending&&!route.length){const n=pending;pending=null;if(!isAtGardenStation(actor.root.position,n)){status.textContent='路線中斷，請重新選擇入口。';options.onWalkCancel?.(n.id);}else{status.textContent=`✓ ${n.number} · ${n.title}`;if(options.mathMissionPanel)options.onArrival?.(n.id);else options.onSelect?.(n.id);if(closed)return;}}}
+ function animate(time){frame=0;if(closed||paused||doc.hidden)return;try{const dt=last?Math.max(0,Math.min(.05,(time-last)/1000)):0;last=time;elapsed+=dt;let moved=0;if(!doc.hidden){let x=(keys.has('d')||keys.has('ArrowRight')?1:0)-(keys.has('a')||keys.has('ArrowLeft')?1:0),z=(keys.has('s')||keys.has('ArrowDown')?1:0)-(keys.has('w')||keys.has('ArrowUp')?1:0);const prev=actor.root.position.clone();if(x||z){const len=Math.hypot(x,z);const p={x:prev.x+(x*Math.cos(theta)+z*Math.sin(theta))/len*dt*2.4,z:prev.z+(-x*Math.sin(theta)+z*Math.cos(theta))/len*dt*2.4};if(nav.clear(prev,p)){actor.root.position.x=p.x;actor.root.position.z=p.z;moved=1;}}else moved=advance(actor.root.position,route,dt,nav);if(moved){if(groundPending&&!groundMeasured){groundMeasured=true;win.performance.mark('lp-english-ground-walk');}actor.root.position.y=gardenSurfaceHeight(actor.root.position);options.onPosition?.({x:actor.root.position.x,z:actor.root.position.z});actor.root.rotation.y=Math.atan2(actor.root.position.x-prev.x,actor.root.position.z-prev.z);actor.body.rotation.y=0;}const reduceMotion=win.matchMedia('(prefers-reduced-motion: reduce)').matches;actor.animate(elapsed,!!moved,reduceMotion,{stride:.624});garden.animate(reduceMotion?0:elapsed);if(pending&&!route.length){const n=pending;pending=null;if(!isAtGardenStation(actor.root.position,n)){status.textContent='路線中斷，請重新選擇入口。';options.onWalkCancel?.(n.id);}else{status.textContent=`✓ ${n.number} · ${n.title}`;if(options.mathMissionPanel)options.onArrival?.(n.id);else options.onSelect?.(n.id);if(closed)return;}}}
  viewRadius=easeGardenZoom(viewRadius,radius,dt);
  const follow=Math.max(0,Math.min(1,(1-viewRadius/overview)/.55)),cx=actor.root.position.x*follow,cz=actor.root.position.z*follow;camera.position.set(cx+viewRadius*Math.sin(phi)*Math.sin(theta),viewRadius*Math.cos(phi),cz+viewRadius*Math.sin(phi)*Math.cos(theta));camera.lookAt(cx,0,cz);camera.updateMatrixWorld();
  scene.fog.near=Math.max(28,viewRadius+3);scene.fog.far=Math.max(55,viewRadius+27);
@@ -181,8 +193,8 @@ export function createExplorer(container,options){
    line.setAttribute('x2',b.x+b.w/2);line.setAttribute('y2',b.y+b.h);
   });
  }
- renderer.render(scene,camera);frame=win.requestAnimationFrame(animate);}catch(e){fail(e);}}
- resize();updateProgress(progress,selected);frame=win.requestAnimationFrame(animate);
- return {dispose,updateProgress,at,goTo:id=>go(nodes.find(n=>n.id===id))};
+ if(closed||paused)return;renderer.render(scene,camera);ensureFrame();}catch(e){fail(e);}}
+ resize();updateProgress(progress,selected);ensureFrame();
+ return {dispose,setPaused,updateProgress,at,goTo:id=>go(nodes.find(n=>n.id===id))};
  } catch(error){dispose();throw error;}
 }

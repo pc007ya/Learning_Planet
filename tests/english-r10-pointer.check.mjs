@@ -5,7 +5,7 @@ import * as T from '../modules/math-knowledge/vendor/three-r187/three.module.js'
 import {gardenLayout,gardenCameraFit,englishLabelLayout,gardenStationSignPosition,pickGardenGround,advance} from '../modules/english-original/english-exploration-r10.mjs';
 import {buildGarden,gardenRoadPaths,createGardenNavigation} from '../modules/english-original/english-garden-world-r10.mjs';
 const source=readFileSync(new URL('../modules/english-original/index.html',import.meta.url),'utf8');
-const data=JSON.parse(source.match(/^const DATA=(.*);$/m)[1]);
+const mapUnits=JSON.parse(source.match(/^const MAP_CATALOG=(.*);$/m)[1]);
 function makeScene(units){
  const nodes=gardenLayout(units),nav=createGardenNavigation(nodes),scene=new T.Scene();
  const own=x=>x,color=(x,e)=>new T.MeshStandardMaterial({color:x,...e});
@@ -24,7 +24,7 @@ function camera(width,height){
 }
 test('actual rendered meadow, bridge and roads are pickable in 6 grades and 3 screen sizes; sea, pond and buildings are not',()=>{
  for(const grade of [1,2,3,4,5,6]){
-  const {nodes,nav,garden}=makeScene(data.units.filter(u=>u.grade===grade));
+  const {nodes,nav,garden}=makeScene(mapUnits.filter(u=>u.grade===grade));
   for(const [w,h] of [[1100,500],[620,460],[320,390]]){
    const c=camera(w,h),ray=new T.Raycaster(),projected=(x,y,z)=>new T.Vector3(x,y,z).project(c);
    for(const [x,y,z] of [[-1.1,.07,-3.05],[0,.211,0],[1.1,.07,3.05]]){
@@ -46,7 +46,7 @@ test('actual rendered meadow, bridge and roads are pickable in 6 grades and 3 sc
 });
 test('at overview all eight title plaques pack without overlap for one narrow phone, tablet and desktop',()=>{
  for(const grade of [1,2,3,4,5,6]){
-  const nodes=gardenLayout(data.units.filter(u=>u.grade===grade));
+  const nodes=gardenLayout(mapUnits.filter(u=>u.grade===grade));
   for(const [w,h] of [[1100,500],[620,460],[320,390],[284,285]]){
    const c=camera(w,h);
    const pts=nodes.map(n=>{

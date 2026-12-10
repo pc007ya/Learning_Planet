@@ -35,12 +35,12 @@ function renderFixture({deferParse=false}={}) {
  const d=dom();const win=d.container.ownerDocument.defaultView;const requests=[];
  const manifest={spawn:[0,0,0],nodes:[{id:1,p:[0,0,0]},{id:2,p:[2,0,0]}],edges:[[1,2]],obstacles:[],stationsData:[{id:'u101',title:'Course',navNode:2,entry:[2,0,0]}]};
  win.fetch=async url=>{requests.push(String(url));return {ok:true,json:async()=>manifest,arrayBuffer:async()=>new ArrayBuffer(0)};};d.container.ownerDocument.baseURI='https://example.test/';
- let rendererDisposed=0, geometryDisposed=0, release;
- class Renderer {constructor(){this.renderLists={dispose(){}};}setPixelRatio(){}setSize(){}render(){}dispose(){rendererDisposed++;}}
+ let rendererDisposed=0, geometryDisposed=0, renderCount=0, release;
+ class Renderer {constructor(){this.renderLists={dispose(){}};}setPixelRatio(){}setSize(){}render(){renderCount++}dispose(){rendererDisposed++;}}
  const mesh=new RealTHREE.Mesh(new RealTHREE.PlaneGeometry(100,100),new RealTHREE.MeshStandardMaterial());mesh.rotation.x=-Math.PI/2;mesh.name='Walk_Surface';mesh.geometry.addEventListener('dispose',()=>geometryDisposed++);
  const scene=new RealTHREE.Group();scene.add(mesh);
  class Loader{async parseAsync(){if(deferParse)await new Promise(r=>release=r);return {scene};}}
- return {...d,requests,modules:async()=>[{...RealTHREE,WebGLRenderer:Renderer},{GLTFLoader:Loader}],get release(){return release;},get geometryDisposed(){return geometryDisposed;},get rendererDisposed(){return rendererDisposed;}};
+ return {...d,requests,modules:async()=>[{...RealTHREE,WebGLRenderer:Renderer},{GLTFLoader:Loader}],get release(){return release;},get renderCount(){return renderCount},get geometryDisposed(){return geometryDisposed;},get rendererDisposed(){return rendererDisposed;}};
 }
 test('successful mount loads only selected grade; landing lock/skip, course selection, cleanup',async()=>{
  const f=renderFixture();let selected;const api=createNaturePlanetScene(f.container,{grade:1,assetBaseUrl:'/v11/',onSelect:e=>selected=e},f.modules);
@@ -125,4 +125,78 @@ test('ground zoom is bounded, observable, locked in orbit and reset safely',asyn
  api.setZoom(.01);assert.equal(api.getState().zoom,.6);assert.equal(api.setZoom(NaN),false);assert.equal(api.zoomBy(-1),false);
  assert.equal(api.setMovement('W',true),true);api.setMovement('W',false);api.reset();assert.equal(api.getState().zoom,1);
  api.cancelLanding();assert.equal(api.zoomBy(1.2),false);api.dispose();assert.equal(api.setZoom(1),false);
+});
+
+test('lesson suspension stops rendering and clears motion; resume preserves position and uses same assets',async()=>{
+ const f=renderFixture();
+ const api=createNaturePlanetScene(f.container,{grade:1,assetBaseUrl:'/v11/',initialState:{worldVersion:'nature-planet-world-v1',grade:1,position:[0,0,0],landed:true}},f.modules);
+ assert.equal(await api.ready,true);
+ const win=f.container.ownerDocument.defaultView,canvas=f.container.children[0].children[0];
+ win.nextFrame(1);assert.equal(api.navigate('u101'),true);
+ const origin=api.getState().position,count=f.renderCount;
+ assert.equal(api.setSuspended(true),true);assert.equal(api.getState().remainingWaypoints,0);
+ assert.equal(api.setMovement('w',true),false);assert.equal(api.navigate('u101'),false);
+ win.nextFrame(60000);assert.equal(f.renderCount,count);assert.deepEqual(api.getState().position,origin);
+ assert.equal(api.setSuspended(false),true);win.nextFrame(120000);
+ assert.ok(f.renderCount>count);assert.deepEqual(api.getState().position,origin);assert.equal(f.requests.length,2);
+ assert.equal(api.setMovement('w',true),true);assert.equal(api.setSuspended(true),true);
+ canvas.listeners.get('webglcontextlost')({preventDefault(){}});
+ assert.equal(api.setSuspended(false),false);
+ api.dispose();assert.equal(f.rendererDisposed,1);
+});
+
+import {GLTFLoader as RealGLTFLoader} from '../../modules/nature-planet/runtime/vendor/GLTFLoader.js';
+const releasedAssetBase=new URL('../../modules/nature-planet/assets/',import.meta.url);
+function releaseFixture(grade,{failLandscape=false}={}){
+ const f=renderFixture(),doc=f.container.ownerDocument,win=doc.defaultView;
+ const requests=f.requests;
+ doc.baseURI=releasedAssetBase.href;win.DecompressionStream=globalThis.DecompressionStream;
+ win.fetch=async(input,init)=>{
+  const url=new URL(input);requests.push({url:url.pathname,priority:init?.priority});
+  if(failLandscape&&url.pathname.includes('/nature-landscape-v3/'))return new Response('',{status:404});
+  const bytes=fs.readFileSync(url);return new Response(bytes);
+ };
+ const sceneData=JSON.parse(fs.readFileSync(new URL(`grade${grade}-scene.json`,releasedAssetBase),'utf8'));
+ const modules=async()=>{const [three]=await f.modules();return [three,{GLTFLoader:RealGLTFLoader}];};
+ return {f,win,sceneData,modules};
+}
+
+test('Life and Nature keep reviewed bridge and parked-ship collision through warm return; successful G3 omits inactive pilot',async()=>{
+ for(const grade of [1,3]){
+  const {f,win,sceneData,modules}=releaseFixture(grade);
+  const details=JSON.parse(fs.readFileSync(new URL(`../../assets/models/nature-landscape-v4/grade${grade}-landscape-details-v4.json`,import.meta.url),'utf8'));
+  const [a,b,c]=details.bridges[0].sections.slice(0,3).map(p=>toWorld(p.center));
+  const api=createNaturePlanetScene(f.container,{grade,assetBaseUrl:releasedAssetBase.href,sceneData,manualLanding:true,landscapeDetailsV4:true,oceanMotion:'static',initialState:{worldVersion:'nature-planet-world-v1',grade,position:a,landed:true}},modules);
+  try{
+   assert.equal(await api.ready,true);
+   assert.equal(api.getState().details.status,'v4');
+   assert.ok(api.getState().details.report.walkSurfaces>=1);
+   assert.equal(api.getState().landed,true);
+   assert.equal(api.moveTo([details.conditionalShipKeepout.x,-details.conditionalShipKeepout.y]),false,'cannot target parked ship center');
+   const deckEdge=[0,7.6];
+   assert.equal(api.moveTo(deckEdge),true,'can route beside the ship instead');
+   api.stop();
+   assert.equal(api.moveTo([b[0],b[2]]),true,'can cross verified bridge surface');
+   let now=1;for(let i=0;i<30&&api.getState().moving;i++)win.nextFrame(now+=50);
+   assert.equal(api.getState().moving,false);assert.equal(api.getState().arrived,true);
+   const old=api.getState().position;
+   assert.equal(api.setSuspended(true),true);assert.equal(api.setSuspended(false),true);
+   assert.deepEqual(api.getState().position,old);
+   assert.equal(api.moveTo([c[0],c[2]]),true,'bridge still walkable after returning');
+   assert.equal(api.moveTo([details.conditionalShipKeepout.x,-details.conditionalShipKeepout.y]),false);
+   assert.equal(f.requests.filter(r=>r.url.includes('/nature-botanical-pilot/')).length,0);
+   for(const kind of ['landscape-v3','landscape-details-v4'])assert.equal(f.requests.filter(r=>r.url.includes(kind)&&r.url.endsWith('.gzip.bin')&&r.priority==='low').length,1);
+  }finally{api.dispose();}
+ }
+});
+
+test('G3 still loads and verifies the botanical surface when released V3 is unavailable',async()=>{
+ const grade=3,{f,sceneData,modules}=releaseFixture(grade,{failLandscape:true});
+ const api=createNaturePlanetScene(f.container,{grade,assetBaseUrl:releasedAssetBase.href,sceneData,landscapeDetailsV4:true},modules);
+ try{
+  assert.equal(await api.ready,true);
+  assert.equal(api.getState().landscape.status,'baseline-fallback');
+  assert.ok(f.requests.some(r=>r.url.endsWith('grade3-botanical-slope-v2.glb.gzip.bin')));
+  assert.equal(api.skipLanding(),true);
+ }finally{api.dispose();}
 });

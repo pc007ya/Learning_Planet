@@ -20,7 +20,7 @@ const server=http.createServer((q,r)=>{
  const file=path.resolve(root,'.'+pathname);
  if(!file.startsWith(root+path.sep)){r.writeHead(403).end();return;}
  try{
-  r.setHeader('Content-Type',/\.m?js$/.test(file)?'application/javascript':file.endsWith('.html')?'text/html; charset=utf-8':file.endsWith('.css')?'text/css':file.endsWith('.jpg')?'image/jpeg':file.endsWith('.webp')?'image/webp':'text/plain');
+  r.setHeader('Content-Type',/\.m?js$/.test(file)?'application/javascript':file.endsWith('.html')?'text/html; charset=utf-8':file.endsWith('.css')?'text/css':file.endsWith('.jpg')?'image/jpeg':file.endsWith('.webp')?'image/webp':file.endsWith('.json')?'application/json':'text/plain');
   r.end(fs.readFileSync(file));
  }catch{r.writeHead(404).end();}
 });
@@ -39,6 +39,7 @@ const server=http.createServer((q,r)=>{
    await page.locator('#open').click();
    const course=page.frameLocator('dialog iframe');
    await course.locator('#lessonList .card').first().waitFor();
+   await course.locator('#content>h2').first().waitFor();
    const ruby=course.locator('ruby.english-zhuyin'),
          toggle=course.locator('#zhuyinToggle');
    assert.equal(await ruby.count(),0);
@@ -59,11 +60,12 @@ const server=http.createServer((q,r)=>{
    assert.equal(await lesson.textContent(),'Hello, My Classroom');
    await course.locator('#gradeTabs [data-grade="6"]').click();
    await course.locator('#gradeTabs [data-grade="6"][aria-pressed="true"]').waitFor();
+   await course.locator('#content>h2').waitFor();
    assert(await ruby.count()>100);
    await toggle.click();
    assert.equal(await ruby.count(),0);
    await course.locator('#mapView').click();
-   await course.locator('#mapStage canvas').waitFor({timeout:10000});
+   await course.locator('#mapStage[data-renderer=webgl] canvas').waitFor({timeout:20000});
    assert.equal(await course.locator('#mapNotice').textContent(),'');
    assert.equal(await course.locator('#englishMissionPanel .math-mission-detail').count(),1);
    assert.equal(await course.locator('#englishMissionPanel .math-planet-course-grid button').count(),8);

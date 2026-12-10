@@ -25,7 +25,7 @@ test('launcher authenticates frame claim, disposes on close, preserves history a
 });
 test('scope invalidation auto closes and blocks claims; owner hooks cover role/unmount/navigation',async()=>{
  const e=environment();const {openEnglishOriginal}=await import(new URL('launch.mjs?review=scope',base));let active=true;const close=await openEnglishOriginal({learnerId:'a',isActive:()=>active});const frame=e.document.body.children.find(n=>n.tag==='dialog').children[0],claim=e.window.__LPEnglishOriginalHosts.get(frame.name);active=false;assert.equal(claim(frame.contentWindow),null);await new Promise(r=>setTimeout(r,230));assert.equal(e.document.body.children.length,0);await close();
- const main=fs.readFileSync(new URL('../../index.html',import.meta.url),'utf8');assert.match(main,/teardownRole\(\)\s*{\s*this\.closeChineseR9\?\.\(\);\s*this\.closeEnglishOriginal\?\.\(\);\s*this\.sessionGeneration\s*=/);assert.match(main,/componentWillUnmount\(\)\s*{\s*this.closeEnglishOriginal\?\.\(\)/);assert.match(main,/lastEnglishOriginalNavigation!==undefined&&englishNavigation!==this.lastEnglishOriginalNavigation\)this.closeEnglishOriginal\?\.\(\)/);assert.match(main,/students.some\(x=>x.id===s.currentId\)/);
+ const main=fs.readFileSync(new URL('../../index.html',import.meta.url),'utf8');assert.match(main,/teardownRole\(\)\s*{\s*this\.closeChineseR9\?\.\(\);\s*this\.closeEnglishOriginal\?\.\(\);\s*this\.sessionGeneration\s*=/);assert.match(main,/componentWillUnmount\(\)\s*{[^{}]*\bthis\.closeEnglishOriginal\?\.\(\)/);assert.match(main,/lastEnglishOriginalNavigation!==undefined&&englishNavigation!==this.lastEnglishOriginalNavigation\)this.closeEnglishOriginal\?\.\(\)/);assert.match(main,/students.some\(x=>x.id===s.currentId\)/);
 });
 test('simultaneous launcher opens do not leave two dialogs',async()=>{
  const e=environment();const {openEnglishOriginal}=await import(new URL('launch.mjs?review=parallel',base));const closes=await Promise.all([openEnglishOriginal({learnerId:'a',isActive:()=>true}),openEnglishOriginal({learnerId:'a',isActive:()=>true})]);const count=e.document.body.children.filter(n=>n.tag==='dialog').length;
@@ -36,4 +36,33 @@ test('simultaneous launcher opens do not leave two dialogs',async()=>{
 test('navigation cleanup supports partial DC owners and still closes a real session',()=>{
  const main=fs.readFileSync(new URL('../../index.html',import.meta.url),'utf8');const start=main.indexOf('  componentDidUpdate(prevProps, prevState) {')+'  componentDidUpdate(prevProps, prevState) {'.length;const part=main.slice(start,main.indexOf('    const mathNavigation',start));const fn=new Function(part);const state={screen:'map',subject:'english',grade:1,currentId:'a',teacher:false};
  const partial={state:{...state}};fn.call(partial);partial.state.currentId='b';assert.doesNotThrow(()=>fn.call(partial));let closed=0;const owner={state:{...state},closeEnglishOriginal(){closed++}};fn.call(owner);fn.call(owner);assert.equal(closed,0);owner.state.currentId='b';fn.call(owner);assert.equal(closed,1);
+});
+
+test('English authorized loader waits for the host claim and initiates all dependencies before mounting',async()=>{
+ const source=fs.readFileSync(new URL('../../modules/english-original/page-start-r34.mjs',import.meta.url),'utf8');
+ const actual=[];
+ const descriptor=(src,isBootstrap=false)=>({
+  dataset:{authScript:'text/javascript'},
+  textContent:src?'':'initialize()',
+  hasAttribute:n=>n==='src'?Boolean(src):n==='data-english-bootstrap'&&isBootstrap,
+  getAttribute:n=>n==='src'?src:null,
+  replaceWith:script=>actual.push(script)
+ });
+ const deps=[descriptor('boot.js',true),descriptor('a.js'),descriptor('b.js'),descriptor(null)];
+ let active=true;
+ const doc={querySelectorAll:()=>deps,createElement:()=>({}),baseURI:'https://example.test/english/index.html'};
+ const done=vm.runInNewContext('(async()=>{'+source+'})()',{document:doc,window:{LPEnglishCandidateHost:{isActive:()=>active}},URL});
+ assert.deepEqual(actual.map(s=>s.src?.split('/').pop()),['boot.js']);
+ actual[0].onload();
+ await new Promise(r=>setImmediate(r));
+ assert.deepEqual(actual.map(s=>(s.src||'').split('/').pop()),['boot.js','a.js','b.js']);
+ assert.ok(actual.every(s=>s.async===false));
+ actual[2].onload();await new Promise(r=>setImmediate(r));
+ assert.equal(actual.length,3);
+ actual[1].onload();await done;
+ assert.equal(actual[3].textContent,'initialize()');
+ actual.length=0;
+ const denied=vm.runInNewContext('(async()=>{'+source+'})()',{document:doc,window:{LPEnglishCandidateHost:{isActive:()=>active}},URL});
+ actual[0].onload();await new Promise(r=>setImmediate(r));active=false;
+ actual[1].onload();actual[2].onload();await assert.rejects(denied,/session ended/);assert.equal(actual.length,3);
 });

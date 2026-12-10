@@ -32,13 +32,16 @@ test('stops stale audio, supports slow mode, falls back only when current, and c
  current=false;assert.equal(p.play('book','',fallback),false);
  current=true;p.dispose();assert.equal(p.play('book','',fallback),false);
 });
-test('both course entry modes preserve the existing access loader and one speaker hook',()=>{
+test('both course entry modes preserve access authorization, lazy audio and one speaker hook',()=>{
  const original=read('../modules/english-original/index.html');const home=read('../index.html');
- assert.match(original,/data-page-access data-entry="..\/..\/auth-v2\/page-script-loader\.mjs"/);
+ assert.match(original,/data-page-access data-entry="\.\/page-start-r34\.mjs"[^>]+src="..\/..\/auth-v2\/page-access\.mjs"/);
  const active=[...original.matchAll(/<script\b[^>]*>/g)].map(x=>x[0]).filter(s=>!s.includes('application/x-lp-deferred'));
  assert.equal(active.length,1);
  assert.match(active[0],/data-page-access/);
- assert.match(original,/if\(!candidateDisposed&&hostActive\(\)\)\{\s*const audioScript.*english-en-us-20261128\.js/);
+ const loader=read('../modules/english-original/page-start-r34.mjs');
+ assert.match(loader,/await external\(bootstrap\);[\s\S]*LPEnglishCandidateHost\?\.isActive\(\)!==true/);
+ assert.match(original,/function loadRecordedSpeech\(\)\{[\s\S]*?createElement\('script'\);script\.src='..\/..\/english-en-us-20261128\.js'/);
+ assert.match(original,/loadRecordedSpeech\(\)\.then\(api=>\{if\(request!==speechTicket\|\|!hostActive\(\)\|\|\$\('#content'\)\.hidden\|\|unit\.id!==id\)return/);
  assert.match(original,/voiceButton\('朗讀整篇'.+unit\.passage\.join/);
  assert.match(original,/voiceButton\('播放題目單字'.+q\.spokenPrompt/);
  assert.match(original,/recordedSpeech\?\.dispose\(\);englishSpeech\?\.dispose\(\)/);
@@ -60,7 +63,7 @@ for(const [viewMode,mapLesson,action] of [['map',true,'returnToEnglishMap()'],['
    assert.equal(recordedSpeech.play('Hello! I am Yuyu. This is a book. This is a pen. This is a bag. This is a desk.','en-g1-01',()=>{fallbackCount++;return true;}),true);
    const active=FakeAudio.last;assert.ok(active.src.endsWith('.mp3'));
    const queuedMediaError=active.onerror;assert.equal(typeof queuedMediaError,'function');
-   const context={viewMode,mapLesson,hostActive:()=>true,recordedSpeech,englishSpeech:{stop:()=>deviceStops++},setEnglishContent:()=>{},renderNavigation:()=>navRenders++,$:()=>({focus(){}})};
+   const context={viewMode,mapLesson,speechTicket:0,lessonRenderGeneration:0,mapHandle:null,hostActive:()=>true,recordedSpeech,englishSpeech:{stop:()=>deviceStops++},setEnglishContent:()=>{},renderNavigation:()=>navRenders++,$:()=>({focus(){},replaceChildren(){}})};
    runInNewContext(fn('stopEnglishPlayback')+fn('returnToEnglishMap')+fn('showEnglishMode')+action,context);
    assert.equal(context.viewMode,'map');
    assert.equal(context.mapLesson,false);

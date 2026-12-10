@@ -23,8 +23,8 @@ function explorer(grade,mission=true){
  const renderer=class{constructor(){this.domElement=new Element(doc);this.shadowMap={};}setSize(){}setPixelRatio(){}dispose(){}render(){count++;}};
  const handle=createExplorer(mount,{THREE:{...THREE,WebGLRenderer:renderer},mathMissionPanel:mission,units:selectedUnits,selectedId:selectedUnits[0].id,
   onFocusUnit:(id,walking)=>events.push(['focus',id,walking]),onArrival:id=>events.push(['arrive',id]),onSelect:id=>events.push(['open',id]),onError:e=>{throw e;}});
- function advance(){const [id,cb]=q.entries().next().value;q.delete(id);cb(time+=17);}
- return {handle,selectedUnits,events,mount,advance,count:()=>count};
+ function advance(delta=17){const [id,cb]=q.entries().next().value;q.delete(id);cb(time+=delta);}
+ return {handle,selectedUnits,events,mount,advance,count:()=>count,pendingFrames:()=>q.size,doc};
 }
 for(const grade of [1,6])test('Math panel app on grade '+grade+' uses genuine English 3D route before direct opening',()=>{
  const {handle,selectedUnits,events,mount,advance,count}=explorer(grade),from=selectedUnits[0].id,to=selectedUnits[4].id;
@@ -43,4 +43,19 @@ test('legacy r10 class API retains original immediate post-walk selection behavi
  const to=selectedUnits[1].id;
  assert.ok(handle.goTo(to));for(let i=0;i<900&&!handle.at(to);i++)advance();
  assert.ok(handle.at(to));assert.deepEqual(events.at(-1),['open',to]);handle.dispose();
+});
+
+test('lesson pause cancels frames and navigation; resumption reuses the scene with one animation loop',()=>{
+ const {handle,selectedUnits,events,mount,advance,count,pendingFrames,doc}=explorer(1);
+ const to=selectedUnits[4].id,canvas=mount.children[0];
+ assert.equal(pendingFrames(),1);assert.ok(handle.goTo(to));advance();
+ assert.equal(handle.setPaused(true),true);
+ assert.equal(pendingFrames(),0);assert.equal(handle.goTo(to),false);
+ const rendered=count();assert.equal(count(),rendered);
+ assert.equal(handle.setPaused(false),true);assert.equal(handle.setPaused(false),true);
+ assert.equal(pendingFrames(),1);advance(10_000);assert.equal(mount.children[0],canvas);
+ assert.equal(count(),rendered+1);assert.ok(!handle.at(to));assert.equal(events.filter(e=>e[0]==='arrive').length,0);
+ doc.hidden=true;doc.dispatchEvent(new Event('visibilitychange'));assert.equal(pendingFrames(),0);
+ doc.hidden=false;doc.dispatchEvent(new Event('visibilitychange'));assert.equal(pendingFrames(),1);
+ handle.dispose();assert.equal(pendingFrames(),0);assert.equal(handle.setPaused(false),false);
 });
