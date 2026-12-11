@@ -1,4 +1,4 @@
-import {plainText,setupReading} from './lab-zhuyin.mjs';
+import {plainText,setupReading} from './lab-zhuyin.mjs?v=20261211-r1';
 const lessons=[
  {id:'quake',short:'抗震校舍',icon:'<path d="M10 85h160M20 78V23h55v55m30 0V23h55v55M24 49h47m38 0h47m-45-23 42 48m0-48-42 48" fill="none" stroke="#9bf2d2" stroke-width="6"/><path d="M19 95h142" stroke="#ffcf76" stroke-width="8"/>'},
  {id:'wave',short:'聲音波形',icon:'<path d="M10 65h160" stroke="#6690a8" stroke-width="3"/><path d="M10 65q20-60 40 0t40 0t40 0t40 0" fill="none" stroke="#95efd9" stroke-width="7"/><path d="M64 78v27m54-27v27" stroke="#ffd282" stroke-width="7"/>'},
@@ -19,11 +19,11 @@ const el=(tag,cls='',text='')=>{const n=document.createElement(tag);if(cls)n.cla
 const btn=(label,fn,host)=>{const b=el('button','',label);b.type='button';b.addEventListener('click',fn);host?.append(b);return b;};
 const stage=$('.lab-stage'),controls=$('.lab-controls'),readout=$('.lab-measure'),footer=$('#lab-footnote'),voice=$('#lab-speech'),replay=$('#lab-replay');
 const panels={predict:$('#panel-predict'),test:$('#panel-test'),quiz:$('#panel-quiz')};
-let current=null,active=null,pane='predict',ticket=0,sound=false,lastSpeech='',loading=false;
+let current=null,active=null,pane='predict',ticket=0,sound=false,loading=false;
 const shell=$('.lab-shell');
 const artUrl=(id,type)=>new URL('./art/'+id+'-'+type+'.webp',import.meta.url).href;
 const art=(info,visual)=>visual||`<svg viewBox="0 0 180 132" aria-hidden="true">${info.icon}</svg>`;
-function say(t){if(!t)return;lastSpeech=String(t);if(!sound||!window.speechSynthesis||document.hidden)return;const u=new SpeechSynthesisUtterance(lastSpeech);u.lang='zh-TW';u.rate=.87;const voice=window.speechSynthesis.getVoices().find(v=>v.lang.toLowerCase()==='zh-tw');if(voice)u.voice=voice;window.speechSynthesis.cancel();window.speechSynthesis.speak(u);}
+function say(t){if(!t||!sound||!window.speechSynthesis||document.hidden)return;const u=new SpeechSynthesisUtterance(String(t));u.lang='zh-TW';u.rate=.87;const voice=window.speechSynthesis.getVoices().find(v=>v.lang.toLowerCase()==='zh-tw');if(voice)u.voice=voice;window.speechSynthesis.cancel();window.speechSynthesis.speak(u);}
 function quiet(){window.speechSynthesis?.cancel();}
 function phases(next,read=true){if(!current||loading)return;if(pane==='test'&&next!=='test')active?.pause();pane=next;quiet();for(const [key,p] of Object.entries(panels))p.hidden=key!==next;all('[data-pane]').forEach(b=>b.setAttribute('aria-current',b.dataset.pane===next?'step':'false'));$('#lab-quiz-toggle').setAttribute('aria-pressed',String(next==='quiz'));active?.drag.cancel();if(next==='predict')prediction();if(next==='quiz')quiz();if(read)say(spoken());}
 function spoken(){if(!current)return '';if(pane==='test')return plainText(readout)||current.lesson.intro;if(pane==='quiz'){const q=current.lesson.questions[current.state.q];return current.state.q>=current.lesson.questions.length?'本輪作答完成。':q.prompt+'。'+q.choices.join('、')+(current.state.answers[current.state.q]!=null?'。'+q.explain:'');}return current.lesson.predict.prompt+'。'+current.lesson.predict.choices.join('、');}
@@ -78,7 +78,7 @@ function dragManager(signal){
 }
 async function open(id){const info=lessons.find(l=>l.id===id)||lessons[0];if(current?.info===info&&!loading)return;const n=++ticket;loading=true;shell.dataset.skin=info.id;stage.style.setProperty('--scene', 'url('+artUrl(info.id,'scene')+')');quiet();active?.dispose();active=null;current=null;stage.replaceChildren();controls.replaceChildren();readout.textContent='';footer.textContent='準備實驗器材…';$('#lesson-title').textContent=info.short;replay.disabled=!sound;
  try{
-  const {default:lesson}=await import(new URL('./lessons/'+info.id+'.mjs?v=20261209-r2',import.meta.url));if(n!==ticket)return;
+  const {default:lesson}=await import(new URL('./lessons/'+info.id+'.mjs?v='+(info.id==='suction'?'20261211-r1':'20261209-r2'),import.meta.url));if(n!==ticket)return;
   const state={prediction:null,measured:false,q:0,answers:[]};current={info,lesson,state};$('#lesson-title').textContent=lesson.title;document.title=lesson.title+'｜學習星球';
   const abort=new AbortController(),resets=[],cleanups=[],pauses=[],drag=dragManager(abort.signal);
   active={drag,pause:()=>pauses.forEach(fn=>fn()),reset:()=>{drag.cancel();resets.forEach(fn=>fn());},dispose:()=>{abort.abort();for(const fn of cleanups){try{fn();}catch(err){console.warn(err);}}}};
@@ -89,7 +89,10 @@ async function open(id){const info=lessons.find(l=>l.id===id)||lessons[0];if(cur
 all('[data-pane]').forEach(b=>b.onclick=()=>phases(b.dataset.pane));
 $('#lab-quiz-toggle').onclick=()=>phases(pane==='quiz'?'test':'quiz');
 voice.onclick=()=>{sound=!sound;voice.setAttribute('aria-pressed',String(sound));replay.disabled=!sound;if(sound)say(spoken());else quiet();};
-replay.onclick=()=>say(lastSpeech||spoken());
+replay.onclick=()=>{
+ const feedback=pane==='quiz'&&$('.lab-quiz-feedback',panels.quiz);
+ say((feedback&&plainText(feedback).trim())||spoken());
+};
 $('#lab-reset').onclick=()=>{if(!current)return;quiet();active.reset();Object.assign(current.state,{prediction:null,measured:false,q:0,answers:[]});footer.textContent='已重設。可以再試一次。';phases('predict',false);};
 $('#lab-teacher').onclick=()=>{if(!current)return;const [t,label,href]=refs[current.info.id];const box=$('#lab-notes-body');const link=el('a','',label);link.href=href;link.target='_blank';link.rel='noopener';box.replaceChildren(el('p','','建議 10–15 分鐘：先猜 → 只改一項條件 → 寫下讀數 → 看圖題討論。'),el('p','',t),link,el('p','','按語音可用瀏覽器的臺灣華語語音。沒有語音時，畫面仍保留所有題意與回饋。'));$('#lab-notes').showModal();};
 $('#lab-notes-close').onclick=()=>$('#lab-notes').close();

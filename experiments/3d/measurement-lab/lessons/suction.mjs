@@ -1,10 +1,14 @@
 /** An ideal normal-pull model: the smooth plate is horizontal, not a wall. */
 const STEP_G = 500, LIMIT_G = 2000, AREA_M2 = 0.0012, SEALED_DELTA_KPA = 12, G = 9.81;
 export function suctionReading(massG, vented = false) {
-  const deltaKPa = vented ? 0 : SEALED_DELTA_KPA;
-  const holdingN = deltaKPa * 1000 * AREA_M2;
   const loadN = massG * G / 1000;
-  return {deltaKPa, holdingN, loadN, attached: !vented && loadN <= holdingN};
+  const sealedHoldingN = SEALED_DELTA_KPA * 1000 * AREA_M2;
+  const attached = !vented && loadN <= sealedHoldingN;
+  return {
+    deltaKPa: attached ? SEALED_DELTA_KPA : 0,
+    holdingN: attached ? sealedHoldingN : 0,
+    loadN, attached, seal: vented ? 'vented' : attached ? 'sealed' : 'broken'
+  };
 }
 const fmt = n => n.toFixed(1);
 const add = (doc, parent, tag, text, style) => {
@@ -69,7 +73,7 @@ const lesson = {
   ],
   mount(api) {
     const doc = api.stage.ownerDocument;
-    let mass = [0,0], open = false, fallen = [false,false], compared = false;
+    let mass = [0,0], open = false;
     const stage = add(doc,api.stage,'div',null,'display:grid;gap:6px;min-width:0;width:100%;padding:2px 0;color:#eef7ff');
     add(doc,stage,'div','水平玻璃板下｜向下拉的模型','font-weight:750;font-size:.83rem;text-align:center;color:#c4e8ff');
     const grid = add(doc,stage,'div',null,'display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;min-width:0');
@@ -91,8 +95,9 @@ const lesson = {
     weight.style.cssText += ';min-height:44px';
     weight.innerHTML=`<img class="lab-part" alt="" src="${new URL('../art/suction-prop.webp',import.meta.url).href}"> <span>500 g 砝碼</span>`;
     const vent = api.button('打開 B 的進氣孔',()=>{
-      if(open) return;
-      open=true; fallen[1]=true; render();
+      if(open || !suctionReading(mass[1]).attached) return;
+      const compared = mass[0]>0 && mass[0]===mass[1] && suctionReading(mass[0]).attached;
+      open=true; render();
       if(compared) api.complete();
       api.say?.(compared?'空氣進入 B。內外氣壓差消失，只有 B 掉了。':'B 已經進氣並掉下來。可重新貼好，先給兩個吸盤掛相同重量再比一次。');
     },tray);
@@ -101,27 +106,23 @@ const lesson = {
     again.dataset.suctionReplay='true';
     add(doc,tray,'small','拖曳砝碼，或選砝碼再點 A／B；每次加 500 g。','line-height:1.4;color:#cee5f8');
     function render(){
+      const readings=[suctionReading(mass[0]),suctionReading(mass[1],open)];
       cards.forEach(({label,visual,target},i)=>{
-        const vented= i===1 && open;
-        const reading=suctionReading(mass[i],vented);
-        const attached= !fallen[i]&&reading.attached;
-        visual.innerHTML = cupArt(i===0?'A':'B',mass[i],vented,attached);
-        label.textContent = `${vented?'已進氣':'密封'} · ${attached?'吸牢':'已掉落'}`;
-        target.disabled = !attached || mass[i]>=LIMIT_G;
+        const r=readings[i];
+        visual.innerHTML = cupArt(i===0?'A':'B',mass[i],r.seal==='vented',r.attached);
+        label.textContent = {sealed:'密封・吸牢',vented:'已進氣・已掉落',broken:'已掉落・密封已破'}[r.seal];
+        target.disabled = !r.attached || mass[i]>=LIMIT_G;
       });
-      vent.disabled = open || fallen[1];
-      const a = suctionReading(mass[0],false);
-      const b = suctionReading(mass[1],open);
-      api.measure(`模型｜A 拉力 ${fmt(a.loadN)} N（氣壓差 ${a.deltaKPa} kPa）；B 拉力 ${fmt(b.loadN)} N（氣壓差 ${b.deltaKPa} kPa）`);
+      vent.disabled = !readings[1].attached;
+      const line = (tag,r)=>`${tag} ${r.attached?'拉力':'掉落前拉力'} ${fmt(r.loadN)} N（氣壓差 ${r.deltaKPa} kPa）`;
+      api.measure(`模型｜${line('A',readings[0])}；${line('B',readings[1])}`);
     }
     function drop(i){
       if (cards[i].target.disabled) return;
       mass[i] = Math.min(LIMIT_G,mass[i]+STEP_G);
-      if(!suctionReading(mass[i],i===1&&open).attached) fallen[i]=true;
-      compared = !open && mass[0]>0 && mass[0]===mass[1] && !fallen.some(Boolean);
       render();
     }
-    function reset(){mass=[0,0];open=false;fallen=[false,false];compared=false;render();}
+    function reset(){mass=[0,0];open=false;render();}
     cards.forEach(({target},i)=>api.drag(weight,target,()=>drop(i)));
     api.onReset(reset);
     render();
