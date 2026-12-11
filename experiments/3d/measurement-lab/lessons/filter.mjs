@@ -9,7 +9,7 @@ const beaker = (x,h,fill) => `<g transform="translate(${x} 0)"><path d="M4 20h86
 const quizFrame = (inner) => `<svg viewBox="0 0 248 120" width="100%" height="100%" role="img" xmlns="http://www.w3.org/2000/svg">${inner}</svg>`;
 const quizCompare = `<g transform="translate(16 0)"><path d="M4 20h86l-7 76H11Z" fill="#18334b" stroke="#b5d6ef" stroke-width="2.4"/><path d="M9 52h76l-4 42H13Z" fill="#a3724b"/><path d="M85 38H65m18 18H65m16 18H65" stroke="#e2f6ff" stroke-width="2"/><text x="47" y="114" fill="#fff" font-size="13" text-anchor="middle">56 mL</text></g><g transform="translate(140 0)"><path d="M4 20h86l-7 76H11Z" fill="#18334b" stroke="#b5d6ef" stroke-width="2.4"/><path d="M11 69h73l-3 25H13Z" fill="#b2dfd8"/><path d="M85 38H65m18 18H65m16 18H65" stroke="#e2f6ff" stroke-width="2"/><text x="47" y="114" fill="#fff" font-size="13" text-anchor="middle">32 mL</text></g>`;
 const specs = [
-  { prompt: '同樣過濾 60 秒，哪一杯收集的水比較多？', choices: ['左杯：薄砂層', '右杯：厚砂層', '兩杯一樣多'], correct: 0, explain: '56 毫升比 32 毫升多。比較速度時，兩邊一定要計時一樣久。', visual: quizFrame(quizCompare) },
+  { prompt: '同樣過濾 60 秒，哪一杯收集的水比較多？', evidence: '左杯 56 毫升，右杯 32 毫升', choices: ['左杯：薄砂層', '右杯：厚砂層', '兩杯一樣多'], correct: 0, explain: '56 毫升比 32 毫升多。比較速度時，兩邊一定要計時一樣久。', visual: quizFrame(quizCompare) },
   { prompt: '想公平比較砂層厚度，要讓什麼一樣？', choices: ['只讓杯子顏色一樣', '只讓桌子高度一樣', '原水量、砂粒、濾紙和時間都一樣'], correct: 2, explain: '原水、砂粒、濾紙和時間一樣，只改砂層厚度，才能比較這個改變的影響。', visual: quizFrame('<g fill="none" stroke="#b8e8ef" stroke-width="4" stroke-linecap="round"><path d="M52 25h48l-20 43v23H71V68ZM148 25h48l-20 43v23h-9V68Z"/><circle cx="125" cy="34" r="16"/><path d="M125 26v9l6 3M57 51h37m60-9h36m-39 10h42"/></g><g fill="#e8b976"><path d="M63 51h24l-10 16h-4ZM155 42h35l-13 25h-5Z"/></g>') },
   { prompt: '鹽水過濾後看起來透明。可以只靠眼睛判斷它能喝嗎？', choices: ['可以，透明就是乾淨', '不可以，鹽與其他東西可能仍在水裡', '可以，厚砂層會留下所有東西'], correct: 1, explain: '溶在水裡的鹽會跟著水通過砂和濾紙。透明水仍可能含其他物質或微生物，實驗水不能喝。', visual: quizFrame(`<g transform="translate(30 0)">${beaker(0,27,'#7ed5f0')}${beaker(102,27,'#7ed5f0')}</g><circle cx="123" cy="48" r="15" fill="#27354f" stroke="#eacc90" stroke-width="2"/><text x="123" y="54" text-anchor="middle" fill="#eacc90" font-weight="700" font-size="18">?</text>`) },
 ];
@@ -57,7 +57,7 @@ export default {
     api.stage.append(stage);
     const label = (slot) => `${slot ? '右側' : '左側'}濾斗`;
     const selected = [null, null];
-    let medium = 'mud', frame = 0, revision = 0, running = false, finished = false;
+    let medium = 'mud', frame = 0, revision = 0, running = false, finished = false, lastResult = '';
     const timer = doc.defaultView;
     const motion = timer.matchMedia?.('(prefers-reduced-motion: reduce)');
     const cols = [...stage.querySelectorAll('[data-column]')];
@@ -137,7 +137,7 @@ export default {
     function configure(nextSlot, kind) {
       if(running) return;
       selected[nextSlot] = kind;
-      finished = false;
+      finished = false;lastResult='';
       visual(0);sync();
       api.measure(selected.includes(null) ? '再替另一個濾斗放砂層。' : selected[0]===selected[1] ? '要比較厚度，兩個濾斗應放不同厚度。' : '兩邊各用 100 mL 原水、相同砂粒與濾紙。');
       api.say?.(`${label(nextSlot)}已放${names[kind]}。`);
@@ -145,7 +145,7 @@ export default {
     sources.forEach(source=>binsDOM.forEach((bin,i)=>api.drag(source,bin,()=>configure(i,source.dataset.filterPiece))));
     function switchMedium(key) {
       if(running||medium===key) return;
-      medium=key;finished=false;
+      medium=key;finished=false;lastResult='';
       sync();visual(0);
       api.measure(medium==='mud'?'觀察水量和泥沙多少。':'鹽溶在水裡，眼睛看不到。試試砂和濾紙能不能留住它。');
       api.say?.(medium==='mud'?'兩杯都改用濁水。':'兩杯都改用透明鹽水。');
@@ -159,12 +159,17 @@ export default {
       const result=medium==='mud'
         ? `左 ${side[0]}｜右 ${side[1]}（示意值）`
         : `左 ${side[0]}｜右 ${side[1]}（示意值）。兩杯仍有溶解的鹽，都不能喝。`;
-      api.measure(result);
+      lastResult=result;api.measure(result);
       api.say?.(medium==='mud'?'在這個模型中，薄砂層流得較快，厚砂層濾出的水比較清。清澈不等於能喝。':'兩杯都透明，鹽還是跟著水穿過。不能只看透明就喝。');
       api.complete();
     }
+    function pauseTest() {
+      if(!running) return;
+      stop();finished=Boolean(lastResult);visual(finished?1:0);sync();
+      api.measure(lastResult||'過濾暫停。砂層已保留，再按「同時過濾 60 秒」就能重試。');
+    }
     function runTest() {
-      if(running||run.disabled) return;
+      if(running||run.disabled||api.alive?.()===false) return;
       const token=++revision;
       running=true;finished=false;sync();visual(0);
       api.measure('兩杯同時計時；動畫縮時，讀取模擬第 60 秒的結果。');
@@ -172,20 +177,22 @@ export default {
       let first=null;
       const animate = time => {
         if(token!==revision) return;
+        if(api.alive?.()===false){pauseTest();return;}
         first ??= time;
         const fraction=Math.min(1,(time-first)/1800);
         if(fraction>=1){finishTest();return;}
-        if(api.alive?.()!==false) visual(fraction);
+        visual(fraction);
         frame=timer.requestAnimationFrame(animate);
       };
       frame=timer.requestAnimationFrame(animate);
     }
     function reset() {
-      stop();selected.fill(null);medium='mud';finished=false;
+      stop();selected.fill(null);medium='mud';finished=false;lastResult='';
       sync();visual(0);
       api.measure('把薄、厚兩種砂層各放進一個濾斗。');
     }
     api.onReset(reset);
+    api.onPause(pauseTest);
     api.onCleanup(stop);
     reset();
   },

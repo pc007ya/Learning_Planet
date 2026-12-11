@@ -26,7 +26,7 @@ const art=(info,visual)=>visual||`<svg viewBox="0 0 180 132" aria-hidden="true">
 function say(t){if(!t||!sound||!window.speechSynthesis||document.hidden)return;const u=new SpeechSynthesisUtterance(String(t));u.lang='zh-TW';u.rate=.87;const voice=window.speechSynthesis.getVoices().find(v=>v.lang.toLowerCase()==='zh-tw');if(voice)u.voice=voice;window.speechSynthesis.cancel();window.speechSynthesis.speak(u);}
 function quiet(){window.speechSynthesis?.cancel();}
 function phases(next,read=true){if(!current||loading)return;if(pane==='test'&&next!=='test')active?.pause();pane=next;quiet();for(const [key,p] of Object.entries(panels))p.hidden=key!==next;all('[data-pane]').forEach(b=>b.setAttribute('aria-current',b.dataset.pane===next?'step':'false'));$('#lab-quiz-toggle').setAttribute('aria-pressed',String(next==='quiz'));active?.drag.cancel();if(next==='predict')prediction();if(next==='quiz')quiz();if(read)say(spoken());}
-function spoken(){if(!current)return '';if(pane==='test')return plainText(readout)||current.lesson.intro;if(pane==='quiz'){const q=current.lesson.questions[current.state.q];return current.state.q>=current.lesson.questions.length?'本輪作答完成。':q.prompt+'。'+q.choices.join('、')+(current.state.answers[current.state.q]!=null?'。'+q.explain:'');}return current.lesson.predict.prompt+'。'+current.lesson.predict.choices.join('、');}
+function spoken(){if(!current)return '';if(pane==='test')return plainText(readout)||current.lesson.intro;if(pane==='quiz'){const q=current.lesson.questions[current.state.q];return current.state.q>=current.lesson.questions.length?'本輪作答完成。':q.prompt+'。'+(q.evidence?q.evidence+'。':'')+q.choices.join('、')+(current.state.answers[current.state.q]!=null?'。'+q.explain:'');}return current.lesson.predict.prompt+'。'+current.lesson.predict.choices.join('、');}
 function panelPair(host,kind,visual){const picture=el('div','lab-art');picture.setAttribute('aria-hidden','true');if(kind==='predict'){
   const scene=el('img','lab-scene'), prop=el('img','lab-prop'), caption=el('span','lab-art-caption',current.info.short);
   for(const [img,type] of [[scene,'scene'],[prop,'prop']]){img.alt='';img.decoding='async';img.src=artUrl(current.info.id,type);}
@@ -36,7 +36,7 @@ function choices(content,list,chosen,handler){const wrap=el('div','lab-answers')
 function prediction(){const {lesson,state}=current;const c=panelPair(panels.predict,'predict',lesson.predict.visual);const heading=el('h2','',lesson.predict.prompt);heading.id='lab-predict-title';c.append(heading,el('p','',lesson.intro));choices(c,lesson.predict.choices,state.prediction,n=>{state.prediction=n;all('button[data-choice]',c).forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.choice===n)));go.disabled=false;say('已記下你的預測。動手試試看！');});const go=btn('去驗證 →',()=>phases('test'),c);go.className='lab-next';go.disabled=state.prediction==null;}
 function quiz(focus=false){
  const {lesson,state}=current;const done=state.q>=lesson.questions.length;const q=lesson.questions[state.q];const c=panelPair(panels.quiz,'quiz',q?.visual);
- const h=el('h2','',done?'挑戰完成':q.prompt);h.id='lab-quiz-title';h.tabIndex=-1;c.append(h);if(focus)h.focus();
+ const h=el('h2','',done?'挑戰完成':q.prompt);h.id='lab-quiz-title';h.tabIndex=-1;if(!done&&q.evidence)h.append(el('span','lab-sr-only',' '+q.evidence));c.append(h);if(focus)h.focus();
  if(done){const score=state.answers.filter((n,i)=>n===lesson.questions[i].correct).length;c.append(el('p','','答對 '+score+'／'+lesson.questions.length+' 題。'+(state.measured?'你已記下實驗結果。':'有空回到實驗台，親手試一次。')));btn('回實驗台',()=>phases('test'),c);return;}
  c.append(el('p','','第 '+(state.q+1)+'／'+lesson.questions.length+' 題'));
  const answered=state.answers[state.q]!=null;
@@ -78,7 +78,7 @@ function dragManager(signal){
 }
 async function open(id){const info=lessons.find(l=>l.id===id)||lessons[0];if(current?.info===info&&!loading)return;const n=++ticket;loading=true;shell.dataset.skin=info.id;stage.style.setProperty('--scene', 'url('+artUrl(info.id,'scene')+')');quiet();active?.dispose();active=null;current=null;stage.replaceChildren();controls.replaceChildren();readout.textContent='';footer.textContent='準備實驗器材…';$('#lesson-title').textContent=info.short;replay.disabled=!sound;
  try{
-  const {default:lesson}=await import(new URL('./lessons/'+info.id+'.mjs?v='+(info.id==='suction'?'20261211-r1':'20261209-r2'),import.meta.url));if(n!==ticket)return;
+  const {default:lesson}=await import(new URL('./lessons/'+info.id+'.mjs?v='+(['quake','filter'].includes(info.id)?'20261211-r2':info.id==='suction'?'20261211-r1':'20261209-r2'),import.meta.url));if(n!==ticket)return;
   const state={prediction:null,measured:false,q:0,answers:[]};current={info,lesson,state};$('#lesson-title').textContent=lesson.title;document.title=lesson.title+'｜學習星球';
   const abort=new AbortController(),resets=[],cleanups=[],pauses=[],drag=dragManager(abort.signal);
   active={drag,pause:()=>pauses.forEach(fn=>fn()),reset:()=>{drag.cancel();resets.forEach(fn=>fn());},dispose:()=>{abort.abort();for(const fn of cleanups){try{fn();}catch(err){console.warn(err);}}}};
@@ -96,8 +96,8 @@ replay.onclick=()=>{
 $('#lab-reset').onclick=()=>{if(!current)return;quiet();active.reset();Object.assign(current.state,{prediction:null,measured:false,q:0,answers:[]});footer.textContent='已重設。可以再試一次。';phases('predict',false);};
 $('#lab-teacher').onclick=()=>{if(!current)return;const [t,label,href]=refs[current.info.id];const box=$('#lab-notes-body');const link=el('a','',label);link.href=href;link.target='_blank';link.rel='noopener';box.replaceChildren(el('p','','建議 10–15 分鐘：先猜 → 只改一項條件 → 寫下讀數 → 看圖題討論。'),el('p','',t),link,el('p','','按語音可用瀏覽器的臺灣華語語音。沒有語音時，畫面仍保留所有題意與回饋。'));$('#lab-notes').showModal();};
 $('#lab-notes-close').onclick=()=>$('#lab-notes').close();
-document.addEventListener('visibilitychange',()=>{if(document.hidden){quiet();active?.drag.cancel();}});
-window.addEventListener('pagehide',e=>{quiet();if(e.persisted)active?.drag.cancel();else{ticket++;active?.dispose();}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){quiet();if(pane==='test')active?.pause();active?.drag.cancel();}});
+window.addEventListener('pagehide',e=>{quiet();if(e.persisted){if(pane==='test')active?.pause();active?.drag.cancel();}else{ticket++;active?.dispose();}});
 setupReading(shell,$('#lab-zhuyin'));
 const selected=new URL(location.href).searchParams.get('lab');
 if(lessons.some(lesson=>lesson.id===selected))open(selected);

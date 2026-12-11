@@ -27,3 +27,11 @@ test('verb readings are local to their phrase, not global character replacements
  assert.equal(sound('波峰數','數'),'ㄕㄨˋ');
  assert.equal(sound('原水量','量'),'ㄌㄧㄤˋ');
 });
+
+test('filter comparison exposes the diagram values without giving away the answer',async()=>{
+ const {default:lesson}=await import('../experiments/3d/measurement-lab/lessons/filter.mjs');
+ const q=lesson.questions[0];
+ assert.equal(q.evidence,'左杯 56 毫升，右杯 32 毫升');
+ assert.match(q.visual,/56 mL.*32 mL/);
+ assert.doesNotMatch(q.evidence,/較多|比較多|答對/);
+});
