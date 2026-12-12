@@ -3,7 +3,7 @@ import {clampZoom,createZoomGesture} from '../../planet-controls/zoom-gesture.mj
 import { createLifetime, disposeTree, movementKey, editableTarget } from './lifecycle.mjs';
 import { createWalking, isWalkSurface } from './walking.mjs';
 import { dijkstra, toWorld } from './nav.mjs';
-import { createLandingTimeline, createLandingDirector } from '../planet-art-v2-landing.mjs?v=20261212-map-clock';
+import { createLandingTimeline, createLandingDirector } from '../planet-art-v2-landing.mjs?v=20261212-landing-stage';
 import { createYuyu } from './planet-yuyu.mjs?v=20261115-walk-zoom-v1';
 import { GROUND_WALK_SPEED, advanceGroundPath, samplePathLookahead, stepGroundYaw } from './ground-motion.mjs?v=20261115-walk-zoom-v1';
 import { installVisualQuality, pickQualityTier, QUALITY_SETTINGS } from './visual-quality.mjs';
@@ -247,6 +247,10 @@ export function createV11PlanetScene(container, options = {}, loadModules = load
       if(life.disposed||assets.signal.aborted)return false;
       if(!Array.isArray(data.stationsData)||!Array.isArray(data.nodes)||!Array.isArray(data.edges)||!Array.isArray(data.spawn))throw Error('場景資料格式錯誤');
       character.position.set(...toWorld(data.spawn));
+      // spawn is the authored disembarkation point, not the rocket centre. Never
+      // derive the landing site from a moving or restored character.
+      const rocket=data.landingZone?.rocket;
+      const landingAnchor=toWorld(rocket?.p ?? data.landingZone?.platformCenter ?? data.spawn);
       // The small authored rocket loads alongside terrain. Its approach can play
       // during GLB transfer; the timeline waits before descent until the world is safe.
       const propsLoading=manualLanding?(async()=>{
@@ -257,7 +261,7 @@ export function createV11PlanetScene(container, options = {}, loadModules = load
         life.own(()=>props.dispose());life.own(()=>director.dispose());
         const loaded=await props.ready;if(life.disposed||assets.signal.aborted)return false;
         if(!loaded||!director.attach(loaded.root))throw Error('降落火箭載入失敗');
-        director.setLanding(character.position.toArray());state.rocketReady=true;emit();wake();return true;
+        director.setLanding(landingAnchor);state.rocketReady=true;emit();wake();return true;
       })():Promise.resolve(true);
       // Observe rejection immediately even while the independent terrain request waits.
       propsLoading.catch(error=>{if(!life.disposed)fail(error);});
@@ -266,7 +270,11 @@ export function createV11PlanetScene(container, options = {}, loadModules = load
       const buffer=await response.arrayBuffer();if(life.disposed||assets.signal.aborted)return false;
       const gltf=await new GLTFLoader().parseAsync(buffer,base.href);parsedRoot=gltf.scene;
       if(life.disposed||assets.signal.aborted){disposeTree(parsedRoot);parsedRoot=null;return false;}
-      terrain=parsedRoot;parsedRoot=null;life.own(()=>{disposeTree(terrain);terrain=null;});scene.add(terrain);terrain.updateMatrixWorld(true);
+      terrain=parsedRoot;parsedRoot=null;life.own(()=>{disposeTree(terrain);terrain=null;});
+      const terrainRocket=manualLanding&&rocket?.root ? terrain.getObjectByName(rocket.root) : null;
+      // The pad is empty in orbit and stays empty until the flying ship arrives.
+      if(terrainRocket)terrainRocket.visible=false;
+      scene.add(terrain);terrain.updateMatrixWorld(true);
       visualQuality?.polishTerrain(terrain);
       const meshes=[];walkMeshes=meshes;terrain.traverse(o=>{if(isWalkSurface(o)){meshes.push(o);for(const m of Array.isArray(o.material)?o.material:[o.material])m.side=THREE.DoubleSide;}});
       if(!meshes.length)throw Error('模型未提供可走表面');
@@ -282,8 +290,9 @@ export function createV11PlanetScene(container, options = {}, loadModules = load
       }
       state.positionReady=true;
       if(!await propsLoading||life.disposed||assets.signal.aborted)return false;
-      director?.setLanding(character.position.toArray());
+      director?.setLanding(landingAnchor,terrainRocket);
       state.landed=validRestore&&restored?.landed===true || (!manualLanding&&reducedMotion?.matches===true);
+      if(state.landed)director?.setSettled(true);
       character.visible=!manualLanding||state.landed;
       state.landingStarted=state.landed||!manualLanding||state.landingStarted;
       state.landingProgress=state.landed?1:0;

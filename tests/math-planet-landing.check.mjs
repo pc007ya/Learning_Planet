@@ -34,7 +34,7 @@ test('director reuses exact authored rocket, frames approach/descent and restore
   const camera=new THREE.PerspectiveCamera(28,aspect,.35,7200);director.apply({active:true,shot:elapsed<4?'approach':'descent',elapsed},camera,new THREE.Vector3(-30,47,45),new THREE.Vector3(-5,1,14));camera.updateMatrixWorld(true);scene.updateMatrixWorld(true);
   const box=new THREE.Box3().setFromObject(clone);for(const x of [box.min.x,box.max.x])for(const y of [box.min.y,box.max.y])for(const z of [box.min.z,box.max.z]){const p=new THREE.Vector3(x,y,z).project(camera);assert.ok(Math.abs(p.x)<1&&Math.abs(p.y)<1&&p.z<1,`rocket framed ${aspect} / ${elapsed}`);}
  }
- let disposed=0;resources.forEach(g=>g.addEventListener('dispose',()=>disposed++));director.hide();assert.equal(original.visible,true);assert.equal(clone.visible,false);director.dispose();assert.equal(scene.getObjectByName('grade-one-cinematic-rocket'),undefined);assert.equal(disposed,0,'props owner retains shared geometry');
+ let disposed=0;resources.forEach(g=>g.addEventListener('dispose',()=>disposed++));director.hide();assert.equal(original.visible,false);assert.equal(clone.visible,false);director.dispose();assert.equal(scene.getObjectByName('grade-one-cinematic-rocket'),undefined);assert.equal(disposed,0,'props owner retains shared geometry');
  const cleanup=new Set();props.traverse(o=>{if(o.geometry)cleanup.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:[o.material])if(m)cleanup.add(m);});cleanup.forEach(r=>r.dispose());
 });
 
@@ -65,4 +65,32 @@ test('compact cinematic does not stretch with low FPS or complete before assets'
  const lowFps=createLandingTimeline({playbackRate:3});lowFps.start();
  for(let i=0;i<10;i++)lowFps.step(.4,{rocketReady:true,ready:true});
  assert.equal(lowFps.complete,true);
+});
+
+import {toWorld} from '../modules/math-mission-map/v11/nav.mjs';
+import {createWalking,isWalkSurface} from '../modules/math-mission-map/v11/walking.mjs';
+test('authored disembarkation is walkable and separated from one parked rocket in grades 1–3',async()=>{
+ const read=path=>fs.readFileSync(new URL(path,import.meta.url));
+ const model=async path=>{const b=read(path);return (await new GLTFLoader().parseAsync(b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength),'')).scene;};
+ for(const grade of [1,2,3]){
+  const prefix='../modules/math-mission-map/v11/assets/grade'+grade;
+  const data=JSON.parse(read(prefix+'-scene.json')),zone=data.landingZone;
+  const terrain=await model(prefix+'-terrain.glb'),props=await model('../assets/models/grade1-space-props/grade1-space-props-v1.glb');
+  const scene=new THREE.Scene();scene.add(props,terrain);scene.updateMatrixWorld(true);
+  const parked=terrain.getObjectByName(zone.rocket.root),anchor=toWorld(zone.rocket.p);
+  assert.ok(parked.getWorldPosition(new THREE.Vector3()).distanceTo(new THREE.Vector3(...anchor))<1e-4);
+  const floors=[];terrain.traverse(o=>{if(isWalkSurface(o)){floors.push(o);for(const m of [o.material].flat())m.side=THREE.DoubleSide;}});
+  const walk=createWalking(THREE,()=>data,()=>floors);
+  const [x,y,z]=toWorld(data.spawn);assert.ok(walk.valid(x,z,y).ok);
+  assert.ok(Math.hypot(x-anchor[0],z-anchor[2])>zone.rocket.radius+.48);
+  const director=createLandingDirector(THREE,scene);assert.ok(director.attach(props));director.setLanding(anchor,parked);
+  const original=props.getObjectByName('Space_Exploration_Rocket_Runtime'),ship=scene.getObjectByName('grade-one-cinematic-rocket');
+  const camera=new THREE.PerspectiveCamera(43,332/586,.1,600),check=(active,arrived=false)=>assert.deepEqual([parked.visible,original.visible,ship.visible],[arrived,false,active]);
+  check(false);
+  director.apply({active:true,shot:'loading',elapsed:0},camera);check(false);
+  director.apply({active:true,shot:'descent',elapsed:10},camera);check(true);
+  director.apply({active:false,shot:'surface',elapsed:12,complete:true},camera);check(false,true);
+  director.apply({active:true,shot:'approach',elapsed:1},camera);check(true);
+  director.hide();check(false);director.setSettled(true);check(false,true);director.dispose();assert.ok(parked.visible);
+ }
 });

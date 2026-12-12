@@ -22,11 +22,22 @@ export const landingEase=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t);};
 // Reuses the authored rocket's geometry/materials; the props owner alone disposes them.
 export function createLandingDirector(THREE,scene) {
   let ship=null,original=null,pivot=null,landing=null,base=null,originalPosition=null;
+  // Grades 1–3 already have their own full-size parked rocket in the terrain.
+  // Use the lightweight prop only during the cinematic, never as a second parked rocket.
+  let parked=null,settled=false;
+  function visibility(flying){
+    if(ship)ship.visible=flying;
+    if(original)original.visible=!flying&&settled&&!parked;
+    if(parked)parked.visible=!flying&&settled;
+  }
   const offset=new THREE.Vector3();
   const mix=(a,b,t)=>new THREE.Vector3(...a).lerp(new THREE.Vector3(...b),landingEase(t));
   function place(){if(!base||!landing)return;offset.copy(landing).sub(base);original.position.copy(originalPosition).add(offset);original.updateMatrixWorld(true);}
   return {
-    setLanding(point){landing=new THREE.Vector3(...point);place();},
+    setLanding(point,terrainRocket=parked){
+      landing=new THREE.Vector3(...point);place();
+      parked=terrainRocket;visibility(!!ship?.visible);
+    },
     attach(root){
       original=root.getObjectByName('Space_Exploration_Rocket_Runtime')||root.getObjectByName('Space Exploration Rocket Runtime');
       if(!original)root.traverse(o=>{if(!original&&/Space.?Exploration.?Rocket.?Runtime/i.test(o.name))original=o;});
@@ -34,11 +45,12 @@ export function createLandingDirector(THREE,scene) {
       root.updateMatrixWorld(true);pivot=new THREE.Box3().setFromObject(original).getCenter(new THREE.Vector3());
       const box=new THREE.Box3().setFromObject(original);base=new THREE.Vector3(pivot.x,box.min.y,pivot.z);originalPosition=original.position.clone();
       ship=new THREE.Group();ship.name='grade-one-cinematic-rocket';const model=original.clone(true);
-      original.matrixWorld.decompose(model.position,model.quaternion,model.scale);model.position.sub(pivot);ship.add(model);ship.visible=false;scene.add(ship);place();return true;
+      original.matrixWorld.decompose(model.position,model.quaternion,model.scale);model.position.sub(pivot);ship.add(model);ship.visible=false;scene.add(ship);place();visibility(false);return true;
     },
     apply(frame,camera,normalPosition,normalTarget){
       if(!ship)return;
-      ship.visible=frame.active&&frame.shot!=='loading';original.visible=!ship.visible;
+      settled=frame.complete===true||frame.shot==='surface';
+      visibility(frame.active&&frame.shot!=='loading');
       if(!ship.visible)return;
       const t=frame.elapsed;
       let eye,aim;
@@ -58,8 +70,9 @@ export function createLandingDirector(THREE,scene) {
       if(landing){ship.position.add(offset);if(t<11.4){eye.add(offset);aim.add(offset);}else{const p=landingEase((t-11.4)/.6);eye.addScaledVector(offset,1-p);aim.addScaledVector(offset,1-p);}}
       camera.position.copy(eye);camera.lookAt(aim);
     },
-    hide(){if(ship)ship.visible=false;if(original)original.visible=true;},
-    dispose(){if(ship)scene.remove(ship);if(original){original.visible=true;if(originalPosition)original.position.copy(originalPosition);}ship=null;original=null;},
+    setSettled(value){settled=value===true;visibility(false);},
+    hide(){settled=false;visibility(false);},
+    dispose(){if(parked)parked.visible=true;parked=null;if(ship)scene.remove(ship);if(original){original.visible=true;if(originalPosition)original.position.copy(originalPosition);}ship=null;original=null;},
     get ready(){return !!ship;},
   };
 }
