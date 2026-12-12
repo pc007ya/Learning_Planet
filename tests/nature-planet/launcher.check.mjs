@@ -90,7 +90,7 @@ test('math-style stage cards represent each visible course for all grades and te
   const stage=document.querySelector('.nature-stage');
   Object.defineProperties(stage,{clientWidth:{value:900},clientHeight:{value:600}});
   for(let grade=1;grade<=6;grade++){
-   if(grade>1){click(grade+'年');await tick();}
+   if(grade>1){click(grade+'年');for(let i=0;i<100&&sceneStats.mounted<grade;i++)await tick();assert.equal(sceneStats.mounted,grade);}
    click('↓ 降落自然星球');
    for(const semester of [1,2]){
     click(semester===1?'上學期':'下學期');

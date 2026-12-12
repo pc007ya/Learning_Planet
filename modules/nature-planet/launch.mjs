@@ -5,7 +5,7 @@ import {isScienceCurriculumEnabled} from '../science-curriculum/rollout.mjs';
 import {leaveOverlayHistory,waitForOverlayHistory} from '../science-curriculum/overlay-history.mjs';
 import {createNaturePlanetScene,WORLD_VERSION} from './runtime/planet-v11.mjs?v=20261129-life-handcrafted-v1&labels=20261209-v1&perf=20261210-v1&scene=20261210-v1&camera=20261212-near';
 import {createUnitEntryController} from './planet-unit-entry.mjs?v=20261210-entry-only-v1';
-import {bindNatureUnitButton,createNatureLabelLayer} from './station-label-layer.mjs?v=20261212-nature-double-entry';
+import {bindNatureUnitButton,createNatureLabelLayer} from './station-label-layer.mjs?v=20261212-nature-double-entry&unit=20261210-v1';
 import {normalizeNatureFilters,natureUnits,restoreNatureState,canEnterNatureUnit,validateNatureMetadata} from './state.mjs?v=20261115-integrated-v1';
 const make=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e;};
 const btn=(text,handler,cls)=>{const e=make('button',text,cls);e.type='button';e.onclick=handler;return e;};
