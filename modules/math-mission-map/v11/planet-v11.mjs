@@ -3,7 +3,7 @@ import {clampZoom,createZoomGesture} from '../../planet-controls/zoom-gesture.mj
 import { createLifetime, disposeTree, movementKey, editableTarget } from './lifecycle.mjs';
 import { createWalking, isWalkSurface } from './walking.mjs';
 import { dijkstra, toWorld } from './nav.mjs';
-import { createLandingTimeline, createLandingDirector } from '../planet-art-v2-landing.mjs';
+import { createLandingTimeline, createLandingDirector } from '../planet-art-v2-landing.mjs?v=20261212-map-clock';
 import { createYuyu } from './planet-yuyu.mjs?v=20261115-walk-zoom-v1';
 import { GROUND_WALK_SPEED, advanceGroundPath, samplePathLookahead, stepGroundYaw } from './ground-motion.mjs?v=20261115-walk-zoom-v1';
 import { installVisualQuality, pickQualityTier, QUALITY_SETTINGS } from './visual-quality.mjs';
@@ -31,7 +31,7 @@ export function createV11PlanetScene(container, options = {}, loadModules = load
   const state = {worldVersion:WORLD_VERSION,grade,resourcesReady:options.resourcesReady!==false && !options.resourcesReady?.then,rocketReady:!manualLanding,landingStarted:!manualLanding,landingShot:'orbit',loading:true,ready:false,error:null,contextLost:false,landed:false,landingProgress:0,positionReady:false,zoom:clampZoom(Number.isFinite(restored?.zoom)?restored.zoom:1),mode:restored?.mode === 'follow'?'follow':'overview',position:[0,0,0],target:null,arrived:false,blocked:null,nearbyCourseId:null};
   let THREE,renderer,scene,camera,look,character,yuyu,terrain,data,physics,frameId=0,last=0,path=[],width=1,height=1,visible=true;
   let director=null,props=null,visualQuality=null,walkMeshes=[],cameraPan=[0,0],viewport={left:0,right:0,top:0,bottom:0},characterYaw=-.54;
-  const timeline=createLandingTimeline();
+  const timeline=createLandingTimeline({playbackRate:options.landingPlaybackRate});
   let cameraSettling=true,lastNotify=0,landingElapsed=0,lastProject=-Infinity;
   const keys = new Set();
   const notify = (fn, value) => { if (!life.disposed && typeof fn === 'function') { try { fn(value); } catch (e) { console.error('Planet host callback failed',e); } } };
@@ -116,7 +116,8 @@ export function createV11PlanetScene(container, options = {}, loadModules = load
   const reducedMotion=win.matchMedia?.('(prefers-reduced-motion: reduce)');
   function frame(now) {
     frameId=0;if(life.disposed || !renderer || !camera || !data || state.contextLost || doc.hidden || !visible)return;
-    const dt=last?Math.min((now-last)/1000,.05):1/60;last=now;
+    const frameSeconds=last?Math.max(0,(now-last)/1000):1/60;last=now;
+    const dt=Math.min(frameSeconds,.05);
     let walking=false;
     const dx=Number(keys.has('right'))-Number(keys.has('left')),dz=Number(keys.has('down'))-Number(keys.has('up'));
     if(movementReady()&&(dx||dz)){const n=Math.hypot(dx,dz);walking=move(dx/n*dt*GROUND_WALK_SPEED,dz/n*dt*GROUND_WALK_SPEED,{yaw:Math.atan2(dx,dz)-.54,dt});}
@@ -144,7 +145,8 @@ export function createV11PlanetScene(container, options = {}, loadModules = load
     const cameraFloor=physics?.floor(targetCam.x,targetCam.z);targetCam.y=Math.max(targetCam.y,(cameraFloor??0)+3);targetLook.add(new THREE.Vector3(cameraPan[0],0,cameraPan[1]));
     let landingFrame=null;
     if(manualLanding&&!state.landed){
-      landingFrame=timeline.step(dt,{ready:state.ready&&state.resourcesReady&&state.rocketReady,rocketReady:state.rocketReady,reduced:reducedMotion?.matches===true});
+      // Use the visible frame clock for the opt-in cinematic only; collision and walking keep their bounded step.
+      landingFrame=timeline.step(options.landingPlaybackRate>1?frameSeconds:dt,{ready:state.ready&&state.resourcesReady&&state.rocketReady,rocketReady:state.rocketReady,reduced:reducedMotion?.matches===true});
       state.landingProgress=landingFrame.progress;state.landingShot=landingFrame.shot;character.visible=landingFrame.complete;notify(onLandingState,landingFrame);
       if(landingFrame.complete){state.landed=true;state.mode='follow';emit();}
     }else if(!state.landed){

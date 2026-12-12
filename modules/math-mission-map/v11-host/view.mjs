@@ -9,10 +9,13 @@ export function createV11PlanetView(React) {
     React.useEffect(() => {
       let active = true; const abort = new AbortController();
       setView(null); setError(false);
-      loadV11Region(props.grade,{signal:abort.signal}).then(region => {
+      // Load the renderer code while reading this grade's graph and scene manifest.
+      // No terrain/props request starts until the validated region mounts.
+      Promise.all([loadV11Region(props.grade,{signal:abort.signal}),
+        import('./adapter.mjs?v=20261212-map-clock' + (attempt?'&retry='+attempt:''))]).then(([region,adapter]) => {
         if (!active) return;
         setView(() => createPlanetArtReview(React, {region,onRetryRegion:() => retry(n => n+1),
-          sceneLoader:() => import('./adapter.mjs?v=20261115-walk-zoom-v1')}));
+          sceneLoader:() => Promise.resolve(adapter)}));
       }).catch(() => {if (active) setError(true);});
       return () => {active=false;abort.abort();};
     },[props.grade,attempt]);

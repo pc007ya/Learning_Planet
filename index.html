@@ -5616,7 +5616,7 @@ function MathMissionMap(props) {
   React.useEffect(() => {
     setFailed(false);
     let active = true;
-    import("./modules/math-mission-map/view.mjs?v=20261212-lesson-path" + (attempt ? "&retry=" + attempt : "")).then(
+    import("./modules/math-mission-map/view.mjs?v=20261212-map-clock" + (attempt ? "&retry=" + attempt : "")).then(
       ({ createMissionMapView }) => { if (active) setView(() => createMissionMapView(React)); },
       () => { if (active) setFailed(true); }
     );

@@ -1,4 +1,4 @@
-import { createV11PlanetScene } from '../v11/planet-v11.mjs?v=20261115-walk-zoom-v1';
+import { createV11PlanetScene } from '../v11/planet-v11.mjs?v=20261212-map-clock';
 import { runtimeState } from './state.mjs';
 
 /** Compatibility seam: old UI uses x/z pairs and surface/orbit, runtime uses xyz. */
@@ -34,7 +34,7 @@ export async function createPlanetSceneAsync(container, options, {signal,createS
   try {
     runtime = createScene(container.querySelector?.('.math-planet-canvas') || container, {
       grade:region.grade, assetBaseUrl:region.assetBaseUrl, sceneData:region.metadata,
-      manualLanding:true, resourcesReady, initialState:runtimeState(options.initial,region),
+      manualLanding:true, landingPlaybackRate:3, resourcesReady, initialState:runtimeState(options.initial,region),
       onState:value => {
         if (disposed) return;
         state=value;

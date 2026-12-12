@@ -1,5 +1,7 @@
 // Pure, bounded cinematic clock. Resource readiness is separate from elapsed time.
-export function createLandingTimeline() {
+export function createLandingTimeline({playbackRate=1} = {}) {
+  const rate=Number.isFinite(playbackRate)?Math.max(1,Math.min(3,playbackRate)):1;
+  const maxFrameSeconds=rate>1 ? 0.5 : 0.1;
   let elapsed=0,active=false,complete=false;
   return {
     start(){if(active)return false;elapsed=0;active=true;complete=false;return true;},
@@ -7,7 +9,7 @@ export function createLandingTimeline() {
     step(dt,{ready=false,rocketReady=false,reduced=false}={}){
       if(active){
         if(reduced){if(ready){elapsed=12;active=false;complete=true;}}
-        else if(rocketReady){elapsed=Math.min(12,elapsed+Math.max(0,Math.min(.1,dt)));if(!ready)elapsed=Math.min(elapsed,7.5);if(elapsed>=12){active=false;complete=true;}}
+        else if(rocketReady){elapsed=Math.min(12,elapsed+rate*Math.max(0,Math.min(maxFrameSeconds,dt)));if(!ready)elapsed=Math.min(elapsed,7.5);if(elapsed>=12){active=false;complete=true;}}
       }
       const shot=complete?'surface':!active?'orbit':!rocketReady?'loading':reduced&&!ready?'waiting':elapsed<4?'approach':elapsed<7.5?'push-in':!ready?'waiting':elapsed<8.2?'cut':elapsed<11.4?'descent':'settle';
       return {active,complete,elapsed,shot,progress:Math.min(1,elapsed/12),cut:shot==='cut'?Math.sin((elapsed-7.5)/.7*Math.PI):0};

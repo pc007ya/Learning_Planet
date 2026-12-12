@@ -37,3 +37,32 @@ test('director reuses exact authored rocket, frames approach/descent and restore
  let disposed=0;resources.forEach(g=>g.addEventListener('dispose',()=>disposed++));director.hide();assert.equal(original.visible,true);assert.equal(clone.visible,false);director.dispose();assert.equal(scene.getObjectByName('grade-one-cinematic-rocket'),undefined);assert.equal(disposed,0,'props owner retains shared geometry');
  const cleanup=new Set();props.traverse(o=>{if(o.geometry)cleanup.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:[o.material])if(m)cleanup.add(m);});cleanup.forEach(r=>r.dispose());
 });
+
+test('compact Math arrival preserves all shots and waits for the same safe terrain gate',()=>{
+ const fast=createLandingTimeline({playbackRate:3}), shots=new Set();
+ assert.equal(fast.start(),true);
+ let frames=0;
+ while(!fast.complete&&frames<300){
+  shots.add(fast.step(1/60,{rocketReady:true,ready:true}).shot);frames++;
+ }
+ assert.ok(frames>=239&&frames<=241, 'approximately 4 seconds at 60 fps');
+ for(const shot of ['approach','push-in','cut','descent','settle','surface'])assert.ok(shots.has(shot),shot);
+ const loading=createLandingTimeline({playbackRate:3});loading.start();
+ const pending=advance(loading,{rocketReady:true});
+ assert.equal(pending.complete,false);assert.equal(pending.shot,'waiting');
+ assert.equal(pending.elapsed,7.5);
+ const unavailable=createLandingTimeline({playbackRate:3});unavailable.start();
+ assert.equal(advance(unavailable,{ready:true}).complete,false);
+});
+
+test('compact cinematic does not stretch with low FPS or complete before assets',()=>{
+ const t=createLandingTimeline({playbackRate:3});t.start();
+ for(let i=0;i<10;i++)t.step(.4,{rocketReady:true,ready:false});
+ assert.equal(t.step(.4,{rocketReady:true,ready:false}).shot,'waiting');
+ assert.equal(t.step(30,{rocketReady:true,ready:true}).complete,false);
+ for(let i=0;i<3;i++)t.step(.4,{rocketReady:true,ready:true});
+ assert.equal(t.complete,true);
+ const lowFps=createLandingTimeline({playbackRate:3});lowFps.start();
+ for(let i=0;i<10;i++)lowFps.step(.4,{rocketReady:true,ready:true});
+ assert.equal(lowFps.complete,true);
+});
