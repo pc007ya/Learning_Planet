@@ -1,6 +1,6 @@
 const selectedFilters=new Map();
 /** Same-page host; map/practice keep their existing session and record ownership. */
-export function createNatureInlineView(React,{load=(attempt=0)=>import('../science-curriculum/nature-entry.mjs?v=20261115-timer-reentry-v1&life=20261129-v1&labels=20261209-v1&perf=20261210-v1&unit=20261210-v1&scene=20261210-v1&panel=20261212-world-readings'+(attempt?'&retry='+attempt:''))}={}){
+export function createNatureInlineView(React,{load=(attempt=0)=>import('../science-curriculum/nature-entry.mjs?v=20261115-timer-reentry-v1&life=20261129-v1&labels=20261209-v1&perf=20261210-v1&unit=20261210-v1&scene=20261210-v1&panel=20261212-near-double'+(attempt?'&retry='+attempt:''))}={}){
  return function NatureInlineView({grade,learnerId,isActive=()=>true,onClassic,initialExploration,onExplorationChange,onReward,onSpeechMuteChange,readingTokens}){
   const host=React.useRef(null),[error,setError]=React.useState(null),[attempt,setAttempt]=React.useState(0),[loading,setLoading]=React.useState(true);
   React.useEffect(()=>{let alive=true,close=null;setError(null);setLoading(true);const active=()=>alive&&isActive();

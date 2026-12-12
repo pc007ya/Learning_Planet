@@ -4,7 +4,7 @@ import {createYuyu} from '../math-mission-map/v11/planet-yuyu.mjs';
 import {riverLayout,CHANNEL_HALF,RAMP_HALF} from './river-crossing-r7.mjs';
 import {buildDistricts,route as districtRoute,insideBank} from './district-layout-r7.mjs';
 import {addChineseLessonLandmark} from './lesson-landmarks-r9.mjs';
-import {districtGroundRoute,ringGroundRoute,placementForLessonLabels} from './map-navigation-r10.mjs';
+import {districtGroundRoute,ringGroundRoute,placementForLessonLabels} from './map-navigation-r10.mjs?v=20261212-han-near';
 import {ROAD_RADIUS,PORCH_RADIUS,HOUSE_RADIUS,RIBBON_WIDTH,polar,canWalk,walkRoute} from './paths.mjs';
 
 const themes=[
@@ -15,7 +15,7 @@ const themes=[
  [0xb1ad83,0x595c46,0x975d6c,0xf9d88b,0xe8896d],
  [0x7c9ba4,0x3d5167,0x506c90,0xf1c481,0xa98ec5]
 ];
-export function mountWorld(container,stations,grade,{onArrive,onPick,onGround,onUnavailable,onZoom},{
+export function mountWorld(container,stations,grade,{onArrive,onPick,onGround,onUnavailable,onZoom,bindStation,initialNear=false},{
  makeRenderer=options=>new THREE.WebGLRenderer(options),
  win=container.ownerDocument.defaultView,
  doc=container.ownerDocument,
@@ -339,8 +339,10 @@ export function mountWorld(container,stations,grade,{onArrive,onPick,onGround,on
   bounds.getCenter(center);bounds.getSize(size);
   const label=doc.createElement('button');label.type='button';label.className='han-lesson-label';
   label.textContent=s.title;label.style.visibility='hidden';
-  label.addEventListener('click',()=>{if(!dead&&!paused)onPick(s.id);});names.append(label);
-  lessonLabels.push({label,world:g.localToWorld(new THREE.Vector3(0,bounds.max.y+.18,0)),width:0,height:0});
+  if(bindStation)bindStation(label,s.id);
+  else label.addEventListener('click',()=>{if(!dead&&!paused)onPick(s.id);});
+  names.append(label);
+  lessonLabels.push({label,id:s.id,world:g.localToWorld(new THREE.Vector3(0,bounds.max.y+.18,0)),width:0,height:0});
   const hit=cub(g,...center.toArray(),...size.toArray(),stone);hit.visible=false;hit.userData.hitOnly=true;hit.userData.station=s.id;pickables.push(hit);
  }
  // Off-road details never collide with course access.
@@ -636,7 +638,7 @@ export function mountWorld(container,stations,grade,{onArrive,onPick,onGround,on
  let districtNode=district?.spawnAt;
  const spawn=district?district.nodes.get(districtNode):{x:initial[0],y:raise(...initial),z:initial[1]};
  actor.root.position.set(spawn.x,.038+spawn.y,spawn.z);actor.root.scale.setScalar(.84);
- const ray=new THREE.Raycaster(),ndc=new THREE.Vector2(), target=new THREE.Vector3(),viewTarget=new THREE.Vector3();let last=0,route=[],index=0,wanted=null,near=false,yaw=-.53;
+ const ray=new THREE.Raycaster(),ndc=new THREE.Vector2(), target=new THREE.Vector3(),viewTarget=new THREE.Vector3();let last=0,route=[],index=0,wanted=null,near=initialNear,yaw=-.53;
  const reduced=win.matchMedia('(prefers-reduced-motion: reduce)').matches;
  function select(station){
   if(dead)return false;
@@ -655,7 +657,7 @@ export function mountWorld(container,stations,grade,{onArrive,onPick,onGround,on
    next=walkRoute([p.x,p.z],station);
    if(next.some(([x,z])=>!canWalk(x,z,stations)))return false;
   }
-  wanted=station.id;route=next;index=0;return true;
+  wanted=station.id;labelCamera=null;route=next;index=0;return true;
  }
  let viewportWidth=0,viewportHeight=0,press=null,paused=false,labelCamera=null;
  const groundMeshes=[];
@@ -684,11 +686,20 @@ export function mountWorld(container,stations,grade,{onArrive,onPick,onGround,on
    return {...entry,x:(projectedLabel.x+1)*viewportWidth/2,y:(1-projectedLabel.y)*viewportHeight/2,
     visible:projectedLabel.z>-1&&projectedLabel.z<1&&Math.abs(projectedLabel.x)<1.07&&Math.abs(projectedLabel.y)<1.13};
   });
-  for(const entry of placementForLessonLabels(labels,viewportWidth,viewportHeight)){
+  const mobile=viewportWidth<530;
+  const actorPos=actor.root.position;
+  const order=[...labels].sort((a,b)=>Number(b.id===wanted)-Number(a.id===wanted)||
+   Math.hypot(a.world.x-actorPos.x,a.world.z-actorPos.z)-Math.hypot(b.world.x-actorPos.x,b.world.z-actorPos.z));
+  let slots=mobile?(near?2:3):(near?4:Infinity);
+  for(const entry of order)if(entry.visible&&slots--<=0)entry.visible=false;
+  let showing=0;
+  for(const entry of placementForLessonLabels(order,viewportWidth,viewportHeight,{noOverlap:true,topReserve:mobile?52:5})){
    const show=entry.display?'visible':'hidden';
    if(entry.label.style.visibility!==show)entry.label.style.visibility=show;
+   if(entry.display)showing++;
    if(entry.display)entry.label.style.transform='translate('+Math.round(entry.left)+'px,'+Math.round(entry.top)+'px)';
   }
+  container.dataset.visibleStations=String(showing);
  }
  function down(e){if(dead||paused||e.button!==0||e.isPrimary===false){press=null;return;}press={id:e.pointerId,x:e.clientX,y:e.clientY,dragged:false};}
  function move(e){if(press?.id===e.pointerId&&Math.hypot(e.clientX-press.x,e.clientY-press.y)>8)press.dragged=true;}
@@ -781,7 +792,7 @@ export function mountWorld(container,stations,grade,{onArrive,onPick,onGround,on
   doc.removeEventListener('visibilitychange',visibility);
   for(const [name,fn] of bindings)renderer.domElement.removeEventListener(name,fn);
  };
- return {select,setNear(value){near=!!value;onZoom?.(near);},setPaused(value){
+ return {select,setNear(value){near=!!value;labelCamera=null;onZoom?.(near);},setPaused(value){
   paused=!!value;last=0;cancel();if(paused&&frame){win.cancelAnimationFrame(frame);frame=0;}else if(!paused){resize();wake();}
  },dispose};
  }catch(error){dispose();throw error;}

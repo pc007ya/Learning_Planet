@@ -21,6 +21,17 @@ export function gardenCameraFit(width,height){
  const aspect=Math.max(1,width)/Math.max(1,height),halfFov=Math.tan(43*Math.PI/360);
  return {aspect,overview:Math.max(17,9.75/(halfFov*aspect)),compact:width<480};
 }
+export function gardenNearRadius(overview,compact){
+ return Math.max(8,Math.min(compact?10.5:11,overview*.45));
+}
+export function gardenVisibleStationPoints(points,nodes,actor,{compact,overview,selected}){
+ const limit=compact?(overview?3:2):(overview?Infinity:4);
+ const visible=points.flatMap((p,i)=>p&&p.z>=-1&&p.z<=1&&Math.abs(p.ndcX)<=.96&&Math.abs(p.ndcY)<=.91?[i]:[]);
+ visible.sort((a,b)=>Number(nodes[b].id===selected)-Number(nodes[a].id===selected)||
+  Math.hypot(actor.x-nodes[a].x,actor.z-nodes[a].z)-Math.hypot(actor.x-nodes[b].x,actor.z-nodes[b].z));
+ const allowed=new Set(visible.slice(0,limit));
+ return points.map((p,i)=>allowed.has(i)?p:null);
+}
 // Keep station 7 pickable and associated with its own building while
 // moving the screen-facing plaque off the south bridge stair sightline.
 export function gardenStationSignPosition(node){
@@ -103,7 +114,9 @@ export function createExplorer(container,options){
   const pin=doc.createElement('button');pin.type='button';pin.dataset.englishUnit=n.id;pin.textContent=n.title;
   pin.setAttribute('aria-label',n.number+' · '+n.title);pin.setAttribute('lang','en');pin.title=n.title;
   pin.style.cssText='position:absolute;box-sizing:border-box;display:grid;place-items:center;background:#fffbea;color:#205b66;border:1.5px solid #328388;border-radius:9px;box-shadow:0 2px 4px #1b4c5160;text-align:center;line-height:1.1;padding:3px 4px;font-size:12px;font-family:system-ui,sans-serif;font-weight:800;min-height:46px;overflow-wrap:normal;pointer-events:auto;cursor:pointer;touch-action:manipulation;';
-  pin.onclick=()=>{if(options.mathMissionPanel&&!options.requireExplicitEnter&&n.id===selected&&at(n.id))options.onSelect?.(n.id);else go(n);};labelLayer.append(pin);
+  if(options.bindUnitButton)options.bindUnitButton(pin,n.id);
+  else pin.onclick=()=>{if(options.mathMissionPanel&&!options.requireExplicitEnter&&n.id===selected&&at(n.id))options.onSelect?.(n.id);else go(n);};
+  labelLayer.append(pin);
   stationSigns.push({pin,line,at:new T.Vector3(n.x,gardenStationSignPosition(n).y,n.z-.6)});
   mesh(scene,new T.CylinderGeometry(.025,.035,.5,10),color(0x76533c),[entries[i].x,.33,entries[i].z]);const marker=mesh(scene,new T.BoxGeometry(.23,.14,.025),color(0x37a3b0),[entries[i].x+.11,.51,entries[i].z]);marker.userData.unitId=n.id;markers.push(marker);
  });
@@ -159,11 +172,14 @@ export function createExplorer(container,options){
  listen(canvas,'wheel',e=>{e.preventDefault();radius=Math.max(7,Math.min(overview*1.5,radius*Math.exp(Math.max(-300,Math.min(300,e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?300:1)))*.001)));},{passive:false});
  const movement=new Set(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','w','a','s','d']);
  listen(canvas,'keydown',e=>{if(movement.has(e.key)){e.preventDefault();keys.add(e.key);cancelWalk();}});listen(win,'keyup',e=>keys.delete(e.key));listen(win,'blur',stop);listen(canvas,'blur',()=>keys.clear());listen(doc,'visibilitychange',()=>{if(doc.hidden){stop();win.cancelAnimationFrame(frame);frame=0;last=0;}else ensureFrame();});listen(canvas,'webglcontextlost',e=>{e.preventDefault();fail(Error('WebGL unavailable; use traditional lessons.'));});
- const projected=new T.Vector3();let mapWidth=1,mapHeight=1,labelSignature="",cameraReserve=30;
+ const projected=new T.Vector3();let mapWidth=1,mapHeight=1,labelSignature="",cameraReserve=30,firstFit=true;
  function resize(){
   if(paused||closed||!container.clientWidth||!container.clientHeight)return;
   const w=mapWidth=container.clientWidth,h=mapHeight=container.clientHeight,{overview:next,aspect,compact:isCompact}=gardenCameraFit(w,h);labelSignature="";
-  const scale=next/overview;overview=next;radius*=scale;viewRadius*=scale;compact=isCompact;
+  const scale=next/overview;overview=next;compact=isCompact;
+  renderer.setPixelRatio(Math.min(win.devicePixelRatio||1,compact?1.15:1.5));
+  if(firstFit){firstFit=false;if(compact)sun.shadow.mapSize.set(512,512);radius=viewRadius=gardenNearRadius(overview,compact);}
+  else {radius=Math.max(7,radius*scale);viewRadius=Math.max(7,viewRadius*scale);}
   renderer.setSize(Math.max(1,w),Math.max(1,h),false);camera.aspect=aspect;camera.updateProjectionMatrix();
   // Touch can access every stop by tapping the map; preserve accessible
   // D-pad buttons in landscape/desktop, without overlaying the phone village.
@@ -181,10 +197,14 @@ export function createExplorer(container,options){
   projected.copy(at).project(camera);
   return {x:(1+projected.x)*mapWidth/2,y:(1-projected.y)*mapHeight/2,z:projected.z,ndcX:projected.x,ndcY:projected.y};
  });
- const signature=points.map(p=>[Math.round(p.x),Math.round(p.y),p.z< -1||p.z>1].join(',')).join(';');
+ const fullView=viewRadius>=overview*.8;
+ const visiblePoints=gardenVisibleStationPoints(points,nodes,actor.root.position,{compact,overview:fullView,selected});
+ const signature=(fullView?'overview|':'near|')+visiblePoints.map(p=>p?[Math.round(p.x),Math.round(p.y)].join(','):'-').join(';');
  if(signature!==labelSignature){
   labelSignature=signature;
-  englishLabelLayout(points,mapWidth,mapHeight,cameraReserve).forEach((b,i)=>{
+  container.dataset.camera=fullView?'overview':'near';
+  container.dataset.visibleStations=String(visiblePoints.filter(Boolean).length);
+  englishLabelLayout(visiblePoints,mapWidth,mapHeight,cameraReserve).forEach((b,i)=>{
    const {pin,line}=stationSigns[i];
    pin.hidden=!b;pin.style.display=b?'grid':'none';line.style.visibility=b?'visible':'hidden';
    if(!b)return;
@@ -195,6 +215,6 @@ export function createExplorer(container,options){
  }
  if(closed||paused)return;renderer.render(scene,camera);ensureFrame();}catch(e){fail(e);}}
  resize();updateProgress(progress,selected);ensureFrame();
- return {dispose,setPaused,updateProgress,at,goTo:id=>go(nodes.find(n=>n.id===id))};
+ return {dispose,setPaused,updateProgress,at,getPosition:()=>[actor.root.position.x,actor.root.position.z],goTo:id=>go(nodes.find(n=>n.id===id))};
  } catch(error){dispose();throw error;}
 }

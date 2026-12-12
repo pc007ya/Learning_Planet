@@ -2,7 +2,7 @@ import test from 'node:test';import assert from 'node:assert/strict';import fs f
 import {pathToFileURL} from 'node:url';
 const {parseHTML}=await import(process.env.LP_LINKEDOM_WORKER?pathToFileURL(process.env.LP_LINKEDOM_WORKER).href:'linkedom/worker');
 // Deliberately mocked renderer: these are host-flow tests, not WebGL validation.
-registerHooks({load(url,context,next){if(url.split('?')[0].endsWith('/nature-planet/runtime/planet-v11.mjs'))return {format:'module',shortCircuit:true,source:`export const WORLD_VERSION='nature-planet-world-v1';export function createNaturePlanetScene(container,o){let s={worldVersion:WORLD_VERSION,grade:o.grade,position:o.initialState?.position||[0,0,4],ready:true,rocketReady:true,landed:o.initialState?.landed||false,moving:false,remainingWaypoints:0,mode:'overview'};let dead=false;globalThis.sceneStats.mounted++;const emit=()=>{if(!dead)o.onState({...s});};const api={ready:Promise.resolve(true),beginLanding(){s.landed=true;s.landingStarted=true;emit();return true;},navigate(id){const n=o.sceneData.stationsData.find(n=>n.id===id);if(!n)return false;s.position=[n.entry[0],n.entry[2],-n.entry[1]];emit();return true;},setMode(m){s.mode=m;emit();},reset(){s.position=[0,0,4];emit();},cancelLanding(){s.landed=false;s.landingStarted=false;emit();},setMovement(){},setDayNightPreview(){},moveTo(){},getState(){return structuredClone(s);},dispose(){if(!dead)globalThis.sceneStats.disposed++;dead=true;}};globalThis.updateNatureState=patch=>{Object.assign(s,patch);emit();};globalThis.emitNatureProjection=(p,actor)=>{o.onProject(p);o.onActorProject(actor);};queueMicrotask(emit);return api;}`};return next(url,context);}});
+registerHooks({load(url,context,next){if(url.split('?')[0].endsWith('/nature-planet/runtime/planet-v11.mjs'))return {format:'module',shortCircuit:true,source:`export const WORLD_VERSION='nature-planet-world-v1';export function createNaturePlanetScene(container,o){let s={worldVersion:WORLD_VERSION,grade:o.grade,position:o.initialState?.position||[0,0,4],ready:true,rocketReady:true,zoom:o.initialFollowZoom||1,landed:o.initialState?.landed||false,moving:false,remainingWaypoints:0,mode:'overview'};let dead=false;globalThis.sceneStats.mounted++;const emit=()=>{if(!dead)o.onState({...s});};const api={ready:Promise.resolve(true),beginLanding(){s.landed=true;s.landingStarted=true;s.mode='follow';emit();return true;},navigate(id){const n=o.sceneData.stationsData.find(n=>n.id===id);if(!n)return false;s.position=[n.entry[0],n.entry[2],-n.entry[1]];emit();return true;},setMode(m){s.mode=m;emit();return true;},setZoom(z){s.zoom=z;emit();return true;},reset(){s.position=[0,0,4];emit();},cancelLanding(){s.landed=false;s.landingStarted=false;emit();},setMovement(){},setDayNightPreview(){},moveTo(){},getState(){return structuredClone(s);},dispose(){if(!dead)globalThis.sceneStats.disposed++;dead=true;}};globalThis.updateNatureState=patch=>{Object.assign(s,patch);emit();};globalThis.emitNatureProjection=(p,actor)=>{o.onProject(p);o.onActorProject(actor);};queueMicrotask(emit);return api;}`};return next(url,context);}});
 const {openNaturePlanet,isLocalNatureCandidate}=await import('../../modules/nature-planet/launch.mjs');
 function env(){const {window,document}=parseHTML('<html><head></head><body><button id="opener">Open</button></body></html>');Object.assign(globalThis,{window,document,location:new URL('http://localhost:4173/'),sceneStats:{mounted:0,disposed:0}});window.HTMLElement.prototype.showModal=function(){this.open=true};window.HTMLElement.prototype.close=function(){this.open=false};window.HTMLElement.prototype.focus=function(){};const stack=[{}];let index=0;globalThis.history={get state(){return stack[index]},pushState(s){stack.splice(++index);stack.push(s)},replaceState(s){stack[index]=s},back(){if(index>0)index--;queueMicrotask(()=>window.dispatchEvent(new window.Event('popstate')))}};globalThis.fetch=async url=>({ok:true,json:async()=>JSON.parse(await fs.readFile(url))});return {document,window,stack};}
 const catalog=JSON.parse(await fs.readFile(new URL('../../data/science-curriculum/catalog.json',import.meta.url)));const tick=()=>new Promise(r=>setTimeout(r,10));const button=text=>[...document.querySelectorAll('button')].find(b=>b.textContent===text);const click=text=>{const b=button(text);assert.ok(b,text);b.click();};
@@ -63,7 +63,7 @@ test('overlapping grade and semester loads mount the latest grade rather than re
   return original(url,options);
  };
  click('2年');click('下學期');assert.equal(pending.length,2);
- await pending[1]();await tick();await tick();
+ await pending[1]();for(let i=0;i<100&&sceneStats.mounted<2;i++)await tick();
  assert.equal(sceneStats.mounted,2,'latest grade must mount after its second filter load');
  await pending[0]();await tick();
  assert.equal(sceneStats.mounted,2,'stale first filter must not mount');
@@ -79,7 +79,7 @@ test('pending filters do not overwrite another grade exploration snapshot',async
   if(String(url).includes('/scoped/all-g2-'))return new Promise(resolve=>pending.push(()=>original(url,options).then(resolve)));
   return original(url,options);
  };
- click('2年');click('下學期');await pending[1]();await tick();await tick();
+ click('2年');click('下學期');await pending[1]();for(let i=0;i<100&&!document.querySelector('.nature-orbit').hidden;i++)await tick();
  assert.equal(document.querySelector('.nature-orbit').hidden,true,'grade 2 landed state survives overlapping filter requests');
  await pending[0]();await tick();
 });
@@ -125,4 +125,39 @@ test('nearby station repeated mouse and touch only select; the explicit start st
  const touch=()=>({timeStamp:clock,button:0,detail:1,pointerType:'touch',isPrimary:true,pointerId:1,clientX:5,clientY:7});
  for(let i=0;i<2;i++){clock+=10;input.pointerDown(unit.id,touch());clock+=10;input.pointerUp(unit.id,touch());}
  assert.equal(launches,0);assert.equal(input.start(unit.id).kind,'started');assert.equal(launches,1);
+});
+
+test('catalog keeps the same button through clicks; only a fresh double-click after arrival opens',async()=>{
+ env();let visits=0;
+ const close=await openNaturePlanet({catalog,onEnterUnit:()=>{visits++;return true;}});
+ try{
+  const card=document.querySelector('.nature-unit-card'),ev={pointerType:'mouse',button:0,detail:1};
+  card.onpointerdown(ev);card.onclick(ev);card.onpointerdown(ev);card.onclick(ev);card.ondblclick(ev);
+  assert.equal(visits,0,'cannot enter before landing');
+  click('↓ 降落自然星球');
+  card.onpointerdown(ev);card.onclick(ev);
+  assert.equal(visits,0,'one click navigates but never starts a lesson');
+  assert.equal(document.querySelector('.nature-unit-card'),card);
+  card.onpointerdown(ev);card.onclick(ev);card.onpointerdown(ev);card.onclick(ev);card.ondblclick(ev);
+  assert.equal(visits,1);
+ }finally{await close(true);}
+});
+
+test('mobile switches to tighter follow after landing, projects at most two cards, and double-tap opens the reached station',async()=>{
+ env();window.matchMedia=q=>({matches:q==='(max-width: 600px)'});
+ let visits=0,snapshot;
+ const close=await openNaturePlanet({catalog,onEnterUnit:()=>{visits++;return true;},onExplorationChange:s=>{snapshot=s;}});
+ try{
+  click('↓ 降落自然星球');click('前往單元');
+  const stage=document.querySelector('.nature-stage');
+  Object.defineProperties(stage,{clientWidth:{value:390},clientHeight:{value:560}});
+  const ids=[...document.querySelectorAll('.nature-unit-card')].map(x=>x.dataset.unit);
+  emitNatureProjection(ids.map((courseId,i)=>({courseId,x:.17+i*.2,y:.43,visible:true,atEntry:i===0})));
+  assert.equal(stage.dataset.view,'near');
+  assert.ok([...document.querySelectorAll('.nature-station-card')].length<=2);
+  const pin=stage.querySelector('[data-nearby=true]');
+  const ev={pointerType:'touch',pointerId:1,isPrimary:true,button:0,clientX:22,clientY:34};
+  pin.onpointerdown(ev);pin.onpointerup(ev);assert.equal(visits,0);
+  pin.onpointerdown(ev);pin.onpointerup(ev);assert.equal(visits,1);assert.equal(snapshot.zoom,1.3);
+ }finally{await close(true);}
 });

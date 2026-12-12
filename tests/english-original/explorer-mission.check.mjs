@@ -59,3 +59,12 @@ test('lesson pause cancels frames and navigation; resumption reuses the scene wi
  doc.hidden=false;doc.dispatchEvent(new Event('visibilitychange'));assert.equal(pendingFrames(),1);
  handle.dispose();assert.equal(pendingFrames(),0);assert.equal(handle.setPaused(false),false);
 });
+
+test('opening camera follows the learner and portrait cards stay below the label cap',()=>{
+ const h=explorer(1);
+ h.mount.clientWidth=390;h.mount.clientHeight=490;
+ // Desktop fixture opens near too. The projected signs must not cover the entire map.
+ h.advance();assert.equal(h.mount.dataset.camera,'near');
+ assert.ok(Number(h.mount.dataset.visibleStations)<=4);
+ h.handle.dispose();
+});

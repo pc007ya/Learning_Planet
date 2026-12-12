@@ -1,6 +1,10 @@
 // Pointer input only. The host remains the owner of course callbacks and progress.
 export const UNIT_ENTRY_DISTANCE = 1.8;
 const POINT = value => Array.isArray(value) && value.length === 2 && value.every(Number.isFinite);
+const near = (context, landmark) => typeof context.isAtLandmark === 'function'
+  ? context.isAtLandmark(landmark.id) === true
+  : POINT(context.exploration?.position) && [landmark.x, landmark.z].every(Number.isFinite) &&
+    Math.hypot(context.exploration.position[0] - landmark.x, context.exploration.position[1] - landmark.z) < UNIT_ENTRY_DISTANCE - 1e-9;
 const result = (kind, reason) => ({kind, ...(reason ? {reason} : {})});
 
 export function unitEntryEligibility(context, unitId, {requireSelected = true} = {}) {
@@ -12,8 +16,7 @@ export function unitEntryEligibility(context, unitId, {requireSelected = true} =
   else if (context.landed !== true || exploration?.mode !== 'surface') reason = 'not-landed';
   else if (context.coursesReady !== true || context.canExplore !== true) reason = 'not-ready';
   else if (context.walking !== false) reason = 'walking';
-  else if (!POINT(exploration.position) || ![landmark.x, landmark.z].every(Number.isFinite) ||
-    Math.hypot(exploration.position[0] - landmark.x, exploration.position[1] - landmark.z) >= UNIT_ENTRY_DISTANCE - 1e-9) reason = 'too-far';
+  else if (!POINT(exploration.position) || !near(context, landmark)) reason = 'too-far';
   else if (requireSelected && exploration.selectedId !== unitId) reason = 'not-selected';
   else if (unit.showStart !== true || typeof unit.start !== 'function') reason = 'no-start';
   else if (unit.atLimit === true || (unit.showProgress === true && Number(unit.round) >= 3)) reason = 'daily-limit';
@@ -69,7 +72,7 @@ export function createUnitEntryController({
     onSelect(id);
     context = getContext();
     if (!canChoose(context, id) || context.exploration.selectedId !== id) { clear(); return result('blocked', 'not-selected'); }
-    const nearby = Math.hypot(context.exploration.position[0] - landmark.x, context.exploration.position[1] - landmark.z) < UNIT_ENTRY_DISTANCE - 1e-9;
+    const nearby = near(context,landmark);
     if (nearby && context.walking === false) return result('selected');
     clear();
     onNavigate([landmark.x, landmark.z], id);
@@ -110,7 +113,7 @@ export function createUnitEntryController({
     if (!unitEntryEligibility(context, id).allowed) { mouse = null; return chosen; }
     const time = now(), eventStamp = stamp(event);
     const repeat = previous?.id === id && previous.grade === context.exploration.grade &&
-      time - previous.time <= doublePressMs && eventStamp >= previous.stamp;
+      time - previous.time <= doublePressMs && eventStamp >= previous.stamp && eventStamp - previous.stamp <= doublePressMs;
     mouse = {id, grade: context.exploration.grade, time, stamp: eventStamp, count: repeat ? previous.count + 1 : 1};
     return chosen;
   }
@@ -119,7 +122,7 @@ export function createUnitEntryController({
     const pair = mouse;
     mouse = null;
     if (!fresh(event) || !pair || pair.id !== id || pair.count < 2 || now() - pair.time > doublePressMs ||
-      pair.grade !== getContext()?.exploration?.grade || stamp(event) < pair.stamp || (event?.button != null && event.button !== 0)) {
+      pair.grade !== getContext()?.exploration?.grade || (stamp(event) < pair.stamp || stamp(event) - pair.stamp > doublePressMs) || (event?.button != null && event.button !== 0)) {
       clear(); return result('ignored', 'no-matching-double-click');
     }
     event?.preventDefault?.();
@@ -157,7 +160,7 @@ export function createUnitEntryController({
     touchUntil = now() + maxEventAgeMs;
     if (!press || !fresh(event) || press.id !== id || press.pointerId !== event.pointerId ||
       press.type !== kindOf(event) || event.isPrimary === false || press.moved || press.generation !== generation ||
-      press.grade !== getContext()?.exploration?.grade || stamp(event) < press.stamp || now() - press.time > maxTapMs ||
+      press.grade !== getContext()?.exploration?.grade || stamp(event) < press.stamp || stamp(event) - press.stamp > maxTapMs || now() - press.time > maxTapMs ||
       ![event.clientX, event.clientY].every(Number.isFinite) || Math.hypot(event.clientX - press.x, event.clientY - press.y) > tapSlop) {
       clear(); return result('ignored', 'invalid-tap');
     }
@@ -165,7 +168,7 @@ export function createUnitEntryController({
     if (chosen.kind !== 'selected' || !press.eligible || !unitEntryEligibility(context, id).allowed) { tap = null; return chosen; }
     const time = now(), eventStamp = stamp(event);
     if (previous?.id === id && previous.grade === context.exploration.grade && time - previous.time <= doublePressMs &&
-      eventStamp >= previous.stamp && Math.hypot(event.clientX - previous.x, event.clientY - previous.y) <= doubleTapSlop) {
+      eventStamp >= previous.stamp && eventStamp - previous.stamp <= doublePressMs && Math.hypot(event.clientX - previous.x, event.clientY - previous.y) <= doubleTapSlop) {
       event.preventDefault?.();
       return start(id);
     }

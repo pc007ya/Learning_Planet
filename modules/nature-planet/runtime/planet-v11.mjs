@@ -53,7 +53,7 @@ export function createNaturePlanetScene(container, options = {}, loadModules = l
   const state = {worldVersion:WORLD_VERSION,grade,resourcesReady:options.resourcesReady!==false && !options.resourcesReady?.then,rocketReady:!manualLanding,landingStarted:!manualLanding,landingShot:'orbit',loading:true,ready:false,error:null,contextLost:false,landed:false,landingProgress:0,positionReady:false,mode:restored?.mode === 'follow'?'follow':'overview',position:[0,0,0],target:null,arrived:false,blocked:null,nearbyCourseId:null};
   let THREE,renderer,scene,camera,look,character,yuyu,terrain,data,physics,frameId=0,idleTimer=0,last=0,path=[],width=1,height=1,visible=true;
   let suspended=false;
-  let director=null,props=null,arrivalRockets=[],walkMeshes=[],cameraPan=[0,0],zoom=1,viewport={left:0,right:0,top:0,bottom:0};
+  let director=null,props=null,arrivalRockets=[],walkMeshes=[],cameraPan=[0,0],zoom=restored?.mode==='overview'?1:clampZoom(options.initialFollowZoom??1),viewport={left:0,right:0,top:0,bottom:0};
   const timeline=createLandingTimeline();
   let cameraSettling=true,lastNotify=0,landingElapsed=0,lastProject=-Infinity;
   const ambientClock=createOceanClock();

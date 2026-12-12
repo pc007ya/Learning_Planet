@@ -13,7 +13,16 @@ export function rankedStationCards(projection,units,selected,compact){
   .sort((a,b)=>Number(!!b.atEntry)-Number(!!a.atEntry)
    ||Number(b.courseId===selected)-Number(a.courseId===selected)
    ||(a.distance??Infinity)-(b.distance??Infinity)||a.courseId.localeCompare(b.courseId))
-  .slice(0,compact?3:6);
+  .slice(0,compact?2:6);
+}
+
+export function bindNatureUnitButton(button,id,entry){
+ button.style.touchAction='manipulation';
+ button.onclick=e=>entry.click(id,e);
+ button.ondblclick=e=>entry.doubleClick(id,e);
+ button.onpointerdown=e=>entry.pointerDown(id,e);button.onpointermove=e=>entry.pointerMove(id,e);
+ button.onpointerup=e=>entry.pointerUp(id,e);button.onpointercancel=()=>entry.pointerCancel();
+ button.onlostpointercapture=e=>entry.lostPointerCapture(id,e);
 }
 
 export function createNatureLabelLayer(stage,labels,entry,{overlays=()=>[]}={}){
@@ -35,10 +44,7 @@ export function createNatureLabelLayer(stage,labels,entry,{overlays=()=>[]}={}){
   text.append(node(doc,'small',null,code),node(doc,'b',null,unit.title));
   const fallback=node(doc,'span','nature-station-fallback','✦');fallback.setAttribute('aria-hidden','true');
   button.append(fallback,text);
-  button.onclick=e=>entry.click(unit.id,e);
-  button.onpointerdown=e=>entry.pointerDown(unit.id,e);button.onpointermove=e=>entry.pointerMove(unit.id,e);
-  button.onpointerup=e=>entry.pointerUp(unit.id,e);button.onpointercancel=()=>entry.pointerCancel();
-  button.onlostpointercapture=e=>entry.lostPointerCapture(unit.id,e);
+  bindNatureUnitButton(button,unit.id,entry);
   item={button,code,nearby:null};buttons.set(unit.id,item);labels.append(button);
   return item;
  }

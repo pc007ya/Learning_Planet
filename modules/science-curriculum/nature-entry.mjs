@@ -1,6 +1,6 @@
 import { waitForOverlayHistory } from './overlay-history.mjs';
 import { claimRootOverlay } from './overlay-owner.mjs';
-import { openNaturePlanet } from '../nature-planet/launch.mjs?v=20261115-walk-zoom-v2&life=20261129-v1&labels=20261209-v1&perf=20261210-v1&unit=20261210-v1&scene=20261210-v1&panel=20261212-world-readings';
+import { openNaturePlanet } from '../nature-planet/launch.mjs?v=20261115-walk-zoom-v2&life=20261129-v1&labels=20261209-v1&perf=20261210-v1&unit=20261210-v1&scene=20261210-v1&panel=20261212-near-double';
 import { isScienceCurriculumEnabled } from './rollout.mjs';
 
 let session = null;

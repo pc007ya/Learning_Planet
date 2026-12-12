@@ -19,3 +19,5 @@
    narrow screens. Reserve room for the active course action, not filler. */
 @media(max-width:800px){.han-map{--planet-available-height:calc(100svh - 355px)}.han-map .math-mission-info{padding-block:8px}.han-map .math-mission-actions{padding-block:0 8px}}
 .han-map .han-map-badge:empty{display:none}
+
+.han-map :is(.han-lesson-label,.han-stations button){touch-action:manipulation}

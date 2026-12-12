@@ -68,7 +68,7 @@ export function ringGroundRoute(stations,start,finish,height=()=>0){
  if(points.some((q,i)=>i&&!segmentSafe(points[i-1],q,stations)))return null;
  return points.filter((q,i)=>!i||distance(q,points[i-1])>.00001);
 }
-export function placementForLessonLabels(labels,width,height){
+export function placementForLessonLabels(labels,width,height,{noOverlap=false,topReserve=5}={}){
  const used=[],out=[];
  for(const entry of labels){
   if(!entry.visible){out.push({...entry,display:false});continue;}
@@ -77,11 +77,14 @@ export function placementForLessonLabels(labels,width,height){
   const bound=(v,min,max)=>Math.max(min,Math.min(v,max));
   const candidates=[];
   for(const dx of [0,-.72,.72,-1.34,1.34])for(const dy of [0,-1,1,-2,2,-3,3]){
-   const left=bound(entry.x-w/2+dx*w,5,width-w-5),top=bound(entry.y-h+dy*(h+5),5,height-h-5);
+   const left=bound(entry.x-w/2+dx*w,5,width-w-5),top=bound(entry.y-h+dy*(h+5),topReserve,height-h-5);
    const overlap=(top<51&&left+w>width-121?(51-top)*w:0)+used.reduce((n,p)=>n+Math.max(0,Math.min(p.left+p.w+3,left+w+3)-Math.max(p.left-3,left-3))*Math.max(0,Math.min(p.top+p.h+3,top+h+3)-Math.max(p.top-3,top-3)),0);
-   candidates.push({left,top,w,h,score:overlap*100+Math.abs(left+w/2-entry.x)+Math.abs(top+h-entry.y)});
+   candidates.push({left,top,w,h,overlap,score:overlap*100+Math.abs(left+w/2-entry.x)+Math.abs(top+h-entry.y)});
   }
-  const box=candidates.sort((a,b)=>a.score-b.score)[0];used.push(box);out.push({...entry,...box,display:true});
+  const ranked=candidates.sort((a,b)=>a.score-b.score);
+  const box=noOverlap?ranked.find(candidate=>!candidate.overlap&&candidate.top+candidate.h<=height-5):ranked[0];
+  if(!box){out.push({...entry,display:false});continue;}
+  used.push(box);out.push({...entry,...box,display:true});
  }
  return out;
 }

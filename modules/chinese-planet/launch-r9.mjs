@@ -1,4 +1,4 @@
-import {mountChinesePlanet} from './map-r9.mjs?v=20261212-world-readings';
+import {mountChinesePlanet} from './map-r9.mjs?v=20261212-han-near';
 
 const url=(base,path)=>new URL(path,base);
 export function chineseR9CourseDestination(base,kind,value,{validLiteracy,seconds=null}={}){

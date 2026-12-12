@@ -256,3 +256,23 @@ test('normal implicit capture release preserves a tap, interrupted capture cance
   g.entry.lostPointerCapture('one', g.event({pointerType: 'touch'})); g.advance(50);
   g.entry.pointerUp('one', g.event({pointerType: 'touch'})); assert.deepEqual(g.calls.start, []);
 });
+
+test('English-style arrival predicate uses the scene gate, not visual closeness',()=>{
+ let arrived=false;
+ const h=fixture({isAtLandmark:id=>arrived&&id==='one'});
+ assert.equal(unitEntryEligibility(h.context,'one').allowed,false);
+ arrived=true;
+ assert.equal(unitEntryEligibility(h.context,'one').allowed,true);
+ assert.equal(h.mouse().kind,'started');
+ assert.deepEqual(h.calls.start,['one']);
+});
+
+test('taps delivered together cannot fake a pair if they were made far apart',()=>{
+ const h=fixture();
+ h.tap('one',{timeStamp:700});
+ h.advance(5);
+ // The default half-second rhythm still uses event timestamps, not just dispatch timing.
+ h.advance(251);
+ assert.notEqual(h.tap('one',{timeStamp:1230}).kind,'started');
+ assert.deepEqual(h.calls.start,[]);
+});

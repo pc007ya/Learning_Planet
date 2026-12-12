@@ -1,3 +1,4 @@
+import {bindHanStationGesture} from './station-gesture.mjs?v=20261212-han-near';
 import {setMapTitleReading} from '../planet-controls/map-reading.mjs?v=20261212-world-readings';
 import {installMathMissionStyles} from '../language-mission-panel.mjs';
 import {chineseStations,activateChineseStation} from './chinese-stations.mjs';
@@ -14,9 +15,9 @@ const loaders={
 function addStyles(doc){
  installMathMissionStyles(doc);
  if(doc.querySelector('link[data-chinese-planet]'))return;
- const css=doc.createElement('link');css.rel='stylesheet';css.href=new URL('./map.css?v=20261128-chinese-math-panel',import.meta.url);css.dataset.chinesePlanet='';doc.head.append(css);
+ const css=doc.createElement('link');css.rel='stylesheet';css.href=new URL('./map.css?v=20261212-han-near',import.meta.url);css.dataset.chinesePlanet='';doc.head.append(css);
 }
-export function mountChinesePlanet(container,{readingTokens,lessons,lessonDisplayTitle,initialGrade=1,initialPublisher='南一',onClose,openLiteracy,openOriginal,showCatalogDetails,loadMetadata=loaders,loadWorld=()=>import('./world-r9.mjs?v=20261121-r10')}){
+export function mountChinesePlanet(container,{readingTokens,lessons,lessonDisplayTitle,initialGrade=1,initialPublisher='南一',onClose,openLiteracy,openOriginal,showCatalogDetails,loadMetadata=loaders,loadWorld=()=>import('./world-r9.mjs?v=20261212-han-near')}){
  const doc=container.ownerDocument;addStyles(doc);
  let grade=initialGrade,publisher=publishers.includes(initialPublisher)?initialPublisher:'南一',semester='上';
  let world=null,stations=[],current=null,arrived=null,disposer=0,alive=true,walking=false,loaded={},pending=false,paused=false,ready=false;
@@ -34,9 +35,9 @@ export function mountChinesePlanet(container,{readingTokens,lessons,lessonDispla
  <div class="han-track math-planet-filters" role="group" aria-label="教材範圍"></div>
  <div class="math-planet-summary"><span class="han-count"></span></div>
  <div class="math-mission-layout math-planet-layout">
- <div class="math-mission-chart"><div class="han-surface math-planet-stage" role="group" aria-label="國語星球地表，點道路移動或選擇課程" data-view="overview">
+ <div class="math-mission-chart"><div class="han-surface math-planet-stage" role="group" aria-label="國語星球地表，點道路移動或選擇課程" data-view="near">
  <div class="han-scene math-planet-canvas"></div><span class="math-planet-badge han-map-badge" aria-hidden="true"></span>
- <div class="han-tools math-planet-camera-controls" role="group" aria-label="地圖視角與課程目錄">${button('zoom','近景')}${button('stations','站點')}</div></div>
+ <div class="han-tools math-planet-camera-controls" role="group" aria-label="地圖視角與課程目錄">${button('zoom','全島')}${button('stations','站點')}</div></div>
  <div class="math-planet-a11y-status"><p class="han-status" role="status" aria-live="polite"></p></div></div>
  <aside class="han-selected math-mission-detail math-planet-detail" aria-label="目前選取課程"></aside>
  </div>
@@ -54,10 +55,16 @@ export function mountChinesePlanet(container,{readingTokens,lessons,lessonDispla
   tracks.innerHTML=publishers.map(p=>`<button type="button" data-pub="${p}" aria-pressed="${publisher===p}">${p}</button>`).join('')+
    `<span class="han-term">115學年</span>`+(['上','下'].map(s=>`<button type="button" data-term="${s}" ${s==='下'&&!([3,4].includes(grade)&&publisher==='康軒')?'disabled':''} aria-pressed="${semester===s}">${s}學期</button>`).join(''));
  }
+ function bindStation(button,id){
+  bindHanStationGesture(button,{
+   at:()=>alive&&ready&&!paused&&!!world&&current===id&&arrived===id&&!walking,
+   pick:()=>pick(id),open:()=>{if(current===id&&arrived===id)launch();},
+  });
+ }
  function paintMenu(){
   find('.han-count').textContent=stations.length+' 個原有單元 · 3D 探索地表';
   menu.innerHTML=stations.map((s,i)=>`<button type="button" data-station="${i}" aria-pressed="${s.id===current}" ${ready?'':'disabled'}>${emblem(s.kind)}<span><small>${kindText[s.kind]}</small><b>${html(s.title)}</b></span></button>`).join('');
-  if(readingTokens) for(const b of menu.querySelectorAll('[data-station]')) setMapTitleReading(b.querySelector('b'),stations[Number(b.dataset.station)].title,readingTokens);
+  for(const b of menu.querySelectorAll('[data-station]')){const station=stations[Number(b.dataset.station)];if(readingTokens)setMapTitleReading(b.querySelector('b'),station.title,readingTokens);bindStation(b,station.id);}
  }
  function paintSelection(){
   const item=stations.find(s=>s.id===current);
@@ -69,22 +76,22 @@ export function mountChinesePlanet(container,{readingTokens,lessons,lessonDispla
   for(const b of menu.querySelectorAll('[data-station]'))b.setAttribute('aria-pressed',String(stations[Number(b.dataset.station)]?.id===current));
  }
  function pick(id){
-  const item=stations.find(s=>s.id===id);if(!item||!world)return;
-  if(current===id&&arrived===id){launch();return;}
+  const item=stations.find(s=>s.id===id);if(!item||!world||paused)return;
+  if(current===id&&arrived===id)return;
   if(walking){tell('瑜瑜正在走路，抵達後可再選另一站。');return;}
   if(!world.select(item)){tell('此站的安全路線暫不可用。');return;}
   current=id;arrived=null;walking=true;paintSelection();tell('正在前往「'+item.title+'」。');
  }
  function launch(){
-  if(!arrived||arrived!==current)return false;
+  if(!alive||paused||!arrived||arrived!==current)return false;
   return activateChineseStation(stations,current,{openLiteracy,openOriginal,showCatalogDetails});
  }
  const expandButton=find('[data-map-action=expand]'),zoomButton=find('[data-map-action=zoom]');
- expandButton.setAttribute('aria-pressed','false');zoomButton.setAttribute('aria-pressed','false');zoomButton.disabled=true;
+ expandButton.setAttribute('aria-pressed','false');zoomButton.setAttribute('aria-pressed','true');zoomButton.disabled=true;
  function expand(value){container.dataset.expanded=String(value);expandButton.setAttribute('aria-pressed',String(value));expandButton.textContent=value?'縮回面板':'展開地表';}
  async function repopulate(){
   const token=++disposer;
-  world?.dispose();world=null;pending=true;ready=false;stations=[];zoomButton.disabled=true;find('.han-surface').dataset.view='overview';zoomButton.setAttribute('aria-pressed','false');zoomButton.textContent='近景';clearSelection();paintControls();paintMenu();
+  world?.dispose();world=null;pending=true;ready=false;stations=[];zoomButton.disabled=true;find('.han-surface').dataset.view='near';zoomButton.setAttribute('aria-pressed','true');zoomButton.textContent='全島';clearSelection();paintControls();paintMenu();
   tell('正在準備 '+levels[grade-1]+'年級地圖…');
   try {
    const type=grade===6?'original':([3,4].includes(grade)&&publisher==='康軒')?'outline':null;
@@ -95,7 +102,7 @@ export function mountChinesePlanet(container,{readingTokens,lessons,lessonDispla
    stations=stationsOnRing(chineseStations({lessons,lessonDisplayTitle,midgrade:loaded.outline,originalUnits:loaded.original?.units||[]},
    grade===6?{grade,track:'original'}:{grade,year:115,semester,publisher,track:'publisher'}));paintMenu();
    if(!stations.length){tell('這個範圍目前沒有可展示的課程站點。');return;}
-   world=api.mountWorld(view,stations,grade,{onPick:pick,onGround:()=>{
+   world=api.mountWorld(view,stations,grade,{onPick:pick,bindStation,initialNear:true,onGround:()=>{
     if(!alive||token!==disposer)return;
     clearSelection();
     tell('點道路可步行探索；點房子或課名可前往課程。');
@@ -107,18 +114,17 @@ export function mountChinesePlanet(container,{readingTokens,lessons,lessonDispla
    },onZoom:near=>{find('.han-surface').dataset.view=near?'near':'overview';zoomButton.textContent=near?'全島':'近景';zoomButton.setAttribute('aria-pressed',String(near));}});
    ready=true;zoomButton.disabled=false;paintMenu();
    if(paused)world.setPaused?.(true);
-   tell('點道路可步行；點課名或房子前往。抵達後再點一次，或按開啟。');
+   tell('點道路可步行；點課名或房子前往。抵達後雙點課名，或按開啟。');
   }catch(e){if(alive&&token===disposer){tell('3D 地圖暫時無法開啟。可切回傳統課程。');view.replaceChildren();console.warn('Chinese 3D map unavailable:',e);}}
   finally{if(alive&&token===disposer)pending=false;}
  }
  function click(e){
   const b=e.target.closest('button');if(!b||!container.contains(b)||b.disabled)return;
-  const {mapAction,grade:g,pub,term,station}=b.dataset;
+  const {mapAction,grade:g,pub,term}=b.dataset;
   if(mapAction==='close'){onClose?.();return;}
   if(g){const n=Number(g);if(grade!==n||!world&&!pending){grade=n;repopulate();}return;}
   if(pub){if(publisher!==pub||!world&&!pending){publisher=pub;repopulate();}return;}
   if(term){if(semester!==term||!world&&!pending){semester=term;repopulate();}return;}
-  if(station!==undefined){const item=stations[Number(station)];if(item)pick(item.id);return;}
   if(mapAction==='stations'){const first=menu.querySelector('button:not(:disabled)');first?.focus();}
   else if(mapAction==='expand')expand(container.dataset.expanded!=='true');
   else if(mapAction==='zoom')world?.setNear(zoomButton.getAttribute('aria-pressed')!=='true');

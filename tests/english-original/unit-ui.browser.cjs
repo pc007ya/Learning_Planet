@@ -83,6 +83,37 @@ const server=http.createServer((q,r)=>{
    await course.locator('#returnEnglishMap').click();
    await course.locator('#mapView').click();
    await course.locator('#mapStage[data-renderer=webgl] canvas').waitFor({timeout:20000});
+   const camera=course.locator('#englishMissionCanvas[data-camera="near"]');
+   await camera.waitFor();
+   if(width<480)assert(Number(await camera.getAttribute('data-visible-stations'))<=2);
+   async function enterWithPair(button){
+    await button.evaluate(e=>e.scrollIntoView({block:'center',behavior:'instant'}));
+    if(name==='desktop'){await button.dblclick();return;}
+    // Synthetic mobile input in a single browser task. This models a ~180 ms
+    // gesture while keeping software-WebGL tool-call delays out of the timing.
+    await button.evaluate(e=>{
+     const b=e.getBoundingClientRect(),base=performance.now()-180;
+     for(const [type,delta] of [['pointerdown',0],['pointerup',41],['pointerdown',130],['pointerup',178]]){
+      const event=new PointerEvent(type,{pointerType:'touch',pointerId:10,isPrimary:true,button:0,clientX:b.x+b.width/2,clientY:b.y+b.height/2,bubbles:true,cancelable:true});
+      Object.defineProperty(event,'timeStamp',{value:base+delta});e.dispatchEvent(event);
+     }
+    });
+   }
+   await enterWithPair(course.locator('#englishMissionCourses button[aria-pressed="true"]'));
+   await course.locator('#content>h2').waitFor();
+   assert.equal(await course.locator('#content>h2').textContent(),'Our Park Plan');
+   await course.locator('#returnEnglishMap').click();
+   await page.waitForTimeout(850);
+   const far=course.locator('#englishMissionCourses button').nth(1);
+   await enterWithPair(far);
+   assert(await course.locator('#content').isHidden(),'double gesture before arrival must not open');
+   await far.locator('xpath=self::*[@aria-pressed="true"]').waitFor();
+   await course.locator('#englishMissionStart').getByText('進入原有課程',{exact:true}).waitFor({timeout:45000});
+   await enterWithPair(far);
+   await course.locator('#content>h2').waitFor();
+   assert.equal(await course.locator('#content>h2').textContent(),'A Surprise at the Beach');
+   await course.locator('#returnEnglishMap').click();
+
    assert.equal(await course.locator('#mapNotice').textContent(),'');
    assert.equal(await course.locator('#englishMissionPanel .math-mission-detail').count(),1);
    assert.equal(await course.locator('#englishMissionPanel .math-planet-course-grid button').count(),8);
