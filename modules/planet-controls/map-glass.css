@@ -1,0 +1,46 @@
+/* One control material for station maps, not for exercises or home screens.
+   Use a translucent fill, not opacity, so icons and text stay solid. */
+:is(.math-planet-art-review, .math-mission-map[aria-label="數學子單元探索地圖"], main[data-english-view="map"] #englishTools, .subject-world-toolbar .world-map-switch) :is(button,summary),
+.subject-world:has(.math-planet-art-review,.math-mission-stage) .subject-world-filter > summary {
+  --map-glass-fill: rgba(9, 14, 24, .50);
+  background: var(--map-glass-fill) !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  color: #fff !important;
+  opacity: 1 !important;
+  -webkit-backdrop-filter: blur(7px) saturate(120%);
+  backdrop-filter: blur(7px) saturate(120%);
+  text-shadow: 0 1px 2px #000, 0 0 5px #080c16;
+}
+:is(.math-planet-art-review, .math-mission-map[aria-label="數學子單元探索地圖"], main[data-english-view="map"] #englishTools, .subject-world-toolbar .world-map-switch) :is(button,summary):is([aria-pressed="true"],[data-active="true"],[open] > summary) {
+  --map-glass-fill: rgba(39, 21, 76, .50);
+  color: #fff1c2 !important;
+}
+:is(.math-planet-art-review, .math-mission-map[aria-label="數學子單元探索地圖"], main[data-english-view="map"] #englishTools, .subject-world-toolbar .world-map-switch) :is(button,summary):focus-visible,
+.subject-world:has(.math-planet-art-review,.math-mission-stage) .subject-world-filter > summary:focus-visible {
+  outline: 2px solid #ffe6a8 !important;
+  outline-offset: 2px;
+}
+:is(.math-planet-art-review, .math-mission-map[aria-label="數學子單元探索地圖"], main[data-english-view="map"] #englishTools, .subject-world-toolbar .world-map-switch) button:disabled {
+  color: #e1e5eb !important;
+  filter: saturate(.65);
+}
+:is(.math-planet-art-review, .math-mission-map[aria-label="數學子單元探索地圖"]) :is(.math-planet-camera-controls,.math-mission-orbit-controls,.nature-pad),
+:is(.subject-world-toolbar, main[data-english-view="map"] #englishTools) .math-mission-switch > div {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+@media (prefers-reduced-transparency: reduce) {
+  :is(.math-planet-art-review, .math-mission-map[aria-label="數學子單元探索地圖"], main[data-english-view="map"] #englishTools, .subject-world-toolbar .world-map-switch) :is(button,summary),
+  .subject-world:has(.math-planet-art-review,.math-mission-stage) .subject-world-filter > summary {
+    --map-glass-fill: #161c28;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  :is(.math-planet-art-review, .math-mission-map[aria-label="數學子單元探索地圖"], main[data-english-view="map"] #englishTools, .subject-world-toolbar .world-map-switch) :is(button,summary):is([aria-pressed="true"],[data-active="true"],[open] > summary) {
+    --map-glass-fill: #30204a;
+  }
+}

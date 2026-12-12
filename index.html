@@ -23,6 +23,7 @@
 <script src="./story-vocabulary-quiz.js?v=20261128-en-us"></script>
 <link rel="stylesheet" href="./story-vocabulary-quiz.css?v=20261026-2">
 <link rel="stylesheet" href="./modules/math-mission-map/style.css?v=20261115-walk-zoom-v1">
+<link rel="stylesheet" href="./modules/planet-controls/map-glass.css?v=20261212-map-glass">
 <link rel="stylesheet" href="./modules/nature-planet/inline.css?v=20261115-reading-v1">
 <script type="module" src="./modules/math-image-guard.mjs"></script>
 <script type="module" src="./modules/story-launch.mjs"></script>
@@ -5656,7 +5657,7 @@ class Component extends DCLogic {
     const learnerId=s.currentId,grade=s.grade,generation=this.sessionGeneration||0,request=(this.englishOriginalRequest||0)+1;
     this.englishOriginalRequest=request;this.englishOriginalOpening=true;
     const isActive=()=>this.englishOriginalRequest===request&&this.state.screen==="map"&&this.state.subject==="english"&&!this.state.teacher&&this.state.currentId===learnerId&&this.state.grade===grade&&(this.sessionGeneration||0)===generation;
-    try { const {openEnglishOriginal}=await import("./modules/english-original/launch.mjs?v=20261212-double-tap");if(!isActive())return;
+    try { const {openEnglishOriginal}=await import("./modules/english-original/launch.mjs?v=20261212-map-glass");if(!isActive())return;
       let dismissed=false;const close=await openEnglishOriginal({learnerId,grade,isActive,initialView,
         initialZhuyin:this.state.quizZhuyin,
         onZhuyinChange:enabled=>{if(isActive())this.setQuizZhuyin(enabled);},
