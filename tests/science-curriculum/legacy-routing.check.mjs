@@ -61,11 +61,11 @@ test('host import guard retains both entry guards and abandons stale learner bef
   assert.ok(start.indexOf('isLegacyScienceCandidate') < start.indexOf('this.buildScience'));
 });
 
-const cards = hostSource.slice(hostSource.indexOf('    const worldUnits ='), hostSource.indexOf('    const showMathMissionMap ='));
+const cards = hostSource.slice(hostSource.indexOf('    const showEnglishOriginal ='), hostSource.indexOf('    const showMathMissionMap ='));
 function renderCards(enabled, hostname='learnplanet.win') {
   const app = host({ hostname, search:'', enabled });
   const profile = { dailyMastery: { date: 'kept', units: Object.fromEntries(scienceUnits.map(u => [u.id,3])) }, cleared: ['s1'], stars: { s1: 9 } };
-  const before = JSON.stringify(profile), context = vm.createContext({ subjectUnits: scienceUnits, s: { subject: 'science', grade:3 }, p: profile, gradeWords: [], SCI_ICON_EL: x => x, VIDEO_LIB:{}, dailyMasteryRound: (p,id) => p.dailyMastery.units[id], masteryRoman: n => ['','I','II','III','IV'][n], app });
+  const before = JSON.stringify(profile), context = vm.createContext({ subjectUnits: scienceUnits, s: { screen:'map', subject: 'science', grade:3 }, p: profile, gradeWords: [], SCI_ICON_EL: x => x, VIDEO_LIB:{}, dailyMasteryRound: (p,id) => p.dailyMastery.units[id], masteryRoman: n => ['','I','II','III','IV'][n], app });
   const result = vm.runInContext('(function(){' + cards + ';return worldUnits;}).call(app)',context);
   assert.equal(JSON.stringify(profile),before);
   return result;
