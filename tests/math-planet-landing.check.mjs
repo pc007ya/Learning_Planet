@@ -85,11 +85,17 @@ test('authored disembarkation is walkable and separated from one parked rocket i
   assert.ok(Math.hypot(x-anchor[0],z-anchor[2])>zone.rocket.radius+.48);
   const director=createLandingDirector(THREE,scene);assert.ok(director.attach(props));director.setLanding(anchor,parked);
   const original=props.getObjectByName('Space_Exploration_Rocket_Runtime'),ship=scene.getObjectByName('grade-one-cinematic-rocket');
-  const camera=new THREE.PerspectiveCamera(43,332/586,.1,600),check=(active,arrived=false)=>assert.deepEqual([parked.visible,original.visible,ship.visible],[arrived,false,active]);
+  const camera=new THREE.PerspectiveCamera(43,332/586,.1,600),check=(active,arrived=false)=>assert.deepEqual([parked.visible,original.visible,ship.visible],[false,arrived,active]);
   check(false);
   director.apply({active:true,shot:'loading',elapsed:0},camera);check(false);
   director.apply({active:true,shot:'descent',elapsed:10},camera);check(true);
+  director.apply({active:true,shot:'settle',elapsed:11.95},camera,new THREE.Vector3(20,20,40),new THREE.Vector3(0,1,0));check(true);
+  scene.updateMatrixWorld(true);
+  const flyBox=new THREE.Box3().setFromObject(ship);
   director.apply({active:false,shot:'surface',elapsed:12,complete:true},camera);check(false,true);
+  scene.updateMatrixWorld(true);
+  const landedBox=new THREE.Box3().setFromObject(original);
+  assert.ok(flyBox.min.distanceTo(landedBox.min)<1e-4 && flyBox.max.distanceTo(landedBox.max)<1e-4,'same rocket geometry and touchdown pose');
   director.apply({active:true,shot:'approach',elapsed:1},camera);check(true);
   director.hide();check(false);director.setSettled(true);check(false,true);director.dispose();assert.ok(parked.visible);
  }

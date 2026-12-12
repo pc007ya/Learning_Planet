@@ -3,7 +3,7 @@ import {clampZoom,createZoomGesture} from '../../planet-controls/zoom-gesture.mj
 import { createLifetime, disposeTree, movementKey, editableTarget } from './lifecycle.mjs';
 import { createWalking, isWalkSurface } from './walking.mjs';
 import { dijkstra, toWorld } from './nav.mjs';
-import { createLandingTimeline, createLandingDirector } from '../planet-art-v2-landing.mjs?v=20261212-landing-stage';
+import { createLandingTimeline, createLandingDirector } from '../planet-art-v2-landing.mjs?v=20261212-single-rocket';
 import { createYuyu } from './planet-yuyu.mjs?v=20261115-walk-zoom-v1';
 import { GROUND_WALK_SPEED, advanceGroundPath, samplePathLookahead, stepGroundYaw } from './ground-motion.mjs?v=20261115-walk-zoom-v1';
 import { installVisualQuality, pickQualityTier, QUALITY_SETTINGS } from './visual-quality.mjs';

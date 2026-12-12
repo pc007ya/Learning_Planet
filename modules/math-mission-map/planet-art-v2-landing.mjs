@@ -23,12 +23,12 @@ export const landingEase=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t);};
 export function createLandingDirector(THREE,scene) {
   let ship=null,original=null,pivot=null,landing=null,base=null,originalPosition=null;
   // Grades 1–3 already have their own full-size parked rocket in the terrain.
-  // Use the lightweight prop only during the cinematic, never as a second parked rocket.
+  // Keep the same lightweight rocket from flight to touchdown; the terrain rocket remains hidden.
   let parked=null,settled=false;
   function visibility(flying){
     if(ship)ship.visible=flying;
-    if(original)original.visible=!flying&&settled&&!parked;
-    if(parked)parked.visible=!flying&&settled;
+    if(original)original.visible=!flying&&settled;
+    if(parked)parked.visible=!flying&&settled&&!original;
   }
   const offset=new THREE.Vector3();
   const mix=(a,b,t)=>new THREE.Vector3(...a).lerp(new THREE.Vector3(...b),landingEase(t));

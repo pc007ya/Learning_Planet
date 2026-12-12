@@ -1,4 +1,4 @@
-import { createV11PlanetScene } from '../v11/planet-v11.mjs?v=20261212-landing-stage';
+import { createV11PlanetScene } from '../v11/planet-v11.mjs?v=20261212-single-rocket';
 import { runtimeState } from './state.mjs';
 
 /** Compatibility seam: old UI uses x/z pairs and surface/orbit, runtime uses xyz. */

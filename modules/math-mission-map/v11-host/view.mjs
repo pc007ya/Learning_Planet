@@ -1,4 +1,4 @@
-import { createPlanetArtReview } from '../planet-art-v2-view.mjs?v=20261212-landing-stage';
+import { createPlanetArtReview } from '../planet-art-v2-view.mjs?v=20261212-single-rocket';
 import { loadV11Region } from './region.mjs';
 
 /** Preserve the latest host UI and original callbacks; replace only the 3D world. */
@@ -12,7 +12,7 @@ export function createV11PlanetView(React) {
       // Load the renderer code while reading this grade's graph and scene manifest.
       // No terrain/props request starts until the validated region mounts.
       Promise.all([loadV11Region(props.grade,{signal:abort.signal}),
-        import('./adapter.mjs?v=20261212-landing-stage' + (attempt?'&retry='+attempt:''))]).then(([region,adapter]) => {
+        import('./adapter.mjs?v=20261212-single-rocket' + (attempt?'&retry='+attempt:''))]).then(([region,adapter]) => {
         if (!active) return;
         setView(() => createPlanetArtReview(React, {region,onRetryRegion:() => retry(n => n+1),
           sceneLoader:() => Promise.resolve(adapter)}));
