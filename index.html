@@ -54,13 +54,6 @@
 .subject-world-toolbar .math-mission-switch button{min-height:44px}
 .subject-world-toolbar .math-mission-switch>div{padding:0}
 @media(max-width:700px){.subject-world-toolbar:has(.math-mission-switch) .subject-world-filter{padding-right:215px}.subject-world-toolbar .math-mission-switch button{font-size:11px;padding:4px 7px}}
-/* Match the math controls on wide screens; give language tabs their full scroll width on phones. */
-.subject-world-toolbar .language-map-switch button{white-space:nowrap}
-@media(max-width:700px){
-  .subject-world-toolbar:has(.language-map-switch){display:flex;flex-direction:column}
-  .subject-world-toolbar:has(.language-map-switch) .subject-world-filter{padding-right:50px}
-  .subject-world-toolbar .language-map-switch{position:static;align-self:flex-end;margin:0 10px 6px}
-}
 .subject-world-card .language-card-icon img{width:100%;height:100%;object-fit:contain;padding:5px}
 .subject-world-card .language-card-icon{background:color-mix(in srgb,var(--subject-world-accent) 21%,#edf4ff)}
 .subject-world-card .language-card-link{display:block}
@@ -588,8 +581,6 @@
   .subject-world-content { min-height:0;flex:1;overflow-y:auto;overscroll-behavior:contain;padding:12px 18px 22px;scrollbar-color:var(--subject-world-accent) rgba(255,255,255,.09);scrollbar-width:thin; }
   .subject-world-grid { display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(245px,1fr));grid-auto-rows:1fr;align-items:stretch;padding-bottom:8px; }
   .subject-world-card { position:relative;overflow:hidden;min-height:260px;border:1px solid rgba(255,255,255,.3)!important;border-radius:24px!important;padding:17px!important;background:linear-gradient(145deg,rgba(23,18,66,.56),rgba(8,9,41,.34))!important;color:#fff;box-shadow:inset 0 1px rgba(255,255,255,.16),0 16px 30px rgba(0,0,0,.24)!important;backdrop-filter:blur(18px) saturate(1.15);transition:transform .2s ease,box-shadow .2s ease; }
-  .language-map-switch [aria-label="選擇英文子單元呈現方式"] { gap:2px;padding:2px; }
-  .language-map-switch [aria-label="選擇英文子單元呈現方式"] button { min-width:44px;min-height:44px; }
   .subject-world-content[data-math-view="mission"]:has(.math-mission-loading) > .subject-world-grid { display:grid; }
   .subject-world-content[data-math-view="mission"]:has(.math-mission-loading) > [data-math-knowledge-open] { display:flex!important; }
   .subject-world-content[data-math-view="mission"] .math-mission-loading { display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;margin:0 0 10px;padding:7px 12px;font-size:14px; }
@@ -1314,6 +1305,10 @@
 </style>
 <style>
   /* Phone shells: one learner row, one context row; leave the lessons and 3D stages alone. */
+  .app-header .world-reading-tool { display:grid;place-items:center;flex:none;width:44px;height:44px;padding:0;border:1px solid #ffffff42;border-radius:50%;background:#242349;color:#f8fbff;font:900 18px/1 system-ui;cursor:pointer }
+  .app-header .world-reading-tool[aria-pressed="true"] { background:#245f9e;border-color:#90d6ff }
+  .app-header .world-reading-tool:focus-visible { outline:2px solid #f9dc98;outline-offset:2px }
+  .app-header .world-reading-tool:disabled { opacity:.6;cursor:wait }
   .learner-more,.world-context,.world-compact-terms { display:none }
   @media(max-width:700px){
     #dc-root :is(.subject-focus,.home-focus) .app-header {
@@ -1357,7 +1352,7 @@
       width:100%;height:46px;padding:0 10px;gap:5px;border-radius:14px;background:#15183b;
       border-color:#ffffff36
     }
-    .subject-world-toolbar:has(.math-mission-switch) .subject-world-filter > summary { width:calc(100% - 172px) }
+    .subject-world-toolbar:has(.math-mission-switch) .subject-world-filter > summary { width:calc(100% - 146px) }
     .subject-world-filter > summary::after { display:block;flex:none }
     .world-context { display:flex;align-items:center;gap:7px;font-size:14px;font-weight:700;white-space:nowrap;color:#e2eaff }
     .world-context b { color:#fff;font-size:15px }
@@ -1381,7 +1376,7 @@
   }
   @media(max-width:359px){
     .subject-world .subject-world-filter > summary { padding:0 4px;gap:2px }
-    .subject-world-toolbar:has(.math-mission-switch) .subject-world-filter > summary { width:calc(100% - 151px) }
+    .subject-world-toolbar:has(.math-mission-switch) .subject-world-filter > summary { width:calc(100% - 130px) }
     .world-context { gap:3px;font-size:13px }
     .world-context b { font-size:14px }
     .subject-world .subject-world-toolbar .math-mission-switch button { padding:4px 2px }
@@ -1477,6 +1472,9 @@
         </div>
       </sc-if>
       <span style="flex:1"></span>
+      <sc-if value="{{ showWorldMapModes }}" hint-placeholder-val="{{ false }}">
+        <button type="button" class="world-reading-tool" aria-label="{{ quizZhuyinAria }}" aria-pressed="{{ quizZhuyinEnabled }}" title="{{ quizZhuyinTitle }}" disabled="{{ quizZhuyinLoading }}" onClick="{{ toggleQuizZhuyin }}">ㄅ</button>
+      </sc-if>
       <sc-if value="{{ isStudent }}" hint-placeholder-val="{{ true }}">
         <button class="speech-toggle" onClick="{{ toggleSpeechMute }}" title="{{ speechMuteTitle }}" aria-label="{{ speechMuteTitle }}" aria-pressed="{{ speechMuted }}" style="height:42px;border:1px solid {{ speechMuteBorder }};background:{{ speechMuteBg }};color:{{ speechMuteFg }};border-radius:99px;padding:8px 12px;display:flex;align-items:center;gap:7px;font-size:12px;font-weight:900;cursor:pointer;font-family:inherit">
           <img src="{{ speechIcon }}" alt="" style="width:20px;height:20px;opacity:{{ speechMuteOpacity }};filter:{{ speechMuteFilter }}">
@@ -1810,36 +1808,11 @@
           <div class="world-compact-terms" onClick="{{ finishWorldChoice }}" role="group" aria-label="自然課程學期"><sc-for list="{{ scienceSemesterTabs }}" as="term" hint-placeholder-count="2"><button type="button" aria-pressed="{{ term.active }}" onClick="{{ term.go }}">{{ term.label }}</button></sc-for></div>
         </sc-if>
         </details>
-        <sc-if value="{{ showMathKnowledge }}" hint-placeholder-val="{{ false }}">
-          <div class="math-mission-switch">
-            <div role="group" aria-label="選擇數學子單元呈現方式">
-              <button type="button" aria-pressed="{{ mathClassicActive }}" onClick="{{ showMathClassic }}">傳統</button>
-              <button type="button" aria-pressed="{{ mathMissionActive }}" onClick="{{ showMathMissions }}">新版・3D 探索</button>
-            </div>
-          </div>
-        </sc-if>
-        <sc-if value="{{ showScienceMapSwitch }}" hint-placeholder-val="{{ false }}">
-          <div class="math-mission-switch science-mission-switch">
-            <div role="group" aria-label="{{ scienceMapSwitchLabel }}">
-              <button type="button" aria-pressed="{{ scienceClassicActive }}" onClick="{{ showScienceClassic }}">傳統</button>
-              <button type="button" aria-pressed="{{ scienceMissionActive }}" onClick="{{ showScienceMissions }}">新版・3D 探索</button>
-            </div>
-          </div>
-        </sc-if>
-        <sc-if value="{{ isChineseMap }}" hint-placeholder-val="{{ false }}">
-          <div class="math-mission-switch language-map-switch">
-            <div role="group" aria-label="選擇國文子單元呈現方式">
-              <button type="button" aria-pressed="true" onClick="{{ showChineseClassic }}">傳統</button>
-              <button type="button" onClick="{{ openChineseR9 }}">3D 探索</button>
-            </div>
-          </div>
-        </sc-if>
-        <sc-if value="{{ showEnglishOriginal }}" hint-placeholder-val="{{ false }}">
-          <div class="math-mission-switch language-map-switch">
-            <div role="group" aria-label="選擇英文子單元呈現方式">
-              <button type="button" aria-pressed="{{ quizZhuyinEnabled }}" aria-label="{{ quizZhuyinAria }}" title="{{ quizZhuyinTitle }}" disabled="{{ quizZhuyinLoading }}" onClick="{{ toggleQuizZhuyin }}">ㄅ</button>
-              <button type="button" onClick="{{ openEnglishOriginal }}">傳統</button>
-              <button type="button" onClick="{{ openEnglishExploration }}">3D 探索</button>
+        <sc-if value="{{ showWorldMapModes }}" hint-placeholder-val="{{ false }}">
+          <div class="math-mission-switch world-map-switch">
+            <div role="group" aria-label="{{ worldMapModeLabel }}">
+              <button type="button" aria-pressed="{{ worldClassicActive }}" onClick="{{ worldShowClassic }}">傳統</button>
+              <button type="button" aria-pressed="{{ worldExploreActive }}" onClick="{{ worldShowExplore }}">3D 探索</button>
             </div>
           </div>
         </sc-if>
@@ -5635,7 +5608,7 @@ function readScienceMapView() {
 }
 function ScienceMissionMap(props) {
   const [View,setView]=React.useState(null),[failed,setFailed]=React.useState(false),[attempt,setAttempt]=React.useState(0);
-  React.useEffect(()=>{let active=true;setFailed(false);import("./modules/nature-planet/inline-view.mjs?v=20261115-timer-reentry-v1&life=20261129-v1&labels=20261209-v1&perf=20261210-v1&unit=20261210-v1&scene=20261210-v1"+(attempt?"&retry="+attempt:"")).then(({createNatureInlineView})=>{if(active)setView(()=>createNatureInlineView(React));},()=>{if(active)setFailed(true);});return()=>{active=false;};},[attempt]);
+  React.useEffect(()=>{let active=true;setFailed(false);import("./modules/nature-planet/inline-view.mjs?v=20261115-timer-reentry-v1&life=20261129-v1&labels=20261209-v1&perf=20261210-v1&unit=20261210-v1&scene=20261210-v1&panel=20261212-shared-map-panel"+(attempt?"&retry="+attempt:"")).then(({createNatureInlineView})=>{if(active)setView(()=>createNatureInlineView(React));},()=>{if(active)setFailed(true);});return()=>{active=false;};},[attempt]);
   if(View)return React.createElement(View,props);
   return React.createElement("p",{className:"math-mission-loading",role:"status"},failed?"探索地圖暫時無法載入。":"正在準備探索地圖…",failed&&React.createElement("button",{type:"button",onClick:()=>setAttempt(n=>n+1)},"重試"),failed&&React.createElement("button",{type:"button",onClick:props.onClassic},"切回傳統"));
 }
@@ -5681,7 +5654,7 @@ class Component extends DCLogic {
     const learnerId=s.currentId,grade=s.grade,generation=this.sessionGeneration||0,request=(this.englishOriginalRequest||0)+1;
     this.englishOriginalRequest=request;this.englishOriginalOpening=true;
     const isActive=()=>this.englishOriginalRequest===request&&this.state.screen==="map"&&this.state.subject==="english"&&!this.state.teacher&&this.state.currentId===learnerId&&this.state.grade===grade&&(this.sessionGeneration||0)===generation;
-    try { const {openEnglishOriginal}=await import("./modules/english-original/launch.mjs?v=20261212-lesson-path");if(!isActive())return;
+    try { const {openEnglishOriginal}=await import("./modules/english-original/launch.mjs?v=20261212-shared-map-panel");if(!isActive())return;
       let dismissed=false;const close=await openEnglishOriginal({learnerId,grade,isActive,initialView,
         initialZhuyin:this.state.quizZhuyin,
         onZhuyinChange:enabled=>{if(isActive()&&enabled!==this.state.quizZhuyin)this.toggleQuizZhuyin();},
@@ -10843,10 +10816,26 @@ class Component extends DCLogic {
       (showScienceMapSwitch && !showScienceMissionMap ? (s.scienceSemester === 2 ? "下學期" : "上學期") : "");
     const moduleWorldSubject = (s.screen === "quiz" || s.screen === "result") ? (s.quizSubject || s.subject) : s.subject;
     const subjectWorldTitle = ({ math: "數學", chinese: "國文", english: "英文", science: "自然", experiment: "實驗" })[moduleWorldSubject] || "數學";
+    const worldMapModes = s.screen !== "map" ? null :
+      s.subject === "math" && [1,2,3,4,5,6].includes(s.grade) ? {
+        exploring:s.mathMapView === "mission",classic:()=>this.setMathMapView("classic"),explore:()=>this.setMathMapView("mission")
+      } : showScienceMapSwitch ? {
+        exploring:s.scienceMapView === "mission",classic:()=>this.setScienceMapView("classic"),explore:()=>this.setScienceMapView("mission")
+      } : s.subject === "chinese" ? {
+        exploring:false,classic:()=>this.closeChineseR9(),explore:()=>this.openChineseR9()
+      } : showEnglishOriginal ? {
+        exploring:false,classic:()=>this.openEnglishOriginal(),explore:()=>this.openEnglishOriginal("map")
+      } : null;
     const isCosmosHub = ["signin", "rank", "achieve"].includes(s.screen);
     const profileIdentity = me ? studentIdentityCard(me) : { englishName: "", classZh: "", classEn: "" };
     const profileAvatarIndex = Math.max(0, Math.min(23, Number(p.cardAvatarIndex) || 0));
     const vals = {
+      showWorldMapModes: !!worldMapModes,
+      worldMapModeLabel: "選擇" + subjectWorldTitle + "子單元呈現方式",
+      worldClassicActive: String(worldMapModes?.exploring === false),
+      worldExploreActive: String(worldMapModes?.exploring === true),
+      worldShowClassic: worldMapModes?.classic,
+      worldShowExplore: worldMapModes?.explore,
       isLogin: s.screen === "login",
       isApp: s.screen !== "login",
       loginTransitionClass: s.loginVerified ? "verified" : "",

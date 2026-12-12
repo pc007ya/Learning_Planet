@@ -70,3 +70,12 @@
  .nature-inline:not(.nature-fullscreen) .nature-detail .math-mission-actions{flex-direction:row}
  .nature-inline:not(.nature-fullscreen) .nature-detail .math-mission-actions button{min-width:0}
 }
+
+/* Follow the inline Math panel: heading and useful controls on one row, without a second brand line. */
+.nature-inline .nature-heading{flex-wrap:nowrap;min-width:0;gap:6px}
+.nature-inline .nature-title{flex:1 1 auto;min-width:0}
+.nature-inline .nature-title h1{font-size:clamp(13px,3.7vw,20px);margin:0;line-height:1.25}
+.nature-inline .nature-back{min-width:44px;min-height:44px;flex:none}
+.nature-inline .nature-filters{flex:none;margin:0}
+.nature-inline .nature-filters button{min-height:44px;white-space:nowrap}
+@media(max-width:700px){.nature-inline .nature-time{display:none}}

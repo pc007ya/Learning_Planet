@@ -5,3 +5,14 @@ test('traditional and 3D entry both remain with shared lesson selection',()=>{as
 test('Chinese reading support covers dynamic content without changing English lessons or storage',()=>{assert.match(page,/english-zhuyin\.js/);assert.match(page,/id="zhuyinToggle"[^>]*aria-pressed="false"/);assert.match(page,/disposeZhuyin=api\.install\(main\)/);assert.match(page,/hostContract\.learnerId/);assert.match(page,/data-auth-content hidden inert/);assert.match(page,/data-page-access/);assert.match(main,/s.currentId==="demo-local"/);});
 
 test('English map loads the unchanged Math V11 CSS with stage, sidebar and catalog classes',()=>{assert.match(page,/math-mission-map math-planet-map math-planet-art-review/);assert.match(page,/math-mission-layout math-planet-layout/);assert.match(page,/math-mission-detail math-planet-detail/);assert.match(page,/math-planet-course-grid/);assert.match(page,/math-mission-map\/style\.css\?v=20261115-walk-zoom-v1/);assert.match(page,/planet-art-v2\.css\?v=20261108-expanded-layout-v1/);assert.match(page,/mathMissionPanel:true/);assert.match(page,/onArrival:/);assert.doesNotMatch(page,/可從地圖或下方|點擊前往／拖曳探索/);});
+
+test('all four world map selectors share the Math controls and keep reading outside the mode group',()=>{
+ const controls=main.slice(main.indexOf('<div class="subject-world-toolbar">'),main.indexOf('<div class="subject-world-content"'));
+ assert.equal([...controls.matchAll(/class="math-mission-switch world-map-switch"/g)].length,1);
+ assert.match(controls,/worldShowClassic[^\n]*>傳統<\/button>/);
+ assert.match(controls,/worldShowExplore[^\n]*>3D 探索<\/button>/);
+ assert.doesNotMatch(controls,/toggleQuizZhuyin/);
+ assert.match(main,/class="world-reading-tool"[^\n]*toggleQuizZhuyin[^\n]*>ㄅ<\/button>/);
+ assert.match(page,/class="math-mission-switch english-map-modes"/);
+ assert.match(page,/<div class="course-tools"><button[^>]+id="zhuyinToggle"/);
+});

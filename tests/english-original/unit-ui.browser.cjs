@@ -39,6 +39,12 @@ const server=http.createServer((q,r)=>{
    await page.locator('#open').click();
    const course=page.frameLocator('dialog iframe');
    await course.locator('#lessonList .card').first().waitFor();
+   const mode=course.locator('#englishModes');
+   assert.equal(await mode.getByRole('button',{name:'傳統',exact:true}).count(),1);
+   assert.equal(await mode.getByRole('button',{name:'3D 探索',exact:true}).count(),1);
+   assert.equal(await mode.locator('#zhuyinToggle').count(),0);
+   assert.equal(await course.locator('.course-tools #zhuyinToggle').count(),1);
+
    assert.equal(await course.locator('#content').isHidden(),true);
    assert(await course.locator('#lessonList .card button').first().evaluate(button=>button.getBoundingClientRect().bottom<=innerHeight));
    assert(await course.locator('html').evaluate(e=>e.scrollWidth<=innerWidth));

@@ -21,7 +21,7 @@ export async function openNaturePlanet({grade=1,publisher='康軒',semester=1,ca
  if(!isActive())return ()=>Promise.resolve();
  if(opened)return opened.close;
  const opener=document.activeElement,dialog=make(inline?'section':'dialog',null,'nature-dialog math-mission-map math-planet-art-review'+(inline?' nature-inline':''));dialog.setAttribute('aria-label','生活與自然星球');
- for(const name of ['style.css','planet-art-v2.css','nature.css'])if(!document.querySelector('link[data-nature-css="'+name+'"]')){const e=make('link');e.rel='stylesheet';const cssUrl=new URL('./'+name,import.meta.url);cssUrl.searchParams.set('v','20261210-unit-boundary-v1');e.href=cssUrl;e.dataset.natureCss=name;document.head.append(e);}
+ for(const name of ['style.css','planet-art-v2.css','nature.css'])if(!document.querySelector('link[data-nature-css="'+name+'"]')){const e=make('link');e.rel='stylesheet';const cssUrl=new URL('./'+name,import.meta.url);cssUrl.searchParams.set('v',name==='nature.css'?'20261212-shared-map-panel':'20261210-unit-boundary-v1');e.href=cssUrl;e.dataset.natureCss=name;document.head.append(e);}
  (container||document.body).append(dialog);try{if(!inline)dialog.showModal();}catch(error){dialog.remove();throw error;}
  let filters=normalizeNatureFilters({grade,publisher,semester}),map=null,metadata=null,closed=false,ticket=0,selected=null,state={},page=0,previewHour=null,suspended=false,entering=false,closeCompletion=null;
  const saved=new Map(initialExploration?[[grade,initialExploration]]:[]),abort=new AbortController();let actorProjection=null,projection=[],watch=null,projectionReady=false;
@@ -30,7 +30,7 @@ export async function openNaturePlanet({grade=1,publisher='康軒',semester=1,ca
  const shell=make('div',null,'nature-shell');dialog.append(shell);
  const header=make('header',null,'nature-heading');shell.append(header);
  const back=btn('←',()=>{if(inline)onClassic?.();close();},'nature-back');back.setAttribute('aria-label',inline?'切回傳統':'返回原網站');header.append(back);
- const title=make('div',null,'nature-title');title.append(make('small','LEARNING PLANET · 另一顆星球'),make('h1','生活與自然星球'));header.append(title);
+ const title=make('div',null,'nature-title');if(!inline)title.append(make('small','LEARNING PLANET · 另一顆星球'));title.append(make('h1','生活與自然星球'));header.append(title);
  const grades=make('div',null,'nature-grade-switch');grades.setAttribute('role','group');grades.setAttribute('aria-label','年級');header.append(grades);if(inline)grades.hidden=true;
  const filtersBar=make('div',null,'nature-filters');(inline?header:shell).append(filtersBar);
  const versionButtons=[];for(const s of [1,2]){const b=btn(s===1?'上學期':'下學期',()=>changeFilters({semester:s}));b.dataset.semester=s;versionButtons.push(b);filtersBar.append(b);}
@@ -71,7 +71,7 @@ export async function openNaturePlanet({grade=1,publisher='康軒',semester=1,ca
  async function changeFilters(patch){if(closed||suspended||inline&&patch.grade&&patch.grade!==grade)return;snapshot();filters=normalizeNatureFilters({...filters,...patch});page=0;try{onFiltersChange?.({...filters});}catch(_){}if(!suppliedCatalog){selected=null;renderCatalog();renderPanel();clearLabels();}
   try{if(!suppliedCatalog&&!await loadCatalog())return;selected=relevant()[0]?.id||null;renderCatalog();renderPanel();if(mountedGrade!==filters.grade)mount();else paintLabels();}catch(error){if(error.name!=='AbortError')setStatus('選定教材暫時無法載入，請重新選擇。');}
  }
- function renderCatalog(){if(inline){const label=filters.grade<=2?'生活':'自然';title.querySelector('h1').textContent=filters.grade+' 年級 · '+label+'星球';title.querySelector('small').textContent='LEARNING PLANET';dialog.setAttribute('aria-label',label+'星球3D探索');stage.setAttribute('aria-label','可走'+label+'星球');land.textContent='↓ 降落'+label+'星球';}const units=relevant(),pages=Math.max(1,Math.ceil(units.length/4));page=Math.max(0,Math.min(page,pages-1));cards.replaceChildren();count.textContent=`${filters.grade<3?'生活':'自然'} · ${filters.grade} 年級 · ${units.length} 單元`;pageLabel.textContent=`${page+1} / ${pages}`;prev.disabled=page===0;next.disabled=page===pages-1;
+ function renderCatalog(){if(inline){const label=filters.grade<=2?'生活':'自然';title.querySelector('h1').textContent=filters.grade+' 年級 · '+label+'星球';dialog.setAttribute('aria-label',label+'星球3D探索');stage.setAttribute('aria-label','可走'+label+'星球');land.textContent='↓ 降落'+label+'星球';}const units=relevant(),pages=Math.max(1,Math.ceil(units.length/4));page=Math.max(0,Math.min(page,pages-1));cards.replaceChildren();count.textContent=`${filters.grade<3?'生活':'自然'} · ${filters.grade} 年級 · ${units.length} 單元`;pageLabel.textContent=`${page+1} / ${pages}`;prev.disabled=page===0;next.disabled=page===pages-1;
   for(const u of units.slice(page*4,page*4+4)){const b=btn(null,()=>navigate(u.id),'nature-unit-card');b.dataset.unit=u.id;b.setAttribute('aria-pressed',String(selected===u.id));b.append(make('small',u.id.split('-').at(-1).replace('u','單元 ')),make('b',u.title));cards.append(b);}
   for(const b of grades.children)b.setAttribute('aria-pressed',String(+b.dataset.grade===filters.grade));for(const b of versionButtons)b.setAttribute('aria-pressed',String(b.dataset.publisher?b.dataset.publisher===filters.publisher:+b.dataset.semester===filters.semester));
  }
