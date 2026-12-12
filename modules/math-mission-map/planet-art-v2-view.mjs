@@ -30,8 +30,9 @@ export function createPlanetArtReview(React, {region=null,onRetryRegion=null,pre
   }
   // Approved original illustration for orbit; the actual 3D rocket performs the landing.
   const artwork=[{id:'rocket',src:'images/space-vehicles/learning-planet-rocket-v1.png',x:12,z:-4,width:8.5}];
-  return function PlanetArtReview({ units: sourceUnits, initialExploration, onExplorationChange, onSelect, onClassic, onKnowledge }) {
+  return function PlanetArtReview({ units: sourceUnits, initialUnit, initialExploration, onExplorationChange, onSelect, onClassic, onKnowledge }) {
     const units = sourceUnits.filter(unit => (region?.courseIds||['u104','u1','u2','u108','u110']).includes(unit.id));
+    if(initialUnit && units.some(item=>item.id===initialUnit))initialExploration={...initialExploration,selectedId:initialUnit};
     if(region.restoreExploration)initialExploration=region.restoreExploration(initialExploration);
     if(region&&initialExploration?.grade!=null&&initialExploration.grade!==region.grade)initialExploration=undefined;
     const local = initialExploration?.position;
@@ -237,7 +238,13 @@ export function createPlanetArtReview(React, {region=null,onRetryRegion=null,pre
       for(const node of labelNodes.current.values()){observer?.observe(node);const star=node.querySelector?.('.math-planet-near-difficulty');if(star)observer?.observe(star);}
       measure();return()=>observer?.disconnect();
     },[labelMeasureKey]);
-    return h('section',{className:'math-mission-map math-planet-map math-planet-art-review','aria-label':''+gradeLabel+'可登陸數學星球','data-expanded':expanded,'data-layout-revision':'20261108-expanded-layout-v1','data-grade':region?.grade||1,'data-world-version':region.worldVersion||'art-v2',onKeyDown:event=>{if(event.key==='Escape')setExpanded(false);}},
+    // Keep the real mounted stage sized for WebGL. Until all three resources
+    // are usable the host exposes its existing grade grid, never a copy of it.
+    const preparing=failed||renderer!=='webgl'||courseLoad!=='ready'||load.status!=='ready'||propsLoad.status!=='ready';
+    return h('section',{'data-preparing':String(preparing),className:'math-mission-map math-planet-map math-planet-art-review','aria-label':''+gradeLabel+'可登陸數學星球','data-expanded':expanded&&!preparing,'data-layout-revision':'20261108-expanded-layout-v1','data-grade':region?.grade||1,'data-world-version':region.worldVersion||'art-v2',onKeyDown:event=>{if(event.key==='Escape')setExpanded(false);}},
+      preparing&&h('div',{className:'math-mission-loading',role:'status'},
+        failed?'3D 暫時無法開啟，可直接選課。':'3D 準備中，可直接選課。',
+        failed&&h('button',{type:'button',onClick:retry},'重新載入')),
       h('div',{className:'math-mission-heading'},h('div',null,h('p',null,(region.worldVersion?'數學星球 · ':'ART REVIEW · ')+gradeLabel),h('h2',null,region?gradeLabel+'完整數學板塊':'分合加減聚落 · 美術樣板')),h('div',{className:'math-planet-heading-actions'},onKnowledge&&h('button',{type:'button',className:'math-planet-knowledge','aria-label':'開啟'+gradeLabel+'數學知識星圖',onClick:onKnowledge},h('img',{src:'modules/math-knowledge/entry.svg',alt:''}),['','小一','小二','小三'][region?.grade||1]+'知識星圖'),h('button',{type:'button','aria-pressed':expanded,onClick:()=>setExpanded(!expanded)},expanded?'縮回面板':'展開地表'),h('button',{type:'button',onClick:onClassic},'傳統課程入口'))),
       h('div',{className:'math-planet-summary'},h('span',null,(region?units.length+' 個原有單元':'五個主題入口')+(region.worldVersion?' · v11 探索地表':' · 美術複查')),h('span',null,'星星＝難度 · 灰框＝熟練度尚未評估')),
       h('div',{className:'math-mission-layout math-planet-layout'},

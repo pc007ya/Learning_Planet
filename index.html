@@ -239,7 +239,7 @@
   .login-cat-flyby,.login-dog-flyby,.login-launch-rocket { position:absolute;z-index:2;opacity:0;pointer-events:none;will-change:transform,opacity; }
   .login-cat-flyby { z-index:7;right:-28vw;top:-18vh;width:clamp(170px,27vw,390px);filter:drop-shadow(0 0 22px rgba(255,104,65,.58)) drop-shadow(0 0 38px rgba(67,218,255,.3));animation:loginCatFlyby 50s linear infinite; }
   .login-dog-flyby { left:50%;bottom:-34vh;width:clamp(150px,23vw,330px);filter:drop-shadow(0 0 24px rgba(66,219,255,.7)) drop-shadow(0 16px 32px rgba(83,45,194,.4));animation:loginDogFlyby 60s ease-in-out infinite; }
-  .login-launch-rocket { z-index:8;left:50%;bottom:-48vh;width:clamp(150px,22vw,310px);filter:drop-shadow(0 0 28px rgba(255,202,49,.8)) drop-shadow(0 0 50px rgba(74,211,255,.5)); }
+  .login-launch-rocket { position:fixed;z-index:8;left:50%;bottom:0;width:clamp(150px,22vw,310px);filter:drop-shadow(0 0 28px rgba(255,202,49,.8)) drop-shadow(0 0 50px rgba(74,211,255,.5)); }
   .login-space-shell { position:relative;z-index:3;width:min(1100px,100%);display:grid;gap:14px;animation:cardEnter .72s cubic-bezier(.16,1,.3,1) both; }
   .login-space-head { display:flex;align-items:center;gap:14px;padding:0 10px; }
   .login-brand-shine{position:relative;display:inline-grid;overflow:hidden;border-radius:18px}.login-brand-shine::after{content:"";position:absolute;inset:-30% auto -30% -45%;width:25%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.92),transparent);transform:skewX(-24deg);animation:loginBrandShine 10s ease-in-out infinite;pointer-events:none;mix-blend-mode:screen}.login-brand-full { width:clamp(260px,38vw,430px);height:clamp(72px,10vw,112px);object-fit:contain;object-position:left center;filter:drop-shadow(0 0 20px rgba(65,211,255,.42)); }
@@ -293,17 +293,6 @@
     7.9% { opacity:1;transform:translate3d(-50%,-124vh,0) scale(.58) rotate(4deg) }
     8.34%,100% { opacity:0;transform:translate3d(-50%,-132vh,0) scale(.5) rotate(4deg) }
   }
-  @keyframes loginLaunchRocket {
-    0% { opacity:0;transform:translate3d(-50%,0,0) scale(.62) rotate(-5deg) }
-    10% { opacity:1 }
-    42% { opacity:1;transform:translate3d(-50%,-50vh,0) scale(.9) rotate(2deg) }
-    58% { transform:translate3d(calc(-50% - 5px),-52vh,0) scale(.94) rotate(-2deg) }
-    66% { transform:translate3d(calc(-50% + 5px),-54vh,0) scale(.96) rotate(2deg) }
-    100% { opacity:0;transform:translate3d(-50%,-145vh,0) scale(1.14) rotate(1deg) }
-  }
-  .login-space.launching .login-space-shell,.login-space.launching .login-orbit-planet,.login-space.launching .login-teacher-satellite,.login-space.launching .login-cat-flyby,.login-space.launching .login-dog-flyby { opacity:0;transform:scale(.72);transition:opacity .42s ease,transform .55s cubic-bezier(.4,0,1,1);pointer-events:none; }
-  .login-space.launching .login-space-shell { animation:none; }
-  .login-space.launching .login-launch-rocket { animation:loginLaunchRocket 3s cubic-bezier(.38,.05,.32,1) both; }
   @keyframes cardEnter { from { opacity:0;transform:scale(.94) translateY(20px) } to { opacity:1;transform:none } }
   .profile-focus { position:relative;max-width:none!important;color:#eef8ff!important;min-height:100svh;margin:0!important;padding:82px clamp(14px,2vw,26px) 20px!important;background:radial-gradient(circle at 18% 8%,rgba(88,53,181,.35),transparent 32%),radial-gradient(circle at 90% 18%,rgba(0,207,230,.2),transparent 26%),linear-gradient(145deg,#030514,#0d0730 52%,#04142d)!important; }
   .profile-focus .app-header { position:absolute;z-index:30;top:0;left:0;right:0;min-height:78px;display:flex!important;flex-wrap:nowrap!important;margin:0!important;padding:10px 16px!important;border:0!important;border-radius:0!important;background:linear-gradient(180deg,rgba(4,6,28,.95),rgba(7,8,38,.64) 68%,transparent)!important;box-shadow:none!important;color:#fff;backdrop-filter:blur(5px); }
@@ -371,7 +360,7 @@
   .profile-done { width:100%;margin-top:16px;border:0!important;border-radius:16px!important;padding:13px!important;background:linear-gradient(90deg,#7357ff,#22c8d8)!important;color:#fff!important;font:950 15px/1 inherit!important;cursor:pointer; }
   @media(max-width:760px){.login-space{overflow:auto;place-items:start center}.login-space-head{flex-wrap:wrap}.login-brand-full{width:min(72vw,340px)}.login-hud{max-height:none}.login-roster-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.login-student-card{grid-template-columns:62px minmax(0,1fr);padding-inline:10px!important}.login-card-avatar{width:58px;height:66px}.login-teacher-satellite{position:fixed}.student-profile-page{grid-template-columns:1fr;align-items:start}.student-id-card{min-height:360px}.profile-editor-panel{max-height:none}.profile-avatar-grid{grid-template-columns:repeat(6,minmax(0,1fr))}.profile-password-grid{grid-template-columns:1fr}}
   @media(max-width:560px){.login-roster-grid{grid-template-columns:1fr}}
-  @media(prefers-reduced-motion:reduce){.login-cat-flyby,.login-dog-flyby{display:none}.login-space.launching .login-launch-rocket{animation-duration:3s}}
+  @media(prefers-reduced-motion:reduce){.login-cat-flyby,.login-dog-flyby{display:none}.login-launch-rocket.in-flight{display:none;animation:none}.login-space.verified .login-success-avatar{animation:none}}
 
   /* Login V3: iPad landscape uses the whole app viewport and real card/avatar assets. */
   .login-space { height:100svh;min-height:100svh;padding:6px clamp(14px,2.4vw,30px) 12px;place-items:stretch center; }
@@ -414,13 +403,13 @@
     7.9% { opacity:1;transform:translate3d(-50%,-128vh,0) scale(.78) rotate(2deg) }
     8.34%,100% { opacity:0;transform:translate3d(-50%,-136vh,0) scale(.7) rotate(2deg) }
   }
+  /* Keep the decoded rocket through the hand-off. It never owns navigation or input. */
+  .login-launch-rocket.in-flight { position:fixed;z-index:60;bottom:0;width:clamp(94px,15vw,185px);animation:loginLaunchRocket 1.2s cubic-bezier(.38,.05,.32,1) both; }
   @keyframes loginLaunchRocket {
-    0% { opacity:0;transform:translate3d(-50%,0,0) scale(.62) rotate(-45deg) }
-    9% { opacity:1 }
-    43% { opacity:1;transform:translate3d(-50%,-49vh,0) scale(.92) rotate(-45deg) }
-    57% { transform:translate3d(calc(-50% - 5px),-52vh,0) scale(.96) rotate(-47deg) }
-    65% { transform:translate3d(calc(-50% + 5px),-55vh,0) scale(.98) rotate(-43deg) }
-    100% { opacity:0;transform:translate3d(-50%,-146vh,0) scale(1.16) rotate(-45deg) }
+    0% { opacity:.85;transform:translate3d(-50%,28%,0) scale(.8) rotate(-45deg) }
+    14% { opacity:1;transform:translate3d(-50%,0,0) scale(.92) rotate(-45deg) }
+    74% { opacity:1 }
+    100% { opacity:0;transform:translate3d(-50%,-110vh,0) scale(1.06) rotate(-45deg) }
   }
   .student-photo { background-image:var(--student-avatar-image)!important;background-size:cover!important;background-position:center!important;background-repeat:no-repeat!important; }
   .user-avatar-photo,.profile-avatar-option { background-size:cover!important;background-position:center!important; }
@@ -483,10 +472,9 @@
   .login-auth-error{min-height:18px;margin:0!important;color:#ff9fbd!important;font-size:12px!important;font-weight:900!important;text-align:center!important}
   .login-teacher-dialog{position:fixed;z-index:30;inset:0;display:grid;place-items:center;padding:20px;background:rgba(2,5,23,.72);backdrop-filter:blur(12px)}.login-teacher-dialog[hidden]{display:none}.login-teacher-card{width:min(420px,92vw);display:grid;gap:13px;padding:28px;border:1px solid rgba(255,222,104,.46);border-radius:26px;background:linear-gradient(145deg,rgba(7,22,58,.96),rgba(22,12,57,.94));box-shadow:0 30px 90px rgba(0,0,0,.55)}.login-teacher-head{display:flex;align-items:center;gap:13px}.login-teacher-head img{width:62px;height:62px;object-fit:contain}.login-teacher-head h2{margin:0;color:#fff;font-size:25px}.login-teacher-actions{display:grid;grid-template-columns:1fr 1.5fr;gap:9px}.login-teacher-actions button{border:1px solid rgba(157,226,255,.35);border-radius:14px;padding:12px;background:rgba(255,255,255,.08);color:#dff8ff;font:900 14px/1 inherit;cursor:pointer}.login-teacher-actions button:last-child{border:0;background:linear-gradient(90deg,#7357ff,#22c8d8);color:#fff}
   .login-recovery-card{width:min(440px,92vw)}.login-recovery-note{margin:0;color:#c9e9f5;font-size:12px;font-weight:750;line-height:1.65}.login-recovery-actions{display:grid;grid-template-columns:1fr 1.7fr;gap:9px}.login-recovery-actions button{border:1px solid rgba(157,226,255,.35);border-radius:14px;padding:12px;background:rgba(255,255,255,.08);color:#dff8ff;font:900 14px/1.25 inherit;cursor:pointer}.login-recovery-actions button:last-child{border:0;background:linear-gradient(90deg,#4285f4,#22c8d8);color:#fff}.login-recovery-actions button:disabled{cursor:wait;opacity:.55}
-  .login-success-sequence{position:fixed;z-index:28;inset:0;display:none;place-items:center;pointer-events:none}.login-space.verified .login-success-sequence,.login-space.launching .login-success-sequence{display:grid}.login-success-core{display:grid;place-items:center;gap:14px}.login-success-avatar{width:clamp(130px,20vw,220px);aspect-ratio:1;object-fit:cover;border:3px solid rgba(104,255,204,.88);border-radius:26px;box-shadow:0 0 35px rgba(73,255,190,.55),0 0 90px rgba(36,207,255,.28);animation:loginIdentityReveal 2s cubic-bezier(.16,1,.3,1) both}.login-success-copy{padding:10px 22px;border:1px solid rgba(91,255,185,.62);border-radius:10px;background:rgba(3,45,36,.56);color:#7dffc4;font:1000 clamp(19px,3vw,32px)/1.1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.12em;text-transform:uppercase;text-shadow:0 0 12px #48ffab;box-shadow:inset 0 0 18px rgba(64,255,173,.12);animation:loginTechShake .15s steps(2,end) infinite}.login-success-name{color:#eafff5;font-size:13px;font-weight:950;letter-spacing:.12em}
+  .login-success-sequence{position:fixed;z-index:28;inset:0;display:none;place-items:center;pointer-events:none}.login-space.verified .login-success-sequence{display:grid}.login-success-core{display:grid;place-items:center;gap:14px}.login-success-avatar{width:clamp(130px,20vw,220px);aspect-ratio:1;object-fit:cover;border:3px solid rgba(104,255,204,.88);border-radius:26px;box-shadow:0 0 35px rgba(73,255,190,.55),0 0 90px rgba(36,207,255,.28);animation:loginIdentityReveal 2s cubic-bezier(.16,1,.3,1) both}.login-success-copy{padding:10px 22px;border:1px solid rgba(91,255,185,.62);border-radius:10px;background:rgba(3,45,36,.56);color:#7dffc4;font:1000 clamp(19px,3vw,32px)/1.1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.12em;text-transform:uppercase;text-shadow:0 0 12px #48ffab;box-shadow:inset 0 0 18px rgba(64,255,173,.12);animation:loginTechShake .15s steps(2,end) infinite}.login-success-name{color:#eafff5;font-size:13px;font-weight:950;letter-spacing:.12em}
   @keyframes loginIdentityReveal{0%{opacity:0;transform:scale(.45);filter:blur(10px)}22%,78%{opacity:1;transform:scale(1);filter:none}100%{opacity:1;transform:scale(.96)}}@keyframes loginTechShake{0%{transform:translateX(-1px)}50%{transform:translateX(1px)}100%{transform:none}}
-  .login-space.verified .login-space-shell{filter:blur(1px);opacity:.18;transform:scale(.98);transition:.35s ease}.login-space.verified .login-teacher-satellite{opacity:0;pointer-events:none}
-  .login-space.launching .login-success-sequence{opacity:0;transform:scale(.55);transition:opacity .35s ease,transform .5s ease}.login-space.launching .login-launch-rocket{animation:loginLaunchRocket 3s cubic-bezier(.38,.05,.32,1) both}
+  .login-space.verified .login-space-shell{pointer-events:none;filter:blur(1px);opacity:.18;transform:scale(.98);transition:.35s ease}.login-space.verified .login-teacher-satellite{opacity:0;pointer-events:none}
 
   /* Teacher console follows the same Learning Planet space system. */
   .app-shell.admin-focus{position:relative;isolation:isolate;max-width:none!important;min-height:100svh;margin:0!important;padding:92px clamp(16px,3vw,34px) 36px!important;background:radial-gradient(circle at 18% 8%,rgba(88,53,181,.38),transparent 32%),radial-gradient(circle at 90% 18%,rgba(0,207,230,.22),transparent 28%),linear-gradient(145deg,#030514,#0d0730 52%,#04142d)!important;color:#eef8ff}.admin-focus:before{content:"";position:fixed;z-index:-1;inset:0;background-image:radial-gradient(circle at 20% 25%,rgba(255,255,255,.7) 0 1px,transparent 1.6px),radial-gradient(circle at 75% 60%,rgba(120,235,255,.55) 0 1px,transparent 1.7px);background-size:93px 93px,137px 137px;opacity:.45}.admin-focus .app-header{position:absolute;top:0;left:0;right:0;margin:0!important;border:0!important;border-radius:0!important;background:linear-gradient(180deg,rgba(4,6,28,.96),rgba(7,8,38,.68) 72%,transparent)!important;color:#fff!important;box-shadow:none!important}.admin-focus .app-nav{display:none!important}.admin-focus [data-screen-label="教師後台"]>div:first-child{position:sticky;z-index:20;top:78px;padding:8px;border:1px solid rgba(110,227,255,.25);border-radius:18px;background:rgba(7,18,49,.72);backdrop-filter:blur(14px)}.admin-focus [data-screen-label="教師後台"] section{border-color:rgba(99,226,255,.28)!important;background:linear-gradient(145deg,rgba(8,24,58,.82),rgba(18,14,58,.7))!important;color:#f5f9ff!important;box-shadow:0 20px 55px rgba(0,0,0,.3)!important;backdrop-filter:blur(16px)}.admin-focus [data-screen-label="教師後台"] input,.admin-focus [data-screen-label="教師後台"] select{border-color:rgba(130,224,255,.42)!important;background:rgba(7,22,58,.82)!important;color:#edfaff!important;box-shadow:inset 0 1px rgba(255,255,255,.06)}.admin-focus [data-screen-label="教師後台"] input::placeholder{color:#91adca!important}.admin-focus [data-screen-label="教師後台"] option{color:#edfaff;background:#0b1a42}.admin-focus .teacher-student-head,.admin-focus .teacher-student-row{color:#dff7ff!important}.admin-focus .teacher-student-row{border:1px solid rgba(125,224,255,.18);background:rgba(255,255,255,.07)!important}
@@ -600,10 +588,14 @@
   .subject-world-content { min-height:0;flex:1;overflow-y:auto;overscroll-behavior:contain;padding:12px 18px 22px;scrollbar-color:var(--subject-world-accent) rgba(255,255,255,.09);scrollbar-width:thin; }
   .subject-world-grid { display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(245px,1fr));grid-auto-rows:1fr;align-items:stretch;padding-bottom:8px; }
   .subject-world-card { position:relative;overflow:hidden;min-height:260px;border:1px solid rgba(255,255,255,.3)!important;border-radius:24px!important;padding:17px!important;background:linear-gradient(145deg,rgba(23,18,66,.56),rgba(8,9,41,.34))!important;color:#fff;box-shadow:inset 0 1px rgba(255,255,255,.16),0 16px 30px rgba(0,0,0,.24)!important;backdrop-filter:blur(18px) saturate(1.15);transition:transform .2s ease,box-shadow .2s ease; }
-  .english-original-unit ruby { ruby-position:over;ruby-align:center;line-height:2.5;white-space:nowrap; }
-  .english-original-unit .subject-world-card-head strong { line-height:2.5!important; }
-  .english-original-unit .subject-world-card-sub,.english-original-unit .subject-battle-face { line-height:2.5!important; }
-  .english-original-unit .subject-battle-button { margin-top:auto; }
+  .language-map-switch [aria-label="選擇英文子單元呈現方式"] { gap:2px;padding:2px; }
+  .language-map-switch [aria-label="選擇英文子單元呈現方式"] button { min-width:44px;min-height:44px; }
+  .subject-world-content[data-math-view="mission"]:has(.math-mission-loading) > .subject-world-grid { display:grid; }
+  .subject-world-content[data-math-view="mission"]:has(.math-mission-loading) > [data-math-knowledge-open] { display:flex!important; }
+  .subject-world-content[data-math-view="mission"] .math-mission-loading { display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;margin:0 0 10px;padding:7px 12px;font-size:14px; }
+  .subject-world-content[data-math-view="mission"] .math-mission-loading button { min-height:44px;margin:0; }
+  .subject-world-content[data-math-view="mission"] .math-planet-map[data-preparing="true"] { padding:0;border:0;margin:0;background:none;box-shadow:none; }
+  .subject-world-content[data-math-view="mission"] .math-planet-map[data-preparing="true"] > :not(.math-mission-loading) { visibility:hidden;position:absolute;inset:0;pointer-events:none;overflow:hidden; }
   .subject-world-card:hover { box-shadow:0 19px 38px rgba(0,0,0,.3),0 0 20px color-mix(in srgb,var(--subject-world-accent) 24%,transparent)!important; }
   .subject-world-card::before { content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--subject-world-accent); }
   .subject-world-card-head { min-height:64px; }
@@ -1320,10 +1312,90 @@
   [data-decoration-src]:not([data-decoration-ready]){visibility:hidden;animation-play-state:paused!important}
   @media(prefers-reduced-motion:reduce){.login-brand-shine::after,.login-teacher-satellite,.login-success-copy,.login-orbit-planet{animation:none!important}}
 </style>
+<style>
+  /* Phone shells: one learner row, one context row; leave the lessons and 3D stages alone. */
+  .learner-more,.world-context,.world-compact-terms { display:none }
+  @media(max-width:700px){
+    #dc-root :is(.subject-focus,.home-focus) .app-header {
+      min-height:0!important;gap:4px!important;flex-wrap:nowrap!important;
+      padding:calc(6px + env(safe-area-inset-top,0px)) 10px 6px!important
+    }
+    #dc-root :is(.subject-focus,.home-focus) .app-header > * { order:0!important }
+    #dc-root .home-focus .app-header > button.app-home-btn { display:none!important }
+    #dc-root :is(.subject-focus,.home-focus) .app-header > button {
+      flex:none!important;width:44px!important;height:44px!important;padding:0!important;display:grid!important;place-items:center
+    }
+    #dc-root :is(.subject-focus,.home-focus) .app-header .app-home-btn img { width:44px;height:44px }
+    #dc-root :is(.subject-focus,.home-focus) .app-header .logout-spaceship { width:44px!important;height:44px!important;inset:0!important }
+    #dc-root :is(.subject-focus,.home-focus) .app-header .user-identity { min-width:0!important;max-width:none!important;flex:1 1 0!important;overflow:hidden }
+    #dc-root :is(.subject-focus,.home-focus) .app-header .user-identity > * { white-space:nowrap;overflow:hidden;text-overflow:ellipsis }
+    #dc-root :is(.subject-focus,.home-focus) .app-header > span:empty { display:none }
+    .app-header .learner-more { border:0;border-radius:50%;color:#cef3ff;background:transparent;cursor:pointer;font:bold 24px/1 system-ui }
+    .app-header .learner-more[aria-expanded="true"] { background:#2c3460 }
+    #dc-root :is(.subject-focus,.home-focus) .app-header .learner-more[aria-expanded="false"] ~ :is(.student-xp,.player-actions) { display:none!important }
+    #dc-root :is(.subject-focus,.home-focus) .app-header .learner-more[aria-expanded="true"] ~ :is(.student-xp,.player-actions) {
+      position:absolute;right:10px;width:min(312px,calc(100% - 20px));max-width:none;box-sizing:border-box;
+      background:#171838;z-index:1;border:1px solid #535b89
+    }
+    #dc-root :is(.subject-focus,.home-focus) .app-header .learner-more[aria-expanded="true"] ~ .student-xp {
+      top:100%;height:44px;padding:8px 14px;border-bottom:0;border-radius:18px 18px 0 0
+    }
+    #dc-root :is(.subject-focus,.home-focus) .app-header .learner-more[aria-expanded="true"] ~ .player-actions {
+      top:calc(100% + 44px);padding:4px 10px 10px;align-items:center;justify-content:space-between;
+      border-top:0;border-radius:0 0 18px 18px;box-shadow:0 14px 22px #02092577
+    }
+    #dc-root :is(.subject-focus,.home-focus) .app-header .home-utility { width:48px!important;height:48px!important;font-size:19px!important }
+    #dc-root .app-shell.subject-focus { padding:calc(58px + env(safe-area-inset-top,0px)) 8px calc(8px + env(safe-area-inset-bottom,0px))!important }
+    #dc-root .app-shell.subject-focus .subject-world {
+      height:calc(100svh - 66px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));min-height:350px;border-radius:22px
+    }
+    .subject-world .subject-world-toolbar .subject-world-filter { padding:5px 8px!important }
+    .subject-world-filter:not([open])::before { content:none }
+    .subject-world-filter:not([open]) > :not(summary) { display:none!important }
+    .subject-world .subject-world-filter > summary {
+      position:static;box-sizing:border-box;display:flex;justify-content:space-between;
+      width:100%;height:46px;padding:0 10px;gap:5px;border-radius:14px;background:#15183b;
+      border-color:#ffffff36
+    }
+    .subject-world-toolbar:has(.math-mission-switch) .subject-world-filter > summary { width:calc(100% - 172px) }
+    .subject-world-filter > summary::after { display:block;flex:none }
+    .world-context { display:flex;align-items:center;gap:7px;font-size:14px;font-weight:700;white-space:nowrap;color:#e2eaff }
+    .world-context b { color:#fff;font-size:15px }
+    .subject-world .subject-world-toolbar .math-mission-switch { position:absolute;top:5px;right:8px;margin:0 }
+    .subject-world .subject-world-toolbar .math-mission-switch button { min-width:44px;min-height:44px;font-size:13px;padding:4px 6px }
+    .subject-world .subject-world-filter[open] > :is(.subject-world-tabs,.subject-world-grades,.world-compact-terms) {
+      display:grid;gap:4px;grid-template-columns:repeat(5,minmax(0,1fr));padding:0;margin-top:7px;overflow:visible
+    }
+    .subject-world .subject-world-filter[open] > .subject-world-grades { grid-template-columns:repeat(6,minmax(0,1fr)) }
+    .subject-world .subject-world-filter[open] > .subject-world-grades:not(:has(button)){display:none}
+    .subject-world .subject-world-filter[open] > .subject-world-grades:has(button:nth-child(2):last-child),
+    .subject-world .subject-world-filter[open] > .world-compact-terms { grid-template-columns:1fr 1fr }
+    .subject-world-grades button:nth-child(7) { grid-column:1/-1 }
+    .subject-world .subject-world-filter button {
+      min-height:44px;min-width:0;justify-content:center;padding:0!important;gap:2px!important;font-size:14px!important;white-space:nowrap;transform:none!important
+    }
+    .world-compact-terms button { border:1px solid #ffffff42;background:#ffffff1f;border-radius:14px;color:#fff;font-family:inherit;font-weight:800 }
+    .world-compact-terms button[aria-pressed=true] { background:#6849bb;border-color:#aa93ed }
+    .subject-world .world-wide-terms { display:none }
+    .subject-world .subject-world-content { padding:10px 10px 16px }
+  }
+  @media(max-width:359px){
+    .subject-world .subject-world-filter > summary { padding:0 4px;gap:2px }
+    .subject-world-toolbar:has(.math-mission-switch) .subject-world-filter > summary { width:calc(100% - 151px) }
+    .world-context { gap:3px;font-size:13px }
+    .world-context b { font-size:14px }
+    .subject-world .subject-world-toolbar .math-mission-switch button { padding:4px 2px }
+    .subject-world .subject-world-filter[open] > .subject-world-grades { grid-template-columns:repeat(3,minmax(0,1fr)) }
+  }
+</style>
+
 </helmet>
 
 <div style="min-height:100vh;background:radial-gradient(circle at 12% -8%, #ffe9f6 0, transparent 42%), radial-gradient(circle at 88% -4%, #dff6ff 0, transparent 40%), #f6f3ff;color:#2b1f57">
 
+<sc-if value="{{ showLoginRocket }}">
+    <img class="login-launch-rocket {{ rocketFlightClass }}" data-decoration-src="images/login/launch-rocket-v1.webp" data-entry-image alt="" aria-hidden="true">
+</sc-if>
 <sc-if value="{{ isLogin }}" hint-placeholder-val="{{ true }}">
   <div data-screen-label="登入" class="login-space {{ loginTransitionClass }}" aria-busy="{{ loginAriaBusy }}">
     <canvas class="cosmos-stars login-stars" aria-hidden="true"></canvas>
@@ -1331,7 +1403,6 @@
     <img class="login-orbit-planet two" data-decoration-src="images/home/hud/gacha-planet-card-v1.webp" data-entry-image alt="" aria-hidden="true" fetchpriority="low">
     <img class="login-cat-flyby" data-decoration-src="images/login/cat-starfighter-web-v1.webp" data-entry-image alt="" aria-hidden="true" fetchpriority="low">
     <img class="login-dog-flyby" data-decoration-src="images/login/dog-ufo-web-v1.webp" data-entry-image alt="" aria-hidden="true" fetchpriority="low">
-    <img class="login-launch-rocket" data-decoration-src="images/login/launch-rocket-v1.webp" data-entry-image alt="" aria-hidden="true">
     <div class="login-space-shell">
       <header class="login-space-head">
         <span class="login-brand-shine"><img class="login-brand-full" src="images/brand/learning-planet-brand-web-v1.webp" data-entry-image fetchpriority="high" alt="Learning Planet 學習星球"></span>
@@ -1351,7 +1422,7 @@
       </section>
     </div>
     <button class="login-teacher-satellite" onClick="{{ loginTeacher }}" title="老師登入" aria-label="開啟老師帳號登入"><img src="images/login/teacher-satellite-web-v1.webp" data-entry-image alt=""></button>
-    <sc-if value="{{ showLoginSuccess }}">    <div class="login-success-sequence" aria-live="polite"><div class="login-success-core"><img class="login-success-avatar" src="{{ loginSuccessAvatar }}" alt=""><strong class="login-success-copy">LOGIN SUCCESSFUL</strong><span class="login-success-name">{{ loginSuccessName }}</span></div></div></sc-if>
+    <sc-if value="{{ showLoginSuccess }}">    <div class="login-success-sequence" aria-live="polite"><div class="login-success-core"><img class="login-success-avatar" src="{{ loginSuccessAvatar }}" alt=""><strong class="login-success-copy">認證成功</strong><span class="login-success-name">{{ loginSuccessName }}</span></div></div></sc-if>
     <sc-if value="{{ teacherLoginOpen }}"><sc-lazy src="roles/staff-login.html"></sc-lazy></sc-if>
     <div class="login-teacher-dialog" hidden="{{ passwordRecoveryHidden }}">
       <section class="login-teacher-card login-recovery-card" role="dialog" aria-modal="true" aria-label="恢復密碼">
@@ -1368,7 +1439,7 @@
 </sc-if>
 
 <sc-if value="{{ isApp }}" hint-placeholder-val="{{ true }}">
-  <div class="app-shell {{ appShellClass }}" style="max-width:1120px;margin:0 auto;padding:18px 18px 40px;--module-world-image:url('{{ subjectWorldImage }}');--module-accent:{{ subjectWorldAccent }}">
+  <div class="app-shell {{ appShellClass }}" onClick="{{ dismissLearnerMenu }}" onKeyDown="{{ escapeLearnerMenu }}" style="max-width:1120px;margin:0 auto;padding:18px 18px 40px;--module-world-image:url('{{ subjectWorldImage }}');--module-accent:{{ subjectWorldAccent }}">
 
     <sc-if value="{{ isCosmosHub }}" hint-placeholder-val="{{ false }}"><canvas class="cosmos-stars" aria-hidden="true"></canvas></sc-if>
 
@@ -1389,7 +1460,8 @@
         <span class="user-sub-home">{{ userLevelLabel }}</span>
       </div>
       <sc-if value="{{ isStudent }}" hint-placeholder-val="{{ true }}">
-        <div class="student-xp" style="flex:1;min-width:150px">
+        <button type="button" class="learner-more" aria-label="學習紀錄與獎勵" aria-expanded="{{ learnerMenuOpen }}" aria-controls="learner-xp learner-actions" onClick="{{ toggleLearnerMenu }}">⋯</button>
+        <div id="learner-xp" class="student-xp" style="flex:1;min-width:150px">
           <div class="student-xp-label" style="display:flex;justify-content:space-between;font-size:11px;font-weight:800;color:#9a90c8"><span>{{ xp }} XP</span><span>{{ toNext }} XP 升級</span></div>
           <div class="student-xp-track" style="margin-top:5px;height:10px;border-radius:99px;background:#f0ecff;overflow:hidden">
             <div style="height:100%;border-radius:99px;background:linear-gradient(90deg,#7c5cff,#22c8d8);width:{{ levelPct }}%"></div>
@@ -1397,7 +1469,7 @@
         </div>
       </sc-if>
       <sc-if value="{{ isStudent }}" hint-placeholder-val="{{ true }}">
-        <div class="player-actions" style="display:flex;gap:8px">
+        <div id="learner-actions" class="player-actions" style="display:flex;gap:8px">
           <span class="home-coin" style="display:flex;align-items:center;gap:6px;background:#fff6e0;border:1px solid #ffe2ab;border-radius:99px;padding:8px 14px;font-size:15px;font-weight:900;color:#a06400">⭐ {{ coins }}</span>
           <button class="home-utility" onClick="{{ goSignin }}" title="簽到" aria-label="簽到" style="border:1px solid #ece7ff;background:#fbfaff;border-radius:99px;padding:8px 13px;font-size:13px;font-weight:900;color:#7c74a8;cursor:pointer;font-family:inherit;white-space:nowrap" style-hover="border-color:#c9bfff;color:#5b3fe0"><span aria-hidden="true">📅</span><span class="home-utility-label">簽到</span></button>
           <button class="home-utility" onClick="{{ goRank }}" title="排行" aria-label="排行" style="border:1px solid #ece7ff;background:#fbfaff;border-radius:99px;padding:8px 13px;font-size:13px;font-weight:900;color:#7c74a8;cursor:pointer;font-family:inherit;white-space:nowrap" style-hover="border-color:#c9bfff;color:#5b3fe0"><span aria-hidden="true">🏆</span><span class="home-utility-label">排行</span></button>
@@ -1722,18 +1794,21 @@
 
     <sc-if value="{{ isMap }}" hint-placeholder-val="{{ true }}">
       <div data-screen-label="闖關地圖" class="subject-world" style="--subject-world-image:url('{{ subjectWorldImage }}');--subject-world-accent:{{ subjectWorldAccent }}">
-        <div class="subject-world-toolbar"><details class="subject-world-filter" data-world="{{ subjectWorldTitle }}" open="open">
-        <summary aria-label="收折或展開科目與年級" title="收折或展開"></summary>
+        <div class="subject-world-toolbar"><details class="subject-world-filter" data-world="{{ subjectWorldTitle }}" open="{{ worldInitiallyOpen }}">
+        <summary aria-label="{{ worldFilterLabel }}" title="收折或展開"><span class="world-context"><b>{{ subjectWorldTitle }}</b>{{ worldContext }}</span></summary>
         <div class="subject-world-tabs">
           <sc-for list="{{ subjectTabs }}" as="sb" hint-placeholder-count="2">
-            <button data-active="{{ sb.active }}" onClick="{{ sb.go }}" style="border:1.5px solid {{ sb.border }};background:{{ sb.bg }};color:{{ sb.fg }};border-radius:99px;padding:10px 20px;font-size:14px;font-weight:900;font-family:inherit;cursor:pointer;display:flex;align-items:center;gap:7px"><span style="font-size:17px">{{ sb.icon }}</span>{{ sb.label }}</button>
+            <button data-active="{{ sb.active }}" aria-pressed="{{ sb.active }}" onClick="{{ sb.go }}" style="border:1.5px solid {{ sb.border }};background:{{ sb.bg }};color:{{ sb.fg }};border-radius:99px;padding:10px 20px;font-size:14px;font-weight:900;font-family:inherit;cursor:pointer;display:flex;align-items:center;gap:7px"><span style="font-size:17px">{{ sb.icon }}</span>{{ sb.label }}</button>
           </sc-for>
         </div>
-        <div class="subject-world-grades">
+        <div class="subject-world-grades" onClick="{{ finishWorldChoice }}">
           <sc-for list="{{ gradeTabs }}" as="g" hint-placeholder-count="2">
-            <button data-active="{{ g.active }}" onClick="{{ g.go }}" style="border:1.5px solid {{ g.border }};background:{{ g.bg }};color:{{ g.fg }};border-radius:99px;padding:8px 18px;font-size:14px;font-weight:900;font-family:inherit;cursor:pointer">{{ g.label }}</button>
+            <button data-active="{{ g.active }}" aria-pressed="{{ g.active }}" onClick="{{ g.go }}" style="border:1.5px solid {{ g.border }};background:{{ g.bg }};color:{{ g.fg }};border-radius:99px;padding:8px 18px;font-size:14px;font-weight:900;font-family:inherit;cursor:pointer">{{ g.label }}</button>
           </sc-for>
         </div>
+        <sc-if value="{{ showScienceClassicTerms }}">
+          <div class="world-compact-terms" onClick="{{ finishWorldChoice }}" role="group" aria-label="自然課程學期"><sc-for list="{{ scienceSemesterTabs }}" as="term" hint-placeholder-count="2"><button type="button" aria-pressed="{{ term.active }}" onClick="{{ term.go }}">{{ term.label }}</button></sc-for></div>
+        </sc-if>
         </details>
         <sc-if value="{{ showMathKnowledge }}" hint-placeholder-val="{{ false }}">
           <div class="math-mission-switch">
@@ -1762,6 +1837,7 @@
         <sc-if value="{{ showEnglishOriginal }}" hint-placeholder-val="{{ false }}">
           <div class="math-mission-switch language-map-switch">
             <div role="group" aria-label="選擇英文子單元呈現方式">
+              <button type="button" aria-pressed="{{ quizZhuyinEnabled }}" aria-label="{{ quizZhuyinAria }}" title="{{ quizZhuyinTitle }}" disabled="{{ quizZhuyinLoading }}" onClick="{{ toggleQuizZhuyin }}">ㄅ</button>
               <button type="button" onClick="{{ openEnglishOriginal }}">傳統</button>
               <button type="button" onClick="{{ openEnglishExploration }}">3D 探索</button>
             </div>
@@ -1783,27 +1859,16 @@
           {{ scienceMissionMap }}
         </sc-if>
         <sc-if value="{{ showScienceClassicTerms }}" hint-placeholder-val="{{ false }}">
-          <div class="math-mission-switch" role="group" aria-label="自然課程學期"><sc-for list="{{ scienceSemesterTabs }}" as="term" hint-placeholder-count="2"><button type="button" aria-pressed="{{ term.active }}" onClick="{{ term.go }}">{{ term.label }}</button></sc-for></div>
+          <div class="math-mission-switch world-wide-terms" role="group" aria-label="自然課程學期"><sc-for list="{{ scienceSemesterTabs }}" as="term" hint-placeholder-count="2"><button type="button" aria-pressed="{{ term.active }}" onClick="{{ term.go }}">{{ term.label }}</button></sc-for></div>
           <sc-if value="{{ scienceClassicNotice }}" hint-placeholder-val="{{ false }}"><p role="status">{{ scienceClassicNotice }} <button onClick="{{ retryScienceClassic }}">重新載入</button></p></sc-if>
         </sc-if>
         <div class="subject-world-grid">
-        <sc-if value="{{ showEnglishOriginal }}" hint-placeholder-val="{{ false }}">
-          <article class="subject-world-card english-original-unit subject-world-explore-card">
-            <div class="subject-world-card-head" style="display:flex;align-items:center;gap:12px">
-              <span class="subject-world-explore-icon language-card-icon" aria-hidden="true">📖</span>
-              <strong><ruby>英<rt aria-hidden="true" style="font-size:.45em">ㄧㄥ</rt></ruby><ruby>文<rt aria-hidden="true" style="font-size:.45em">ㄨㄣˊ</rt></ruby><ruby>課<rt aria-hidden="true" style="font-size:.45em">ㄎㄜˋ</rt></ruby><ruby>程<rt aria-hidden="true" style="font-size:.45em">ㄔㄥˊ</rt></ruby><ruby>延<rt aria-hidden="true" style="font-size:.45em">ㄧㄢˊ</rt></ruby><ruby>伸<rt aria-hidden="true" style="font-size:.45em">ㄕㄣ</rt></ruby></strong>
-            </div>
-            <div class="subject-world-card-bottom">
-              <button type="button" class="subject-battle-button" data-spark="true" onClick="{{ openEnglishOriginal }}"><span class="subject-battle-face"><span aria-hidden="true">✦</span>進入課程</span></button>
-            </div>
-          </article>
-        </sc-if>
           <sc-for list="{{ units }}" as="u" hint-placeholder-count="6">
-            <article class="subject-world-card" data-math-code="{{ u.displayCode }}" style="display:flex;flex-direction:column;gap:12px">
+            <article class="subject-world-card" data-unit-id="{{ u.id }}" data-math-code="{{ u.displayCode }}" style="display:flex;flex-direction:column;gap:12px">
               <div class="subject-world-card-head" style="display:flex;align-items:center;gap:12px">
                 <span style="width:52px;height:52px;border-radius:18px;display:grid;place-items:center;font-size:26px;background:{{ u.tint }}">{{ u.iconEl }}</span>
                 <div style="min-width:0">
-                  <strong style="display:block;font-size:17px;font-weight:900">{{ u.title }}</strong>
+                  <strong style="display:block;font-size:17px;font-weight:900">{{ u.heading }}</strong>
                   <span class="subject-world-card-sub" style="font-size:12px;font-weight:800">{{ u.sub }}</span>
                 </div>
                 <sc-if value="{{ u.showMastery }}" hint-placeholder-val="{{ true }}"><span style="margin-left:auto;min-width:38px;height:38px;padding:0 8px;border-radius:14px;display:grid;place-items:center;font-size:14px;font-weight:900;color:{{ u.masteryFg }};background:{{ u.masteryBg }};border:1.5px solid {{ u.masteryBorder }}">{{ u.masteryMark }}</span></sc-if>
@@ -1817,7 +1882,7 @@
               </div></sc-if>
               <div class="subject-world-card-progress-slot"><sc-if value="{{ u.showProgress }}" hint-placeholder-val="{{ true }}"><div class="subject-world-card-progress" style="border-radius:99px;overflow:hidden"><div style="height:100%;background:linear-gradient(90deg,var(--subject-world-accent),#59e5f2);width:{{ u.pct }}%"></div></div></sc-if></div>
               <div class="subject-world-card-extra {{ u.teachingClass }}">
-              <sc-for list="{{ u.teachingLinks }}" as="tl"><button type="button" data-math-teaching-open="{{ tl.lesson }}" data-math-teaching-max="{{ tl.max }}" style="min-height:44px" aria-label="{{ tl.label }}">{{ tl.label }}</button></sc-for>
+              <sc-for list="{{ u.teachingLinks }}" as="tl"><button type="button" data-math-teaching-open="{{ tl.lesson }}" data-math-teaching-max="{{ tl.max }}" onClick="{{ u.remember }}" style="min-height:44px" aria-label="{{ tl.label }}">{{ tl.label }}</button></sc-for>
               <sc-if value="{{ u.hasVideo }}" hint-placeholder-val="{{ false }}">
                 <button onClick="{{ u.watchVideo }}" style="margin-top:-4px;border:1.5px solid #ffd9ec;border-radius:16px;padding:10px;font-size:13px;font-weight:900;font-family:inherit;cursor:pointer;color:#c8447a;background:#fff5f9">🎬 教學影片</button>
               </sc-if>
@@ -5528,6 +5593,22 @@ function readMathMapView() {
   catch { return "classic"; }
 }
 
+// The outer list uses the same audited Chinese readings as the extension.
+function EnglishUnitHeading({ title }) {
+  const [dictionary, setDictionary] = React.useState(() => window.LPEnglishZhuyin);
+  React.useEffect(() => {
+    if (dictionary) return;
+    let active = true;
+    import("./modules/english-original/english-zhuyin.js").then(() => {
+      if (active) setDictionary(window.LPEnglishZhuyin);
+    }).catch(() => {}); // Keep the plain title if offline.
+    return () => { active = false; };
+  }, [dictionary]);
+  return dictionary && window.LPQuizReadings?.renderText
+    ? React.createElement("span", { "aria-label": title }, window.LPQuizReadings.renderText(title, React, dictionary.tokens))
+    : title;
+}
+
 function MathMissionMap(props) {
   const [View, setView] = React.useState(null);
   const [failed, setFailed] = React.useState(false);
@@ -5535,7 +5616,7 @@ function MathMissionMap(props) {
   React.useEffect(() => {
     setFailed(false);
     let active = true;
-    import("./modules/math-mission-map/view.mjs?v=20261115-walk-zoom-v1" + (attempt ? "&retry=" + attempt : "")).then(
+    import("./modules/math-mission-map/view.mjs?v=20261212-lesson-path" + (attempt ? "&retry=" + attempt : "")).then(
       ({ createMissionMapView }) => { if (active) setView(() => createMissionMapView(React)); },
       () => { if (active) setFailed(true); }
     );
@@ -5544,8 +5625,7 @@ function MathMissionMap(props) {
   if (View) return React.createElement(View, props);
   return React.createElement("p", { className: "math-mission-loading", role: "status" },
     failed ? "探索地圖暫時無法載入。" : "正在準備探索地圖…",
-    failed && React.createElement("button", { type: "button", onClick: () => setAttempt(value => value + 1) }, "重試"),
-    failed && React.createElement("button", { type: "button", onClick: props.onClassic }, "切回傳統"));
+    failed && React.createElement("button", { type: "button", onClick: () => setAttempt(value => value + 1) }, "重試"));
 }
 
 const SCIENCE_MAP_VIEW_KEY = "learning-planet:science-map-view";
@@ -5601,8 +5681,11 @@ class Component extends DCLogic {
     const learnerId=s.currentId,grade=s.grade,generation=this.sessionGeneration||0,request=(this.englishOriginalRequest||0)+1;
     this.englishOriginalRequest=request;this.englishOriginalOpening=true;
     const isActive=()=>this.englishOriginalRequest===request&&this.state.screen==="map"&&this.state.subject==="english"&&!this.state.teacher&&this.state.currentId===learnerId&&this.state.grade===grade&&(this.sessionGeneration||0)===generation;
-    try { const {openEnglishOriginal}=await import("./modules/english-original/launch.mjs?v=20261210-english-unit-r35");if(!isActive())return;
-      let dismissed=false;const close=await openEnglishOriginal({learnerId,grade,isActive,initialView,onClose:()=>{dismissed=true;if(this.englishOriginalRequest===request)this.englishOriginalClose=null;}});
+    try { const {openEnglishOriginal}=await import("./modules/english-original/launch.mjs?v=20261212-lesson-path");if(!isActive())return;
+      let dismissed=false;const close=await openEnglishOriginal({learnerId,grade,isActive,initialView,
+        initialZhuyin:this.state.quizZhuyin,
+        onZhuyinChange:enabled=>{if(isActive()&&enabled!==this.state.quizZhuyin)this.toggleQuizZhuyin();},
+        onClose:()=>{dismissed=true;if(this.englishOriginalRequest===request)this.englishOriginalClose=null;}});
       if(!dismissed&&isActive())this.englishOriginalClose=close;else await close?.();
     }catch(e){if(isActive())this.flash("英文原創課程暫時無法開啟，請重試。");}
     finally{if(this.englishOriginalRequest===request)this.englishOriginalOpening=false;}
@@ -5661,7 +5744,7 @@ class Component extends DCLogic {
     vocabHint: "", vocabHintColor: "#b3a9d8",
     speechMuted: readSpeechMuted(),
     autoNext: readAutoNext(),
-    loginLaunching: false, loginVerified: false, loginSuccessStudentId: null,
+    rocketInFlight: false, loginVerified: false, loginSuccessStudentId: null, learnerMenuOpen: false,
     studentLoginAccount: "", studentLoginPassword: "", studentLoginError: "",
     teacherLoginOpen: false, teacherLoginAccount: "", teacherLoginPassword: "", teacherLoginError: "",
     passwordRecoveryOpen: false, passwordRecoveryRole: "student", passwordRecoveryAccount: "",
@@ -5952,6 +6035,13 @@ class Component extends DCLogic {
     const previousScreen = this.lastResourceScreen ?? prevState?.screen;
     this.lastResourceScreen = this.state.screen;
     if (previousScreen !== this.state.screen) {
+      if (this.state.learnerMenuOpen) this.setState({ learnerMenuOpen: false });
+      clearTimeout(this.rocketCleanup);
+      if (this.state.rocketInFlight) {
+        // Cosmetic cleanup only: the student route and all controls are already live.
+        if (this.state.screen === "home") this.rocketCleanup = setTimeout(() => this.setState({rocketInFlight:false}), 1250);
+        else this.setState({rocketInFlight:false});
+      }
       if (/^english/.test(previousScreen||''))window.LPEnglishVocabulary?.stopRecording();
       if(previousScreen === 'englishLibrary')window.LPEnglishVocabulary?.cancel();
       if (previousScreen === 'plantWaterLab') this.clearPlantTimers();
@@ -6009,6 +6099,7 @@ class Component extends DCLogic {
     clearTimeout(this.memoryResolveTimer);
     clearTimeout(this.divLessonTimer);
     clearTimeout(this.loginLaunchTimer);
+    clearTimeout(this.rocketCleanup);
     clearTimeout(this.cloudRosterTimer);
     if (this.cloudRosterUnsubscribe) this.cloudRosterUnsubscribe();
     if (this.cloudStudentUnsubscribe) this.cloudStudentUnsubscribe();
@@ -6025,7 +6116,7 @@ class Component extends DCLogic {
   }
 
   launchStudentLogin(studentId) {
-    if (this.state.loginLaunching || this.state.loginVerified) return;
+    if (this.state.screen !== "login" || this.state.loginVerified) return;
     requestAppFullscreen();
     clearTimeout(this.loginLaunchTimer);
     const now = new Date().toISOString();
@@ -6036,10 +6127,10 @@ class Component extends DCLogic {
       students: state.students.map((student) => student.id === studentId ? Object.assign({}, student, { profile: Object.assign({}, student.profile, { lastLoginAt: now }) }) : student),
     }), () => {
       this.loginLaunchTimer = setTimeout(() => {
-        this.setState({ loginVerified: false, loginLaunching: true }, () => {
-          this.loginLaunchTimer = setTimeout(() => {
-            this.setState({ screen: "home", currentId: studentId, teacher: false, slot: "hair", shopCat: "hair", loginLaunching: false, loginSuccessStudentId: null, studentLoginPassword: "" });
-          }, 3000);
+        this.setState({
+          screen: "home", currentId: studentId, teacher: false, slot: "hair", shopCat: "hair",
+          loginVerified: false, loginSuccessStudentId: null, studentLoginPassword: "",
+          rocketInFlight: !window.matchMedia("(prefers-reduced-motion: reduce)").matches,
         });
       }, 2000);
     });
@@ -6754,7 +6845,7 @@ class Component extends DCLogic {
     this.setState({ quizZhuyinLoading: true, quizZhuyinError: false });
     try {
       const attempt = this.quizReadingsFailures || 0;
-      const readings = await import("./modules/quiz-readings.mjs" + (attempt ? "?lp-retry=" + attempt : ""));
+      const readings = await import("./modules/quiz-readings.mjs?v=20261212-lesson-path" + (attempt ? "&lp-retry=" + attempt : ""));
       await readings.load();
       window.LPQuizReadings = readings;
       this.setState({ quizZhuyin: true, quizZhuyinLoading: false });
@@ -8862,6 +8953,10 @@ class Component extends DCLogic {
   }
 
   async startUnit(id) {
+    if (this.state.subject === "english" && id === "e-original-g" + this.state.grade && this.state.grade <= 6) return this.openEnglishOriginal();
+    if (this.state.subject === "math" && this.state.mathMapView === "mission" && MATH_UNITS.some(u => u.grade === this.state.grade && u.id === id)) {
+      this.mathMissionFocus.set(this.state.currentId + ":" + this.state.grade, id);
+    }
     if (this.state.subject === "science" && /^s-(kh|na)-g[1-6]-t[12]-u\d+$/.test(String(id))) { await this.openScienceCurriculumCandidate(id); return; }
     if (this.state.subject === "science" && this.isLegacyScienceCandidate(id)) { await this.openScienceCurriculumCandidate(id); return; }
     if (/^s-nature-planet-candidate-g[1-6]$/.test(String(id))) { await this.openNaturePlanetCandidate(); return; }
@@ -10627,7 +10722,15 @@ class Component extends DCLogic {
     const scienceCurriculumCandidate = s.subject === "science" && window.LPScienceRollout?.enabled === true;
     const subjectUnits = s.subject === "math" ? [...MATH_UNITS,...MATH_EXPLORE_UNITS].sort((a,b)=>a.grade-b.grade||a.displayOrder-b.displayOrder) : s.subject === "english" ? EN_UNITS : s.subject === "science" ? SCI_UNITS.concat(scienceCurriculumCandidate ? (s.scienceClassicCatalogs?.[s.grade+":"+(s.scienceSemester || 1)] || []) : []) : s.subject === "experiment" ? EXPERIMENT_UNITS : CH_UNITS;
     const gradeWords = this.gradeWords(s.grade);
-    const worldUnits = subjectUnits.filter((u) => s.subject === "experiment" || u.grade === s.grade).map((u) => {
+    const showEnglishOriginal = s.screen === "map" && s.subject === "english" && !s.teacher && !!s.currentId && s.students.some(x=>x.id===s.currentId) && s.grade <= 6;
+    const gradeUnits = subjectUnits.filter((u) => s.subject === "experiment" || u.grade === s.grade);
+    // This is an entry, not another quiz: keep it out of mastery, weekly exams and assignment pools.
+    if (showEnglishOriginal) gradeUnits.unshift({
+      id: "e-original-g" + s.grade, grade: s.grade, kind: "english-original",
+      title: "英文課程延伸", sub: ["", "一", "二", "三", "四", "五", "六"][s.grade] + "年級 · 8 課聽說讀寫",
+      art: "images/english-generated-v1/book.webp", tint: "#eafbfd",
+    });
+    const worldUnits = gradeUnits.map((u) => {
       const isLib = u.kind === "library";
       const isIntegratedUnit = u.kind === "curriculum-unit";
       const progress = isIntegratedUnit ? this.scienceClassicProgress?.(u, localStorage, s.currentId) : null;
@@ -10635,8 +10738,13 @@ class Component extends DCLogic {
       const isCurriculumCandidate = u.kind === "curriculum-candidate" || isNatureCandidate || isIntegratedUnit;
       const isLegacyScienceCandidate = this.isLegacyScienceCandidate(u.id);
       const isExperiment = u.kind === "experiment";
-      const isPhonics = u.kind === "english-phonics";
-      const round = isLib || isExperiment || isCurriculumCandidate ? 0 : dailyMasteryRound(p, u.id);
+      const isOriginal = u.kind === "english-original";
+      const isPractice = isOriginal || u.kind === "english-phonics";
+      const remember = () => {
+        if (!showMathMissionMap) return;
+        this.mathMissionFocus.set(missionFocusKey, u.id);
+      };
+      const round = isLib || isExperiment || isCurriculumCandidate || isOriginal ? 0 : dailyMasteryRound(p, u.id);
       const atLimit = !isLegacyScienceCandidate && !isCurriculumCandidate && !isExperiment && round >= 3;
       const difficulty = Math.max(1, Math.min(3, Number(u.difficulty) || 1));
       const subjectPlanet = { math: "images/home/planets/math-planet-v1.jpg", chinese: "images/home/planets/chinese-planet-v1.jpg", english: "images/home/planets/english-planet-v1.jpg", experiment: "images/home/planets/experiment-planet-v1.jpg" }[s.subject];
@@ -10644,29 +10752,32 @@ class Component extends DCLogic {
       const iconEl = /^s\d/.test(u.id) ? SCI_ICON_EL(u.icon, 34) : React.createElement("img", { src: unitArt || subjectPlanet || "images/home/planets/experiment-planet-v1.jpg", alt: "", style: { width: 54, height: 54, objectFit: "contain", filter: "drop-shadow(0 5px 6px rgba(38,50,112,.2))" } });
       return {
         id: u.id, art: unitArt || subjectPlanet, round, atLimit, difficulty,
+        heading: s.subject === "english" && s.quizZhuyin ? React.createElement(EnglishUnitHeading, {title: u.title}) : u.title,
         icon: u.icon, iconEl, tint: u.tint, title: u.title, sub: u.sub, displayCode: u.displayCode || "", showStart: u.kind !== "math-explore",
         pct: isLib ? 100 : isExperiment ? 0 : Math.round(round / 3 * 100),
         stars: isLib || isExperiment || isCurriculumCandidate ? [] : [0, 1, 2].map((i) => ({ opacity: i < difficulty ? 1 : .28, gray: i < difficulty ? 0 : 1 })),
-        showMastery: !isCurriculumCandidate && u.kind !== "math-explore" && u.kind !== "english-story-library" && !isExperiment && !isPhonics,
-        showStatus: isIntegratedUnit || !isCurriculumCandidate && u.kind !== "math-explore" && u.kind !== "english-story-library" && !isExperiment && !isPhonics,
-        showProgress: !isCurriculumCandidate && u.kind !== "math-explore" && u.kind !== "english-story-library" && !isExperiment && !isPhonics,
+        showMastery: !isCurriculumCandidate && u.kind !== "math-explore" && u.kind !== "english-story-library" && !isExperiment && !isPractice,
+        showStatus: isIntegratedUnit || !isCurriculumCandidate && u.kind !== "math-explore" && u.kind !== "english-story-library" && !isExperiment && !isPractice,
+        showProgress: !isCurriculumCandidate && u.kind !== "math-explore" && u.kind !== "english-story-library" && !isExperiment && !isPractice,
         masteryMark: isLib ? "字庫" : isExperiment ? "" : masteryRoman(round),
         masteryBg: round ? "#e6f7ee" : "#fbfaff",
         masteryFg: round ? "#1d7a55" : "#b3a9d8",
         masteryBorder: round ? "#9fe3c4" : "#ece7ff",
         stateLabel: isIntegratedUnit ? (progress?.hasActive ? "練習進行中" : progress?.completed ? "已完成 " + progress.completed + " 回 · 答對 " + progress.totalCorrect + "/" + progress.totalAnswers + " 題" : "尚未開始練習") : isLegacyScienceCandidate ? (round ? "原版今日完成 " + masteryRoman(round) + " · 練習另存" : "練習另存，不改原版成績") : isCurriculumCandidate ? "" : isLib ? gradeWords.length + " 個字" : isExperiment ? "" : atLimit ? "今日已完成上限" : round ? "今日完成 " + masteryRoman(round) : "今日未開始",
         stateColor: isLib || round ? "#35c98a" : "#b3a9d8",
-        btnLabel: isIntegratedUnit ? (progress?.hasActive ? "繼續練習" : "開始10題練習") : isNatureCandidate ? "開啟自然3D地圖" : isCurriculumCandidate ? "開啟單元練習" : isLegacyScienceCandidate ? "開始10題練習" : u.kind === "english-story-library" ? "進入單字" : isPhonics ? "開始練習" : isLib ? "進入學習庫" : isExperiment ? "進入實驗室" : atLimit ? "今日改練其他單元" : round ? "挑戰第 " + masteryRoman(round + 1) + " 輪" : "開始第 I 輪",
+        btnLabel: isIntegratedUnit ? (progress?.hasActive ? "繼續練習" : "開始10題練習") : isNatureCandidate ? "開啟自然3D地圖" : isCurriculumCandidate ? "開啟單元練習" : isLegacyScienceCandidate ? "開始10題練習" : u.kind === "english-story-library" ? "進入單字" : isPractice ? "開始練習" : isLib ? "進入學習庫" : isExperiment ? "進入實驗室" : atLimit ? "今日改練其他單元" : round ? "挑戰第 " + masteryRoman(round + 1) + " 輪" : "開始第 I 輪",
         btnBg: atLimit ? "#ece9f5" : "linear-gradient(90deg,#7c5cff,#22c8d8)",
         btnFg: atLimit ? "#9a90c8" : "#fff",
+        remember,
         start: () => this.startUnit(u.id),
         teachingLinks: s.subject === "math" ? (u.concept ? ["concept-" + u.id] : u.foundation ? ["foundation-" + u.id] : u.teaching ? [u.teaching] : ({ u105: ["geo-shapes"], u29: ["geo-shapes"], u31: ["geo-space"], u32: ["geo-space"], u54: ["geo-volume"], u55: ["capacity"], u45: ["frac-add"], u46: ["frac-sub"], u16: ["mul"], u6: ["mul"], u108: ["ten"], u14: ["add"], u20: ["add"], u15: ["sub"], u21: ["sub"], u5: ["add", "sub"], u37: ["add", "sub"], u9: ["division"] }[u.id] || [])).map((lesson) => ({lesson, max: ["u14", "u15"].includes(u.id) ? 50 : 99, label: u.foundation ? "先看教學" : "先看教學 · " + ({"geo-area":"面積","geo-shapes":"形狀與立體","geo-count":"數積木","geo-space":"空間","geo-volume":"體積","geo-capacity":"容積與容量",capacity:"容積與容量",ten:"湊十",add:"加法",sub:"減法",mul:"乘法","frac-add":"分數加法","frac-sub":"分數減法",division:"長除法"}[lesson])})) : [],
         teachingClass: u.foundation || u.teaching ? "has-teaching" : s.subject === "math" && ["u105","u29","u31","u32","u54","u55","u45","u46","u16","u6","u108","u14","u20","u15","u21","u5","u37","u9"].includes(u.id) ? "has-teaching" : "",
         hasVideo: !!VIDEO_LIB[u.id],
-        watchVideo: () => this.startVideo(u.id, "map"),
+        watchVideo: () => { remember(); return this.startVideo(u.id, "map"); },
         hasLesson: ["u40", "u41", "u42", "u47", "u48", "u49", "u50", "u51", "u52", "u53", "u54", "u55", "u56", "u57", "u58", "u59", "u60", "u61", "u62", "s1", "s2", "s3", "s4", "s5", "s9", "s10", "s11", "s12", "s13", "s14", "s15", "s16", "s17", "s18"].indexOf(u.id) >= 0,
         lessonLabel: "📺 老師示範",
         lesson: () => {
+          remember();
           if (u.id === "u47") return this.startVertLesson("add", 1);
           if (u.id === "u48") return this.startVertLesson("sub", 1);
           if (u.id === "u49") return this.startVertLesson("mul", 1);
@@ -10726,15 +10837,22 @@ class Component extends DCLogic {
     const mathPresenterClass = s.locked ? (s.lastRight ? "is-correct" : "is-wrong") : (s.mathChoice !== null && s.mathChoice !== undefined) ? "is-ready" : mathPresenterWelcoming ? "is-welcome" : s.timeLeft <= 5 ? "is-urgent" : "is-thinking";
     const mathPresenterLead = s.locked ? (s.lastRight ? "答對了，太棒了！" : "沒關係，我們再試一次") : (s.mathChoice !== null && s.mathChoice !== undefined) ? "答案收到，準備確認" : mathPresenterWelcoming ? "歡迎登艦，一起解題！" : s.timeLeft <= 5 ? "先排除不可能的選項" : "主播提示";
     const mathPresenterAudio = s.locked ? (s.lastRight ? "audio/math-presenter/v1/correct-v1.mp3" : "audio/math-presenter/v1/wrong-v1.mp3") : (s.mathChoice !== null && s.mathChoice !== undefined) ? "audio/math-presenter/v1/ready-v1.mp3" : mathPresenterWelcoming ? "audio/math-presenter/v1/welcome-v1.mp3" : s.timeLeft <= 5 ? "audio/math-presenter/v1/urgent-v1.mp3" : mathPresenterHintAudio(q);
+    const compactWorld = window.matchMedia("(max-width: 700px)").matches;
+    const worldContext = s.subject === "experiment" ? "" :
+      (["", "小一", "小二", "小三", "小四", "小五", "小六", "繪本單字"][s.grade] || "") +
+      (showScienceMapSwitch && !showScienceMissionMap ? (s.scienceSemester === 2 ? "下學期" : "上學期") : "");
     const moduleWorldSubject = (s.screen === "quiz" || s.screen === "result") ? (s.quizSubject || s.subject) : s.subject;
+    const subjectWorldTitle = ({ math: "數學", chinese: "國文", english: "英文", science: "自然", experiment: "實驗" })[moduleWorldSubject] || "數學";
     const isCosmosHub = ["signin", "rank", "achieve"].includes(s.screen);
     const profileIdentity = me ? studentIdentityCard(me) : { englishName: "", classZh: "", classEn: "" };
     const profileAvatarIndex = Math.max(0, Math.min(23, Number(p.cardAvatarIndex) || 0));
     const vals = {
       isLogin: s.screen === "login",
       isApp: s.screen !== "login",
-      loginTransitionClass: s.loginLaunching ? "launching" : s.loginVerified ? "verified" : "",
-      loginAriaBusy: s.loginLaunching || s.loginVerified ? "true" : "false",
+      loginTransitionClass: s.loginVerified ? "verified" : "",
+      loginAriaBusy: s.loginVerified ? "true" : "false",
+      showLoginRocket: s.screen === "login" || (s.screen === "home" && s.rocketInFlight),
+      rocketFlightClass: s.rocketInFlight ? "in-flight" : "",
       showAppChrome: !isExperimentLabScreen && !isFocusedLearningScreen,
       appShellClass: isExperimentLabScreen ? "lab-focus" : isFocusedLearningScreen ? ("module-focus" + (s.screen === "quiz" && s.quizSubject === "math" ? " math-quiz-focus" : isLanguageFocus ? " language-quiz-focus" : "")) : ["gacha", "collection"].includes(s.screen) ? "gacha-focus" : s.screen === "home" ? "home-focus" : isCosmosHub ? "cosmos-focus" : s.screen === "profile" ? "profile-focus" : s.screen === "map" ? "subject-focus" : s.screen === "teacher" ? "admin-focus" : "",
       isCosmosHub,
@@ -11443,7 +11561,7 @@ class Component extends DCLogic {
           this.setState({ firebaseConfigError: "JSON 格式錯誤，請確認貼上的內容格式。" });
         }
       },
-      showLoginSuccess: !!(s.loginVerified || s.loginLaunching),
+      showLoginSuccess: !!s.loginVerified,
       loginSuccessAvatar: (() => { const student = s.students.find((candidate) => candidate.id === s.loginSuccessStudentId); return student ? studentAvatarImage(student.profile && student.profile.cardAvatarIndex) : studentAvatarImage(0); })(),
       loginSuccessName: (() => { const student = s.students.find((candidate) => candidate.id === s.loginSuccessStudentId); return student ? student.name + " · " + studentIdentityCard(student).englishName : ""; })(),
       loginTeacher: () => this.setState({ teacherLoginOpen: true, teacherLoginError: "" }),
@@ -11501,7 +11619,7 @@ class Component extends DCLogic {
         if (window.LearningPlanetFirebase && window.LearningPlanetFirebase.logout) {
           window.LearningPlanetFirebase.logout().catch(() => {});
         }
-        this.setState({ students: [], classes: [], teacherConfig: {version:2,teachers:[]}, screen: "login", currentId: null, teacher: false, currentTeacherId: "", editingTeacherId: teacherById(this.state.teacherConfig, "").id, loginLaunching: false, loginVerified: false, loginSuccessStudentId: null, studentLoginPassword: "", teacherLoginPassword: "", showStudentLoginPassword: false, showTeacherLoginPassword: false });
+        this.setState({ students: [], classes: [], teacherConfig: {version:2,teachers:[]}, screen: "login", currentId: null, teacher: false, currentTeacherId: "", editingTeacherId: teacherById(this.state.teacherConfig, "").id, rocketInFlight: false, loginVerified: false, loginSuccessStudentId: null, studentLoginPassword: "", teacherLoginPassword: "", showStudentLoginPassword: false, showTeacherLoginPassword: false });
       },
 
       user: s.teacher || !me ? (() => { const teacher = teacherById(s.teacherConfig, s.currentTeacherId); return { name: teacher.name, seat: teacher.role === "admin" ? "管理者" : "一般教師", face: normalizeTeacherFace(teacher.face, 0), tint: teacher.tint || "#dff5ff" }; })() : { name: me.name, seat: me.seat, face: me.face, tint: me.tint },
@@ -11572,6 +11690,17 @@ class Component extends DCLogic {
       speechMuteOpacity: 1,
       speechMuteFilter: s.speechMuted ? "invert(26%) sepia(58%) saturate(2000%) hue-rotate(310deg) brightness(88%)" : "none",
       toggleSpeechMute: () => this.toggleSpeechMute(),
+      learnerMenuOpen: String(!!s.learnerMenuOpen),
+      toggleLearnerMenu: () => this.setState(st => ({learnerMenuOpen:!st.learnerMenuOpen})),
+      dismissLearnerMenu: e => {
+        if (s.learnerMenuOpen && !e.target.closest(".learner-more")) this.setState({learnerMenuOpen:false});
+      },
+      escapeLearnerMenu: e => {
+        if (s.learnerMenuOpen && e.key === "Escape") {
+          e.currentTarget.querySelector(".learner-more")?.focus();
+          this.setState({learnerMenuOpen:false});
+        }
+      },
       goHome: go("home"),
       goProfile: () => this.setState({ screen: "profile", profileAccountDraft: me ? studentLoginAccount(me).toLowerCase() : "", profileAccountError: "", profileAccountBusy: false }),
       homeBg: s.screen === "home" ? "#2b1f57" : "#fbfaff",
@@ -11594,7 +11723,16 @@ class Component extends DCLogic {
       ].map((c) => Object.assign({}, c, { go: () => this.setState({ screen: "map", subject: c.key, grade: c.key === "chinese" && s.grade > 2 ? 2 : c.key === "science" ? Math.max(window.LPScienceRollout?.enabled === true ? 1 : 3, Math.min(6, s.grade)) : c.key === "english" ? s.grade : Math.min(6, s.grade) }) })),
       subjectWorldImage: ({ math: "images/home/planets/math-planet-v1.jpg", chinese: "images/home/planets/chinese-planet-v1.jpg", english: "images/home/planets/english-planet-v1.jpg", science: "images/home/learning-planet-hero-v1.jpg", experiment: "images/home/planets/experiment-planet-v1.jpg" })[moduleWorldSubject] || "images/home/planets/math-planet-v1.jpg",
       subjectWorldAccent: ({ math: "#9f79ff", chinese: "#ffb454", english: "#56d7ff", science: "#8c7cff", experiment: "#48e7c9" })[moduleWorldSubject] || "#9f79ff",
-      subjectWorldTitle: ({ math: "數學", chinese: "國文", english: "英文", science: "自然", experiment: "實驗" })[moduleWorldSubject] || "數學",
+      subjectWorldTitle,
+      worldInitiallyOpen: !compactWorld,
+      worldContext,
+      worldFilterLabel: compactWorld ? "切換科目與年級：" + subjectWorldTitle + worldContext : "收折或展開科目與年級",
+      finishWorldChoice: e => {
+        if (!compactWorld || !e.target.closest("button")) return;
+        const details = e.currentTarget.closest("details");
+        details.open = false;
+        details.querySelector("summary").focus({preventScroll:true});
+      },
       subjectTabs: [
         { key: "math", icon: "🧮", label: "數學" },
         { key: "chinese", icon: "📖", label: "國文" },
@@ -11674,7 +11812,7 @@ class Component extends DCLogic {
       signedToday: hasSignedToday(p),
       signToday: () => this.signToday(),
 
-      showEnglishOriginal: s.screen === "map" && s.subject === "english" && !s.teacher && !!s.currentId && s.students.some(x=>x.id===s.currentId) && s.grade <= 6,
+      showEnglishOriginal,
       openEnglishOriginal: ()=>this.openEnglishOriginal(),
       openEnglishExploration: ()=>this.openEnglishOriginal("map"),
       showChallengeRules: s.subject !== "experiment",

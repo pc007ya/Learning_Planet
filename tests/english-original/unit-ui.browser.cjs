@@ -29,7 +29,7 @@ const server=http.createServer((q,r)=>{
  const browser=await chromium.launch({executablePath:process.env.LP_TEST_CHROME||undefined,args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
  try{
   fs.mkdirSync('qa/english-original-ui',{recursive:true});
-  for(const [name,width,height]of[['desktop',1165,800],['tablet',768,1024],['phone',390,844]]){
+  for(const [name,width,height]of[['compact',375,667],['phone',390,844],['tablet',768,1024],['desktop',1165,800]]){
    const page=await browser.newPage({viewport:{width,height},hasTouch:name!=='desktop'});
    const errors=[];page.on('pageerror',e=>errors.push(e.message));
    await page.addInitScript(()=>{
@@ -40,6 +40,8 @@ const server=http.createServer((q,r)=>{
    const course=page.frameLocator('dialog iframe');
    await course.locator('#lessonList .card').first().waitFor();
    assert.equal(await course.locator('#content').isHidden(),true);
+   assert(await course.locator('#lessonList .card button').first().evaluate(button=>button.getBoundingClientRect().bottom<=innerHeight));
+   assert(await course.locator('html').evaluate(e=>e.scrollWidth<=innerWidth));
    await course.locator('#lessonList .card button').first().click();
    await course.locator('#content>h2').first().waitFor();
    const ruby=course.locator('ruby.english-zhuyin'),
@@ -60,6 +62,10 @@ const server=http.createServer((q,r)=>{
    assert.equal(await toggle.locator('ruby').count(),0);
    const lesson=course.locator('#content>h2');
    assert.equal(await lesson.textContent(),'Hello, My Classroom');
+   assert(await course.locator('#navigation').isHidden());
+   assert(await course.locator('#gradeTabs').isHidden());
+   assert(await course.locator('#returnEnglishMap').evaluate(button=>button.getBoundingClientRect().bottom<=innerHeight));
+   await course.locator('#returnEnglishMap').click();
    await course.locator('#gradeTabs [data-grade="6"]').click();
    await course.locator('#gradeTabs [data-grade="6"][aria-pressed="true"]').waitFor();
    assert.equal(await course.locator('#content').isHidden(),true);
@@ -68,6 +74,7 @@ const server=http.createServer((q,r)=>{
    assert(await ruby.count()>100);
    await toggle.click();
    assert.equal(await ruby.count(),0);
+   await course.locator('#returnEnglishMap').click();
    await course.locator('#mapView').click();
    await course.locator('#mapStage[data-renderer=webgl] canvas').waitFor({timeout:20000});
    assert.equal(await course.locator('#mapNotice').textContent(),'');
@@ -87,6 +94,6 @@ const server=http.createServer((q,r)=>{
    assert.deepEqual(errors,[]);
    await page.close();
   }
-  console.log('PASS actual launcher + guarded course, synthetic auth: three sizes, default off, live toggle, compact 3D and actual outer logo hit.');
+  console.log('PASS actual launcher + guarded course, synthetic auth: four sizes, default off, live toggle, compact 3D and actual outer logo hit.');
  }finally{await browser.close();server.close();}
 })().catch(e=>{console.error(e);server.close();process.exitCode=1});

@@ -20,8 +20,8 @@ export function tokens(text) {
   return readingTokens(String(text), { singleReadings: singleReadings || {} });
 }
 
-function renderText(text, React) {
-  return tokens(text).map(({ char, reading }, index) => {
+export function renderText(text, React, tokenize = tokens) {
+  return tokenize(text).map(({ char, reading }, index) => {
     if (!reading) return char;
     const tone = reading.match(/[ˊˇˋ˙]/)?.[0] || '';
     return React.createElement('ruby', { key: index, className: 'quiz-reading', 'aria-label': char },

@@ -172,7 +172,7 @@ export function createMissionMapView(React) {
     React.useEffect(() => {
       let active = true;
       setFailed(false);
-      const path = './v11-host/view.mjs?v=20261115-walk-zoom-v1';
+      const path = './v11-host/view.mjs?v=20261212-lesson-path';
       import(path + (attempt ? '&retry=' + attempt : '')).then(module => {
         if (active) setView(() => module.createV11PlanetView(React));
       }).catch(() => { if (active) setFailed(true); });
@@ -181,8 +181,7 @@ export function createMissionMapView(React) {
     if (View) return h(View, {...props,key:props.grade});
     return h('p', {className:'math-mission-loading',role:'status'},
       failed ? '探索地圖載入失敗。' : '正在準備'+GRADE_NAMES[props.grade]+'星球…',
-      failed && h('button', {type:'button',onClick:()=>setAttempt(value=>value+1)}, '重試'),
-      failed && h('button', {type:'button',onClick:props.onClassic}, '切回傳統'));
+      failed && h('button', {type:'button',onClick:()=>setAttempt(value=>value+1)}, '重試'));
   }
   return props => h(usesV11Planet(props.grade) ? GradeOneMap : MissionMapView, props);
 }
