@@ -64,7 +64,7 @@ it('does not fetch staff code if the account changes during the first claims ref
 });
 it('cleans a lab on browser navigation even when the DC host omits prevState',()=>{
  const cleanup=vi.fn();
- const update=componentMethod('componentDidUpdate',{window:{},document:{body:{dataset:{}}},saveStudentProfiles:vi.fn()});
+ const update=componentMethod('componentDidUpdate',{window:{},document:{body:{dataset:{}}},saveStudentProfiles:vi.fn(),setTimeout:vi.fn(),clearTimeout:vi.fn()});
  const owner:any={state:{screen:'plantWaterLab',students:[]},props:{},loadLearningData:async()=>{},queueCloudStudentProgressSync:vi.fn(),clearPlantTimers:cleanup};
  update.call(owner,{});expect(cleanup).not.toHaveBeenCalled();
  owner.state={...owner.state,screen:'map'};update.call(owner,{});expect(cleanup).toHaveBeenCalledOnce();
