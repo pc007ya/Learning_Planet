@@ -1,11 +1,11 @@
 import { waitForOverlayHistory } from './overlay-history.mjs';
 import { claimRootOverlay } from './overlay-owner.mjs';
-import { openNaturePlanet } from '../nature-planet/launch.mjs?v=20261115-walk-zoom-v2&life=20261129-v1&labels=20261209-v1&perf=20261210-v1&unit=20261210-v1&scene=20261210-v1&panel=20261212-shared-map-panel';
+import { openNaturePlanet } from '../nature-planet/launch.mjs?v=20261115-walk-zoom-v2&life=20261129-v1&labels=20261209-v1&perf=20261210-v1&unit=20261210-v1&scene=20261210-v1&panel=20261212-world-readings';
 import { isScienceCurriculumEnabled } from './rollout.mjs';
 
 let session = null;
 /** The map owns exploration; its explicitly owned child owns local records. */
-export async function openNaturePracticePlanet({ grade = 1, publisher = '康軒', semester = 1, learnerId = 'preview', catalog, isActive = () => true, onClose, onOpen, container = null, onClassic, initialExploration, onExplorationChange, onFiltersChange, onReward, onSpeechMuteChange } = {}) {
+export async function openNaturePracticePlanet({ grade = 1, publisher = '康軒', semester = 1, learnerId = 'preview', catalog, isActive = () => true, onClose, onOpen, container = null, onClassic, initialExploration, onExplorationChange, onFiltersChange, onReward, onSpeechMuteChange, getReadingTokens } = {}) {
   if (!isScienceCurriculumEnabled()) throw Error('自然星球暫時未開放。');
   await waitForOverlayHistory(window);
   if (session && (session.closing || !session.isActive())) await session.close();
@@ -42,7 +42,7 @@ export async function openNaturePracticePlanet({ grade = 1, publisher = '康軒'
   session = current; owner.publishClose(close);
   try { onOpen?.(close); } catch (error) { resolveMapHandle(null); finish(); throw error; }
   try {
-    mapClose = await openNaturePlanet({ grade, publisher, semester, catalog, container, onClassic, initialExploration, onExplorationChange, onFiltersChange,
+    mapClose = await openNaturePlanet({ grade, publisher, semester, catalog, container, onClassic, getReadingTokens, initialExploration, onExplorationChange, onFiltersChange,
       // While a child is open, it checks identity and closes its history first.
       isActive: () => !closed && (childOpen || (!closing && owner.isActive())),
       onOpen: handle => { mapClose = handle; resolveMapHandle(handle); if (closed) handle(true); },

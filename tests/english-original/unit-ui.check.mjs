@@ -16,3 +16,40 @@ test('all four world map selectors share the Math controls and keep reading outs
  assert.match(page,/class="math-mission-switch english-map-modes"/);
  assert.match(page,/<div class="course-tools"><button[^>]+id="zhuyinToggle"/);
 });
+
+test('rapid explicit OFF wins even if the English host dictionary is still loading',async()=>{
+ const vm=await import('node:vm');
+ const methods=main.slice(main.indexOf('  toggleQuizZhuyin() {'),main.indexOf('  seconds() {',main.indexOf('  toggleQuizZhuyin() {')));
+ const ctx={window:{}};
+ const testHost=vm.runInNewContext('({'+methods.replace(/\n  }(\n)/g,'\n  },$1')+'})',ctx);
+ testHost.state={quizZhuyin:false,quizZhuyinLoading:false};
+ testHost.setState=patch=>Object.assign(testHost.state,patch);
+ let resolve;
+ testHost.loadQuizZhuyin=()=>Promise.resolve({load:()=>new Promise(r=>{resolve=r;})});
+ const on=testHost.setQuizZhuyin(true);
+ await Promise.resolve();
+ assert.equal(testHost.state.quizZhuyinLoading,true);
+ await testHost.setQuizZhuyin(false);
+ resolve();
+ await on;
+ assert.equal(testHost.state.quizZhuyin,false);
+ assert.equal(testHost.state.quizZhuyinLoading,false);
+ assert.equal(ctx.window.LPQuizReadings,undefined);
+ testHost.loadQuizZhuyin=async()=>({load:async()=>{}});
+ await testHost.setQuizZhuyin(true);
+ assert.equal(testHost.state.quizZhuyin,true);
+});
+
+test('shared map title paints only approved ruby and restores plain text when off',async()=>{
+ const {parseHTML}=await import('linkedom');
+ const {setMapTitleReading}=await import('../../modules/planet-controls/map-reading.mjs');
+ const {document}=parseHTML('<h3 id="title">自然</h3>');
+ const title=document.getElementById('title'),tokens=()=>[{char:'自',reading:'ㄗˋ'},{char:'然'}];
+ setMapTitleReading(title,'自然',tokens);
+ assert.equal(title.querySelector('rt').textContent,'ㄗˋ');
+ assert.equal(title.querySelector('rt').getAttribute('aria-hidden'),'true');
+ assert.equal(title.querySelectorAll('ruby').length,1);
+ setMapTitleReading(title,'自然',undefined);
+ assert.equal(title.textContent,'自然');
+ assert.equal(title.querySelector('rt'),null);
+});

@@ -1,4 +1,4 @@
-import {mountChinesePlanet} from './map-r9.mjs?v=20261128-chinese-math-panel';
+import {mountChinesePlanet} from './map-r9.mjs?v=20261212-world-readings';
 
 const url=(base,path)=>new URL(path,base);
 export function chineseR9CourseDestination(base,kind,value,{validLiteracy,seconds=null}={}){
@@ -33,7 +33,7 @@ const defaultLoad=async signal=>{
 };
 
 export function openChineseR9({
- grade,seconds,expectedUid,isActive,watchSession,onClose,doc=document,mount=mountChinesePlanet,load=defaultLoad
+ grade,seconds,expectedUid,isActive,watchSession,onClose,readingTokens,doc=document,mount=mountChinesePlanet,load=defaultLoad
 }){
  if(typeof expectedUid!=='string'||!expectedUid||typeof isActive!=='function'||!isActive()||typeof watchSession!=='function')return null;
  if(!Number.isInteger(grade)||grade<1||grade>6)return null;
@@ -178,7 +178,7 @@ export function openChineseR9({
     if(!dest||dest.origin!==new URL(doc.baseURI).origin)return;
     showCourse(dest);
    }
-   installed=mount(pane,{lessons,lessonDisplayTitle:lesson=>lesson.displayTitle??lesson.title,initialGrade:grade,onClose:()=>close(),
+   installed=mount(pane,{readingTokens,lessons,lessonDisplayTitle:lesson=>lesson.displayTitle??lesson.title,initialGrade:grade,onClose:()=>close(),
     openLiteracy:id=>launch('literacy',id),openOriginal:id=>launch('original',id),showCatalogDetails:entry=>launch('outline',entry)});
   }).catch(()=>{
    if(!activeNow())return;

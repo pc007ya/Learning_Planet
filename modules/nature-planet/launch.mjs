@@ -1,3 +1,4 @@
+import {setMapTitleReading} from '../planet-controls/map-reading.mjs?v=20261212-world-readings';
 import {loadIntegratedCurriculum} from '../science-curriculum/scoped-data.mjs?v=20261115-integrated-v1';
 import { createNatureFullscreen } from './fullscreen.mjs';
 import {isScienceCurriculumEnabled} from '../science-curriculum/rollout.mjs';
@@ -11,7 +12,7 @@ const btn=(text,handler,cls)=>{const e=make('button',text,cls);e.type='button';e
 export function isLocalNatureCandidate(locationLike=location){return ['localhost','127.0.0.1','[::1]','::1'].includes(locationLike.hostname);}
 let opened=null;
 /** Course launch owns no grades or mastery. onReturn resumes the identical world position. */
-export async function openNaturePlanet({grade=1,publisher='康軒',semester=1,catalog,onEnterUnit,onClose,onOpen,container=null,onClassic,initialExploration,onExplorationChange,onFiltersChange,isActive=()=>true,landscapeDetailsV4=true}={}) {
+export async function openNaturePlanet({grade=1,publisher='康軒',semester=1,catalog,onEnterUnit,onClose,onOpen,container=null,onClassic,getReadingTokens,initialExploration,onExplorationChange,onFiltersChange,isActive=()=>true,landscapeDetailsV4=true}={}) {
  if(!isScienceCurriculumEnabled())throw Error('自然星球暫時未開放。');
  const inline=!!container, suppliedCatalog=!!catalog;
  // Pending filters can advance before their catalog loads; compare to the scene, not the last filter.
@@ -72,7 +73,7 @@ export async function openNaturePlanet({grade=1,publisher='康軒',semester=1,ca
   try{if(!suppliedCatalog&&!await loadCatalog())return;selected=relevant()[0]?.id||null;renderCatalog();renderPanel();if(mountedGrade!==filters.grade)mount();else paintLabels();}catch(error){if(error.name!=='AbortError')setStatus('選定教材暫時無法載入，請重新選擇。');}
  }
  function renderCatalog(){if(inline){const label=filters.grade<=2?'生活':'自然';title.querySelector('h1').textContent=filters.grade+' 年級 · '+label+'星球';dialog.setAttribute('aria-label',label+'星球3D探索');stage.setAttribute('aria-label','可走'+label+'星球');land.textContent='↓ 降落'+label+'星球';}const units=relevant(),pages=Math.max(1,Math.ceil(units.length/4));page=Math.max(0,Math.min(page,pages-1));cards.replaceChildren();count.textContent=`${filters.grade<3?'生活':'自然'} · ${filters.grade} 年級 · ${units.length} 單元`;pageLabel.textContent=`${page+1} / ${pages}`;prev.disabled=page===0;next.disabled=page===pages-1;
-  for(const u of units.slice(page*4,page*4+4)){const b=btn(null,()=>navigate(u.id),'nature-unit-card');b.dataset.unit=u.id;b.setAttribute('aria-pressed',String(selected===u.id));b.append(make('small',u.id.split('-').at(-1).replace('u','單元 ')),make('b',u.title));cards.append(b);}
+  for(const u of units.slice(page*4,page*4+4)){const b=btn(null,()=>navigate(u.id),'nature-unit-card');b.dataset.unit=u.id;b.setAttribute('aria-pressed',String(selected===u.id));const caption=make('b',u.title);setMapTitleReading(caption,u.title,getReadingTokens?.());b.append(make('small',u.id.split('-').at(-1).replace('u','單元 ')),caption);cards.append(b);}
   for(const b of grades.children)b.setAttribute('aria-pressed',String(+b.dataset.grade===filters.grade));for(const b of versionButtons)b.setAttribute('aria-pressed',String(b.dataset.publisher?b.dataset.publisher===filters.publisher:+b.dataset.semester===filters.semester));
  }
  function syncControls(){const surface=state.landed===true&&!state.contextLost,arriving=state.crewedArrival?.active===true&&state.landingStarted===true,aboard=state.boarding?.occupancy==='aboard',locked=!!state.flight?.active||!!state.boarding?.active||!!state.boarding?.approaching||aboard;
@@ -80,7 +81,7 @@ export async function openNaturePlanet({grade=1,publisher='康軒',semester=1,ca
   boardShip.disabled=!surface||!state.boarding?.available||locked||!!state.boarding?.reducedMotion;leaveShip.disabled=!surface||!!state.flight?.active||!state.boarding?.available||!!state.boarding?.active||!aboard;cancelBoard.disabled=!surface||arriving||(!state.boarding?.active&&!state.boarding?.approaching&&!aboard);
   fly.disabled=!surface||!state.flight?.available||!!state.flight?.active||state.flight?.canStart===false||!state.resourcesReady||state.oceanMotion?.mode==='static'||(state.boarding?.available&&!state.boarding.safeToFly);cancelShip.disabled=!surface||arriving||!state.flight?.active;returnShip.disabled=!surface||arriving||!state.flight?.active||['transfer-in','descent','settle'].includes(state.flight?.phase);for(const b of pad.querySelectorAll('button'))b.disabled=!surface||locked;
  }
- function renderPanel(){const u=relevant().find(x=>x.id===selected)||relevant()[0];if(u&&!selected)selected=u.id;infoGroup.textContent=`${filters.semester===1?'上':'下'}學期`;infoTitle.textContent=u?.title||'課程準備中';const eligible=canEnterNatureUnit(state,selected,metadata);enter.disabled=!eligible||entering||typeof onEnterUnit!=='function';travel.disabled=!state.ready||!state.landed||state.contextLost;infoStatus.textContent=state.moving?'瑜瑜正在走向單元…':eligible?'已抵達，可以開始練習。':state.landed?'先前往這個單元，再開始練習。':'降落後即可探索。';syncControls();if(state.flight?.active||state.boarding?.active||state.boarding?.approaching||state.boarding?.occupancy==='aboard')travel.disabled=true;
+ function renderPanel(){const u=relevant().find(x=>x.id===selected)||relevant()[0];if(u&&!selected)selected=u.id;infoGroup.textContent=`${filters.semester===1?'上':'下'}學期`;setMapTitleReading(infoTitle,u?.title||'課程準備中',getReadingTokens?.());const eligible=canEnterNatureUnit(state,selected,metadata);enter.disabled=!eligible||entering||typeof onEnterUnit!=='function';travel.disabled=!state.ready||!state.landed||state.contextLost;infoStatus.textContent=state.moving?'瑜瑜正在走向單元…':eligible?'已抵達，可以開始練習。':state.landed?'先前往這個單元，再開始練習。':'降落後即可探索。';syncControls();if(state.flight?.active||state.boarding?.active||state.boarding?.approaching||state.boarding?.occupancy==='aboard')travel.disabled=true;
  }
  function navigate(id){entry.cancel();if(closed||suspended||!relevant().some(u=>u.id===id))return false;selected=id;renderPanel();renderCatalog();if(!state.landed){setStatus('先降落自然星球，再選單元。');return false;}const ok=map?.navigate(id);if(!ok)setStatus('目前沒有安全路線，請重試或回起點。');else setStatus('沿著林間小徑前往單元。');return ok;}
  function clearLabels(){labelLayer.clear();}
@@ -112,6 +113,7 @@ export async function openNaturePlanet({grade=1,publisher='康軒',semester=1,ca
  }
  function pageHide(){close(true);}
  if(!inline)window.addEventListener('popstate',popped);window.addEventListener('pagehide',pageHide,{once:true});dialog.addEventListener('cancel',e=>{e.preventDefault();close();});watch=setInterval(()=>{if(!isActive())close();},300);opened={close,isActive};
+ if(inline&&getReadingTokens)container.addEventListener('lp-map-title-readings',()=>{if(!closed){renderCatalog();renderPanel();}},{signal:abort.signal});
  try{onOpen?.(close);}catch(_){await close();return close;}
  if(closed)return close;
  try{

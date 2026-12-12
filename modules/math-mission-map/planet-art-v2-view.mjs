@@ -276,7 +276,7 @@ export function createPlanetArtReview(React, {region=null,onRetryRegion=null,pre
               const pinX=settled?settled.x/pinWidth:Math.max(margin,Math.min(1-margin,p[0]));
               const pinY=settled?settled.y/pinHeight:p[1];
               return h('button',{key:item.id,ref:node=>{const key=labelMetricKey(item.id,nearby);if(node)labelNodes.current.set(key,node);else labelNodes.current.delete(key);},type:'button',className:'math-planet-landmark','aria-label':'前往'+real.displayCode+' '+real.title+'，熟練度尚未評估'+(nearby?'；雙點擊進入課程':''),'aria-pressed':state.selectedId===item.id,'data-related':relatedIds.has(item.id),'data-unit':item.id,'data-nearby':nearby,'data-mastery':'unrecorded',title:nearby?'熟練度尚未評估；雙點擊進入課程':'熟練度尚未評估',onClick:event=>entryRef.current?.click(item.id,event),onDoubleClick:event=>entryRef.current?.doubleClick(item.id,event),onPointerDown:event=>entryRef.current?.pointerDown(item.id,event),onPointerMove:event=>entryRef.current?.pointerMove(item.id,event),onPointerUp:event=>entryRef.current?.pointerUp(item.id,event),onPointerCancel:()=>entryRef.current?.pointerCancel(),onLostPointerCapture:event=>entryRef.current?.lostPointerCapture(item.id,event),style:{touchAction:'manipulation',left:pinX*100+'%',top:pinY*100+'%','--landmark-color':item.color}},
-                art(real),h('span',{className:'math-planet-unit-label'},h('small',null,real.displayCode),h('b',null,real.title)),nearby&&difficultyStars(real));
+                art(real),h('span',{className:'math-planet-unit-label'},h('small',null,real.displayCode),h('b',null,real.heading??real.title)),nearby&&difficultyStars(real));
             })),
             landed&&h('div',{className:'math-planet-camera-controls','data-planet-control-overlay':true,onPointerDown:event=>event.stopPropagation(),onClick:event=>event.stopPropagation(),role:'group','aria-label':'地圖縮放與角色移動'},
             h('button',{type:'button',disabled:!landed,'aria-pressed':state.view==='near',onClick:()=>setView('near')},'瑜瑜附近'),
@@ -288,7 +288,7 @@ export function createPlanetArtReview(React, {region=null,onRetryRegion=null,pre
           h('div',{className:'math-planet-a11y-status'},h('span',{role:'status','aria-live':'polite'},announcement))),
         h('aside',{className:'math-mission-detail math-planet-detail','aria-label':'單元與星圖關聯'},
           h('div',{className:'math-mission-cover',style:{'--mission-tint':unit?.tint||'#dcd6ff'}},art(unit),h('span',{className:'math-mission-code'},unit?.displayCode)),
-          h('div',{className:'math-mission-info'},h('p',null,landmark?.groupLabel||''+gradeLabel+'學區'),h('h3',null,unit?.title||'課程準備中'),h('p',null,state.mode==='orbit'?'降落後，選一個原有子單元出發。':walking?'到達後就能開始學習。':unit?.sub),
+          h('div',{className:'math-mission-info'},h('p',null,landmark?.groupLabel||''+gradeLabel+'學區'),h('h3',null,unit?.heading??unit?.title??'課程準備中'),h('p',null,state.mode==='orbit'?'降落後，選一個原有子單元出發。':walking?'到達後就能開始學習。':unit?.sub),
             landmark?.extension&&h('p',{className:'math-planet-extension'},'自選延伸 · 不作為核心通關條件'),
             unit?.showProgress&&h('div',{className:'math-mission-status'},h('span',null,unit.stateLabel),h('span',null,unit.round+'/3 輪')),
             unit?.showProgress&&h('div',{className:'math-mission-progress',role:'progressbar','aria-label':'今日完成輪數','aria-valuemin':0,'aria-valuemax':3,'aria-valuenow':unit.round},h('span',{style:{width:unit.pct+'%'}}))),
@@ -300,7 +300,7 @@ export function createPlanetArtReview(React, {region=null,onRetryRegion=null,pre
           h('p',{className:'math-planet-return-note'},'離開課程後回到原位。星圖連線是學習建議，不會鎖住課程。已有成績不等於持續熟練度，目前尚未設定跨日評量規則。'),
           h('div',{className:'math-planet-related'},h('h3',null,'星圖關聯單元'),related.length?related.map(link=>{
             const other=units.find(u=>u.id===link.id),point=available.find(p=>p.id===link.id);
-            return h('button',{type:'button',key:link.id,disabled:!landed,onClick:()=>choose(point)},art(other),h('span',null,h('b',null,other.title),h('small',null,link.reasons[0])));
+            return h('button',{type:'button',key:link.id,disabled:!landed,onClick:()=>choose(point)},art(other),h('span',null,h('b',null,other.heading??other.title),h('small',null,link.reasons[0])));
           }):h('p',null,'此單元目前沒有設定關聯路徑。')))),
       h('div',{className:'math-planet-catalog'},
         h('div',{className:'math-planet-catalog-heading'},h('h3',null,region?'板塊內的原有課程':'樣板內的原有課程'),h('span',null,'原有單元圖與名稱')),
@@ -308,7 +308,7 @@ export function createPlanetArtReview(React, {region=null,onRetryRegion=null,pre
         region&&pageCount>1&&h('div',{className:'math-planet-catalog-pages',role:'group','aria-label':'課程分頁'},h('button',{type:'button',disabled:page===0,onClick:()=>setCatalogPage(page-1)},'上一頁'),h('span',null,(page+1)+' / '+pageCount),h('button',{type:'button',disabled:page===pageCount-1,onClick:()=>setCatalogPage(page+1)},'下一頁')),
         h('div',{className:'math-planet-course-grid'},catalogItems.map(item=>{
           const real=units.find(u=>u.id===item.id);
-          return h('button',{key:item.id,type:'button',disabled:!landed,'aria-pressed':state.selectedId===item.id,onClick:()=>choose(item)},art(real),h('span',null,h('small',null,real.displayCode+(item.extension?' · 延伸':'')),h('b',null,real.title)),real.round>0&&h('em',null,real.round+'/3'));
+          return h('button',{key:item.id,type:'button',disabled:!landed,'aria-pressed':state.selectedId===item.id,onClick:()=>choose(item)},art(real),h('span',null,h('small',null,real.displayCode+(item.extension?' · 延伸':'')),h('b',null,real.heading??real.title)),real.round>0&&h('em',null,real.round+'/3'));
         }))),
       h('button',{type:'button',className:'math-planet-all-courses',onClick:onClassic},'切回傳統列表 · 保留完整課程'));
   };

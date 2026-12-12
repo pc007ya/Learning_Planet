@@ -1,4 +1,4 @@
-import { createPlanetArtReview } from '../planet-art-v2-view.mjs?v=20261212-lesson-path';
+import { createPlanetArtReview } from '../planet-art-v2-view.mjs?v=20261212-world-readings';
 import { loadV11Region } from './region.mjs';
 
 /** Preserve the latest host UI and original callbacks; replace only the 3D world. */

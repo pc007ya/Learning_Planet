@@ -172,7 +172,7 @@ export function createMissionMapView(React) {
     React.useEffect(() => {
       let active = true;
       setFailed(false);
-      const path = './v11-host/view.mjs?v=20261212-map-clock';
+      const path = './v11-host/view.mjs?v=20261212-world-readings';
       import(path + (attempt ? '&retry=' + attempt : '')).then(module => {
         if (active) setView(() => module.createV11PlanetView(React));
       }).catch(() => { if (active) setFailed(true); });

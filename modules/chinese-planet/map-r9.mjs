@@ -1,3 +1,4 @@
+import {setMapTitleReading} from '../planet-controls/map-reading.mjs?v=20261212-world-readings';
 import {installMathMissionStyles} from '../language-mission-panel.mjs';
 import {chineseStations,activateChineseStation} from './chinese-stations.mjs';
 import {stationsOnRing} from './paths.mjs';
@@ -15,7 +16,7 @@ function addStyles(doc){
  if(doc.querySelector('link[data-chinese-planet]'))return;
  const css=doc.createElement('link');css.rel='stylesheet';css.href=new URL('./map.css?v=20261128-chinese-math-panel',import.meta.url);css.dataset.chinesePlanet='';doc.head.append(css);
 }
-export function mountChinesePlanet(container,{lessons,lessonDisplayTitle,initialGrade=1,initialPublisher='南一',onClose,openLiteracy,openOriginal,showCatalogDetails,loadMetadata=loaders,loadWorld=()=>import('./world-r9.mjs?v=20261121-r10')}){
+export function mountChinesePlanet(container,{readingTokens,lessons,lessonDisplayTitle,initialGrade=1,initialPublisher='南一',onClose,openLiteracy,openOriginal,showCatalogDetails,loadMetadata=loaders,loadWorld=()=>import('./world-r9.mjs?v=20261121-r10')}){
  const doc=container.ownerDocument;addStyles(doc);
  let grade=initialGrade,publisher=publishers.includes(initialPublisher)?initialPublisher:'南一',semester='上';
  let world=null,stations=[],current=null,arrived=null,disposer=0,alive=true,walking=false,loaded={},pending=false,paused=false,ready=false;
@@ -56,6 +57,7 @@ export function mountChinesePlanet(container,{lessons,lessonDisplayTitle,initial
  function paintMenu(){
   find('.han-count').textContent=stations.length+' 個原有單元 · 3D 探索地表';
   menu.innerHTML=stations.map((s,i)=>`<button type="button" data-station="${i}" aria-pressed="${s.id===current}" ${ready?'':'disabled'}>${emblem(s.kind)}<span><small>${kindText[s.kind]}</small><b>${html(s.title)}</b></span></button>`).join('');
+  if(readingTokens) for(const b of menu.querySelectorAll('[data-station]')) setMapTitleReading(b.querySelector('b'),stations[Number(b.dataset.station)].title,readingTokens);
  }
  function paintSelection(){
   const item=stations.find(s=>s.id===current);
@@ -63,6 +65,7 @@ export function mountChinesePlanet(container,{lessons,lessonDisplayTitle,initial
   selected.innerHTML=`<div class="math-mission-cover" style="--mission-tint:#dcd6ff">${emblem(item?.kind)}</div>
    <div class="math-mission-info"><p>${levels[grade-1]}年級 · ${grade===6?'原創能力練習':publisher+' '+semester+'學期'}</p><h3>${html(item?.title||'尚未選擇課程')}</h3><p>${info}</p></div>`+
    (item?`<div class="math-mission-actions"><button type="button" class="math-mission-primary" data-map-action="enter" ${arrived===item.id?'':'disabled'}>${arrived===item.id?item.kind==='outline'?'查看課次索引':'開啟原有課程':'步行前往…'}</button></div>`:'');
+  if(readingTokens) setMapTitleReading(selected.querySelector('h3'),item?.title||'尚未選擇課程',readingTokens);
   for(const b of menu.querySelectorAll('[data-station]'))b.setAttribute('aria-pressed',String(stations[Number(b.dataset.station)]?.id===current));
  }
  function pick(id){

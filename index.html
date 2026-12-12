@@ -74,6 +74,7 @@
   ruby { ruby-position: over; }
   rt { font-size: 0.42em; font-weight: 700; color: #9a90c8; letter-spacing: -0.02em; }
   body[data-nozhuyin="1"] rt { display: none; }
+  body[data-nozhuyin="1"] .map-title-reading rt { display: ruby-text; }
   @keyframes pop { 0% { transform: scale(.86); opacity: 0 } 60% { transform: scale(1.04) } 100% { transform: scale(1); opacity: 1 } }
   @keyframes floaty { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-7px) } }
   @keyframes sciFloat { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-12px) } }
@@ -1793,7 +1794,7 @@
     <sc-if value="{{ isMap }}" hint-placeholder-val="{{ true }}">
       <div data-screen-label="闖關地圖" class="subject-world" style="--subject-world-image:url('{{ subjectWorldImage }}');--subject-world-accent:{{ subjectWorldAccent }}">
         <div class="subject-world-toolbar"><details class="subject-world-filter" data-world="{{ subjectWorldTitle }}" open="{{ worldInitiallyOpen }}">
-        <summary aria-label="{{ worldFilterLabel }}" title="收折或展開"><span class="world-context"><b>{{ subjectWorldTitle }}</b>{{ worldContext }}</span></summary>
+        <summary aria-label="{{ worldFilterLabel }}" title="收折或展開"><span class="world-context"><b>{{ worldDisplayTitle }}</b>{{ worldContext }}</span></summary>
         <div class="subject-world-tabs">
           <sc-for list="{{ subjectTabs }}" as="sb" hint-placeholder-count="2">
             <button data-active="{{ sb.active }}" aria-pressed="{{ sb.active }}" onClick="{{ sb.go }}" style="border:1.5px solid {{ sb.border }};background:{{ sb.bg }};color:{{ sb.fg }};border-radius:99px;padding:10px 20px;font-size:14px;font-weight:900;font-family:inherit;cursor:pointer;display:flex;align-items:center;gap:7px"><span style="font-size:17px">{{ sb.icon }}</span>{{ sb.label }}</button>
@@ -5589,7 +5590,7 @@ function MathMissionMap(props) {
   React.useEffect(() => {
     setFailed(false);
     let active = true;
-    import("./modules/math-mission-map/view.mjs?v=20261212-map-clock" + (attempt ? "&retry=" + attempt : "")).then(
+    import("./modules/math-mission-map/view.mjs?v=20261212-world-readings" + (attempt ? "&retry=" + attempt : "")).then(
       ({ createMissionMapView }) => { if (active) setView(() => createMissionMapView(React)); },
       () => { if (active) setFailed(true); }
     );
@@ -5608,7 +5609,7 @@ function readScienceMapView() {
 }
 function ScienceMissionMap(props) {
   const [View,setView]=React.useState(null),[failed,setFailed]=React.useState(false),[attempt,setAttempt]=React.useState(0);
-  React.useEffect(()=>{let active=true;setFailed(false);import("./modules/nature-planet/inline-view.mjs?v=20261115-timer-reentry-v1&life=20261129-v1&labels=20261209-v1&perf=20261210-v1&unit=20261210-v1&scene=20261210-v1&panel=20261212-shared-map-panel"+(attempt?"&retry="+attempt:"")).then(({createNatureInlineView})=>{if(active)setView(()=>createNatureInlineView(React));},()=>{if(active)setFailed(true);});return()=>{active=false;};},[attempt]);
+  React.useEffect(()=>{let active=true;setFailed(false);import("./modules/nature-planet/inline-view.mjs?v=20261115-timer-reentry-v1&life=20261129-v1&labels=20261209-v1&perf=20261210-v1&unit=20261210-v1&scene=20261210-v1&panel=20261212-world-readings"+(attempt?"&retry="+attempt:"")).then(({createNatureInlineView})=>{if(active)setView(()=>createNatureInlineView(React));},()=>{if(active)setFailed(true);});return()=>{active=false;};},[attempt]);
   if(View)return React.createElement(View,props);
   return React.createElement("p",{className:"math-mission-loading",role:"status"},failed?"探索地圖暫時無法載入。":"正在準備探索地圖…",failed&&React.createElement("button",{type:"button",onClick:()=>setAttempt(n=>n+1)},"重試"),failed&&React.createElement("button",{type:"button",onClick:props.onClassic},"切回傳統"));
 }
@@ -5634,9 +5635,10 @@ class Component extends DCLogic {
       this.state.screen==="map"&&this.state.subject==="chinese"&&!this.state.teacher&&this.state.grade===grade&&
       this.state.currentId===learner&&auth.auth.currentUser?.uid===uid&&bound();
     try{
-      const {openChineseR9}=await import("./modules/chinese-planet/launch-r9.mjs?v=20261128-chinese-math-panel");
+      const {openChineseR9}=await import("./modules/chinese-planet/launch-r9.mjs?v=20261212-world-readings");
       if(!isActive())return;
       this.chineseR9Close=openChineseR9({grade,seconds:this.seconds(),expectedUid:uid,isActive,
+        readingTokens:this.state.quizZhuyin ? window.LPQuizReadings?.tokens : undefined,
         watchSession:notify=>auth.onAuthStateChanged(auth.auth,user=>{if(user?.uid!==uid){this.closeChineseR9();notify();}},()=>{this.closeChineseR9();notify();}),
         onClose:()=>{if(this.chineseR9Request===request)this.chineseR9Close=null;}});
     }catch(error){if(isActive())this.flash("國語 3D 地圖暫時無法載入，仍可用傳統課程。");}
@@ -5657,7 +5659,7 @@ class Component extends DCLogic {
     try { const {openEnglishOriginal}=await import("./modules/english-original/launch.mjs?v=20261212-shared-map-panel");if(!isActive())return;
       let dismissed=false;const close=await openEnglishOriginal({learnerId,grade,isActive,initialView,
         initialZhuyin:this.state.quizZhuyin,
-        onZhuyinChange:enabled=>{if(isActive()&&enabled!==this.state.quizZhuyin)this.toggleQuizZhuyin();},
+        onZhuyinChange:enabled=>{if(isActive())this.setQuizZhuyin(enabled);},
         onClose:()=>{dismissed=true;if(this.englishOriginalRequest===request)this.englishOriginalClose=null;}});
       if(!dismissed&&isActive())this.englishOriginalClose=close;else await close?.();
     }catch(e){if(isActive())this.flash("英文原創課程暫時無法開啟，請重試。");}
@@ -6812,19 +6814,35 @@ class Component extends DCLogic {
   quizReading(content) {
     return this.state.quizZhuyin && window.LPQuizReadings ? window.LPQuizReadings.render(content, React) : content;
   }
-  async toggleQuizZhuyin() {
-    if (this.state.quizZhuyinLoading) return;
-    if (this.state.quizZhuyin) { this.setState({ quizZhuyin: false }); return; }
-    this.setState({ quizZhuyinLoading: true, quizZhuyinError: false });
+  toggleQuizZhuyin() {
+    return this.setQuizZhuyin(!this.state.quizZhuyin);
+  }
+  loadQuizZhuyin(attempt) {
+    return import("./modules/quiz-readings.mjs?v=20261212-lesson-path" + (attempt ? "&lp-retry=" + attempt : ""));
+  }
+  async setQuizZhuyin(enabled) {
+    if (typeof enabled !== "boolean") return;
+    const revision = this.quizReadingsRevision = (this.quizReadingsRevision || 0) + 1;
+    const current = () => revision === this.quizReadingsRevision;
+    if (!enabled) {
+      this.setState({ quizZhuyin:false, quizZhuyinLoading:false, quizZhuyinError:false });
+      return;
+    }
+    if (window.LPQuizReadings) {
+      this.setState({ quizZhuyin:true, quizZhuyinLoading:false, quizZhuyinError:false });
+      return;
+    }
+    this.setState({ quizZhuyinLoading:true, quizZhuyinError:false });
     try {
-      const attempt = this.quizReadingsFailures || 0;
-      const readings = await import("./modules/quiz-readings.mjs?v=20261212-lesson-path" + (attempt ? "&lp-retry=" + attempt : ""));
+      const readings = await this.loadQuizZhuyin(this.quizReadingsFailures || 0);
       await readings.load();
+      if (!current()) return;
       window.LPQuizReadings = readings;
-      this.setState({ quizZhuyin: true, quizZhuyinLoading: false });
+      this.setState({ quizZhuyin:true, quizZhuyinLoading:false });
     } catch (_) {
+      if (!current()) return;
       this.quizReadingsFailures = (this.quizReadingsFailures || 0) + 1;
-      this.setState({ quizZhuyin: false, quizZhuyinLoading: false, quizZhuyinError: true });
+      this.setState({ quizZhuyin:false, quizZhuyinLoading:false, quizZhuyinError:true });
     }
   }
   seconds() { return this.props.timerSeconds ?? 30; }
@@ -10725,7 +10743,9 @@ class Component extends DCLogic {
       const iconEl = /^s\d/.test(u.id) ? SCI_ICON_EL(u.icon, 34) : React.createElement("img", { src: unitArt || subjectPlanet || "images/home/planets/experiment-planet-v1.jpg", alt: "", style: { width: 54, height: 54, objectFit: "contain", filter: "drop-shadow(0 5px 6px rgba(38,50,112,.2))" } });
       return {
         id: u.id, art: unitArt || subjectPlanet, round, atLimit, difficulty,
-        heading: s.subject === "english" && s.quizZhuyin ? React.createElement(EnglishUnitHeading, {title: u.title}) : u.title,
+        heading: !s.quizZhuyin || isExperiment ? u.title :
+          s.subject === "english" ? React.createElement(EnglishUnitHeading, {title: u.title}) :
+          this.quizReading(u.title),
         icon: u.icon, iconEl, tint: u.tint, title: u.title, sub: u.sub, displayCode: u.displayCode || "", showStart: u.kind !== "math-explore",
         pct: isLib ? 100 : isExperiment ? 0 : Math.round(round / 3 * 100),
         stars: isLib || isExperiment || isCurriculumCandidate ? [] : [0, 1, 2].map((i) => ({ opacity: i < difficulty ? 1 : .28, gray: i < difficulty ? 0 : 1 })),
@@ -10831,6 +10851,7 @@ class Component extends DCLogic {
     const profileAvatarIndex = Math.max(0, Math.min(23, Number(p.cardAvatarIndex) || 0));
     const vals = {
       showWorldMapModes: !!worldMapModes,
+      worldDisplayTitle: worldMapModes ? this.quizReading(subjectWorldTitle) : subjectWorldTitle,
       worldMapModeLabel: "選擇" + subjectWorldTitle + "子單元呈現方式",
       worldClassicActive: String(worldMapModes?.exploring === false),
       worldExploreActive: String(worldMapModes?.exploring === true),
@@ -11822,6 +11843,7 @@ class Component extends DCLogic {
       scienceMissionMap: showScienceMissionMap ? React.createElement(ScienceMissionMap, {
         key: "science:" + s.currentId + ":" + s.grade,
         grade: s.grade, learnerId: s.currentId,
+        readingTokens: s.quizZhuyin ? window.LPQuizReadings?.tokens : undefined,
         onReward: info=>this.awardSciencePractice(info,scienceMapLearner), onSpeechMuteChange: muted=>this.setState({speechMuted:muted}),
         initialExploration: this.sciencePlanetExploration.get("science:" + s.currentId + ":" + s.grade),
         onExplorationChange: value => this.sciencePlanetExploration.set("science:" + scienceMapLearner + ":" + scienceMapGrade, value),
