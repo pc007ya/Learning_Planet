@@ -16,7 +16,7 @@ function focus(sel){q(sel)?.focus({preventScroll:true});}
 function loadStyles(){
  if(styles)return styles;
  styles=new Promise((ok,fail)=>{
-  const l=document.createElement('link');l.rel='stylesheet';l.href=new URL('./panel.css?v=20261214-r1',import.meta.url);
+  const l=document.createElement('link');l.rel='stylesheet';l.href=new URL('./panel.css?v=20261214-r2',import.meta.url);
   l.onload=ok;l.onerror=()=>{l.remove();styles=null;fail(Error('panel stylesheet'));};document.head.append(l);
  });
  return styles;
@@ -60,7 +60,7 @@ function annotations(){
 }
 const storyReadings={落:'ㄌㄨㄛˋ',妳:'ㄋㄧˇ',耶:'ㄧㄝ',帚:'ㄓㄡˇ',呀:'ㄧㄚ',願:'ㄩㄢˋ',市:'ㄕˋ',吧:'˙ㄅㄚ',淇:'ㄑㄧˊ',檸:'ㄋㄧㄥˊ',檬:'ㄇㄥˊ',岔:'ㄔㄚˋ',便:'ㄅㄧㄢˋ',承:'ㄔㄥˊ',謝:'ㄒㄧㄝˋ'};
 function tokenize(api,text){
- return api.tokens(text).map(t=>({char:t.char,reading:t.reading||storyReadings[t.char]}));
+ return api.tokens(text).map((t,i,tokens)=>({char:t.char,reading:t.char==='得'&&tokens[i-1]?.char==='我'&&tokens[i+1]?.char==='先'?'ㄉㄟˇ':t.reading||storyReadings[t.char]}));
 }
 function selector(){
  session++;stop();book=null;panel.dataset.mode='shelf';
@@ -71,13 +71,21 @@ function castButton(id,t){
  const c=cast[id];const pose=id===book.character&&t.pose?t.pose:c.asset;
  return '<button type="button" class="magic-actor" data-role="'+id+'" aria-label="聽'+esc(c.name)+'說話"><img alt="" src="'+dasset(pose)+'" width="126" height="142"><span class="magic-zh">'+esc(c.name)+'</span></button>';
 }
+const speaker='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3z"/><path d="M16 9a4 4 0 0 1 0 6m2-8a7 7 0 0 1 0 10"/></svg>';
+function audioButton(action,label,aria){
+ return '<button class="magic-sound" type="button" data-do="'+action+'" aria-label="'+aria+'">'+speaker+'<span class="magic-zh">'+label+'</span></button>';
+}
 function showRound(){
  const t=book.turns[round];panel.dataset.mode='dialogue';const o=t?.options[pick];
  if(!t){
   view.innerHTML='<h3 class="magic-zh" tabindex="-1">完成三段角色對話</h3><div class="magic-actions"><button data-do="again" type="button" class="magic-zh">再玩一次</button><button data-do="shelf" type="button" class="magic-zh">選另一本</button></div>';
   annotations();focus('h3');return;
  }
- view.innerHTML='<div class="magic-dialog-grid"><div class="magic-stage" aria-label="角色舞臺"><img class="magic-stage-bg" src="'+dasset(t.background)+'" alt="">'+castButton('gail',t)+castButton(book.character,t)+'</div><section class="magic-question"><div class="magic-meta"><span class="magic-zh">'+esc(book.title)+'</span><span>'+(round+1)+' / '+book.turns.length+'</span></div><h3 class="magic-zh" tabindex="-1">'+esc(t.label)+'</h3><div class="magic-line"><div><p lang="en">'+esc(t.line)+'</p><p class="magic-zh magic-translation">'+esc(t.zh)+'</p></div><button type="button" data-do="intro" aria-label="聽角色開場">◖</button></div><p class="magic-zh">你來替瑜瑜回答：</p><div class="magic-options">'+t.options.map((x,i)=>'<button type="button" data-option="'+i+'" aria-pressed="'+(i===pick)+'"><span lang="en">'+esc(x.en)+'</span><small class="magic-zh">'+esc(x.zh)+'</small></button>').join('')+'</div>'+(o?'<section class="magic-reply" aria-live="polite"><div><p lang="en">'+esc(o.reply)+'</p><p class="magic-zh magic-translation">'+esc(o.rzh)+'</p>'+(!o.good?'<p class="magic-zh">換一句，再試一次。</p>':'')+'</div><button type="button" data-do="reply" aria-label="重聽角色回覆">◖</button></section>':'')+'<div class="magic-actions"><button data-do="shelf" type="button" class="magic-zh">選另一本</button>'+(passed?'<button type="button" class="magic-next magic-zh" data-do="next">'+(round+1===book.turns.length?'完成對話':'下一回合')+'</button>':'')+'</div></section></div>';
+ const scene='<div class="magic-scene"><div class="magic-meta"><span class="magic-zh">'+esc(book.title)+'</span><span>'+(round+1)+' / '+book.turns.length+'</span></div><div class="magic-stage" aria-label="角色舞臺"><img class="magic-stage-bg" src="'+dasset(t.background)+'" alt="">'+castButton('gail',t)+castButton(book.character,t)+'</div></div>';
+ const question='<section class="magic-question"><h3 class="magic-zh" tabindex="-1">'+esc(t.label)+'</h3><div class="magic-line"><div><p lang="en">'+esc(t.line)+'</p><p class="magic-zh magic-translation">'+esc(t.zh)+'</p></div>'+audioButton('intro','聽開場','聽角色開場')+'</div><p class="magic-zh">你來替瑜瑜回答：</p><div class="magic-options">'+t.options.map((x,i)=>'<button type="button" data-option="'+i+'" aria-pressed="'+(i===pick)+'"><span lang="en">'+esc(x.en)+'</span><small class="magic-zh">'+esc(x.zh)+'</small></button>').join('')+'</div></section>';
+ const reply=o?'<section class="magic-reply" aria-live="polite"><div><p class="magic-reply-title magic-zh">'+esc(cast[book.character].name)+'回覆</p><p lang="en">'+esc(o.reply)+'</p><p class="magic-zh magic-translation">'+esc(o.rzh)+'</p>'+(!o.good?'<p class="magic-zh">換一句，再試一次。</p>':'')+'</div>'+audioButton('reply','重聽','重聽角色回覆')+'</section>':'';
+ const actions='<div class="magic-actions"><button data-do="shelf" type="button" class="magic-zh">選另一本</button>'+(passed?'<button type="button" class="magic-next magic-zh" data-do="next">'+(round+1===book.turns.length?'完成對話':'下一回合')+'</button>':'')+'</div>';
+ view.innerHTML='<div class="magic-dialog-grid"><div class="magic-side">'+scene+reply+'</div>'+question+actions+'</div>';
  annotations();
 }
 async function openBook(id){
@@ -119,7 +127,7 @@ function act(e){
  if(t.dataset.option!==undefined){
   pick=Number(t.dataset.option);
   const opt=scene.options[pick];if(!opt)return;
-  passed=passed||opt.good;showRound();focus('[data-option="'+pick+'"]');
+  passed=!!opt.good;showRound();focus('[data-option="'+pick+'"]');
   sound(opt.combined,'gail',book.character,opt.replyAt);
  }
 }

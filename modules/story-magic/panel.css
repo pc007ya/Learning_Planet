@@ -49,3 +49,21 @@
  .magic-actor img{height:clamp(70px,17dvh,128px)}
  .lp-story-magic .magic-body{padding-inline:10px}
 }
+
+/* On a wide shelf, keep the character's answer directly below the stage. */
+.magic-dialog-grid{gap:10px 12px}
+.magic-side{display:grid;gap:8px;min-width:0}
+.magic-scene{min-width:0}
+.magic-scene .magic-meta{margin-bottom:5px}
+.magic-side .magic-reply{margin:0}
+.magic-reply-title{font-size:.85rem;color:var(--magic-gold);font-weight:700;margin-bottom:4px!important}
+.lp-story-magic .magic-sound{display:inline-flex;align-items:center;justify-content:center;gap:4px;width:auto;min-width:44px;max-width:104px;height:auto;min-height:44px;padding:4px 6px;flex:0 0 auto;font-size:.82rem;white-space:nowrap}
+.magic-sound svg{flex:none}
+.magic-dialog-grid>.magic-actions{grid-column:1/-1;border-top:1px solid #b294c144;padding-top:8px;margin-top:0}
+@media(max-width:650px){
+ .magic-side{display:contents}
+ .magic-scene{order:0}
+ .magic-question{order:1}
+ .magic-side .magic-reply{order:2}
+ .magic-dialog-grid>.magic-actions{order:3}
+}
