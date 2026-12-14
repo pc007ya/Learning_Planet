@@ -13,7 +13,8 @@ const deny = () => {
 };
 
 try {
-  const source = document.querySelector('script[data-story-reader]')?.dataset.storyReader;
+  const descriptor = document.querySelector('script[data-story-reader]');
+  const source = descriptor?.dataset.storyReader;
   if (!source) throw new Error('Missing reader');
   const reader = new URL(source, document.baseURI);
   const allowed = ['modules/little-star/little-star.js', 'modules/story-planet/story-planet.js']
@@ -26,14 +27,26 @@ try {
     allowed.push(new URL('modules/amusement-park/amusement-park.js', document.baseURI).pathname);
   }
   if (reader.origin !== location.origin || !allowed.includes(reader.pathname)) throw new Error('Invalid reader');
-  if (hasStoryParentSession(window)) {
+  const load = async () => {
     await import(reader.href);
+    const shelfPage = new URL('story-planet.html', document.baseURI).pathname;
+    const shelfBundle = new URL('modules/story-planet/story-planet.js', document.baseURI).pathname;
+    if (descriptor?.hasAttribute('data-story-magic') && host?.id === 'story-app'
+        && location.pathname === shelfPage && reader.pathname === shelfBundle) {
+      // Optional shelf tool uses the same successful authorization path as the reader.
+      await import('./story-magic/entry.mjs?v=20261214-r1').catch(error => {
+        console.warn('Optional Story Planet magic book could not load', error);
+      });
+    }
+  };
+  if (hasStoryParentSession(window)) {
+    await load();
   } else {
     const {auth, currentRole, onAuthStateChanged} = await import('../auth-v2/firebase-client.js');
     const dispose = protectStoryEntry({
       subscribe: (success, failure) => onAuthStateChanged(auth, success, failure),
       role: () => currentRole(),
-      load: async () => { await import(reader.href); },
+      load,
       deny
     });
     addEventListener('pagehide', dispose, {once: true});
