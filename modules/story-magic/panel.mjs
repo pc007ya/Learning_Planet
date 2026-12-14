@@ -1,0 +1,140 @@
+const base = new URL('./assets/',import.meta.url);
+const books = [
+ {id:'mira',title:'瑜瑜與小魔女 Mira',cover:'mira-cover.webp'},
+ {id:'princess',title:'公主的週末',cover:'princess-cover.webp'},
+ {id:'lumi',title:'瑜瑜與迷路的獨角獸',cover:'lumi-cover.webp'}
+];
+const esc = x => String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const asset = x => esc(new URL(x,base).href);
+const dasset = x => asset('dialog/'+x);
+const key = 'lp-story-magic-bopomofo';
+let phonetics = false;
+try { phonetics=localStorage.getItem(key)==='1'; } catch {}
+let panel, player, view, sr, launcher, session=0, clip=0, book, cast, round, pick, passed, styles, ruby;
+function q(sel){return panel.querySelector(sel);}
+function focus(sel){q(sel)?.focus({preventScroll:true});}
+function loadStyles(){
+ if(styles)return styles;
+ styles=new Promise((ok,fail)=>{
+  const l=document.createElement('link');l.rel='stylesheet';l.href=new URL('./panel.css?v=20261214-r1',import.meta.url);
+  l.onload=ok;l.onerror=()=>{l.remove();styles=null;fail(Error('panel stylesheet'));};document.head.append(l);
+ });
+ return styles;
+}
+function stop(){
+ clip++;if(!player)return;player.pause();player.onended=player.onerror=player.ontimeupdate=null;
+ player.removeAttribute('src');player.load();
+ panel.querySelectorAll('[data-role].speaking').forEach(n=>n.classList.remove('speaking'));
+}
+function sound(file, first, second, split){
+ if(!file)return;stop();
+ const active=clip;let role=first;
+ const mark=(r,on)=>q('[data-role="'+r+'"]')?.classList.toggle('speaking',on);
+ mark(role,true);sr.textContent='';
+ const done=(fail=false)=>{if(active!==clip)return;mark(role,false);player.ontimeupdate=null;if(fail)sr.textContent='暫時播不出來，請按喇叭重聽。';};
+ player.onended=()=>done();
+ player.onerror=()=>done(true);
+ if(second&&Number.isFinite(split))player.ontimeupdate=()=>{if(active!==clip)return;const next=player.currentTime>=split?second:first;if(next!==role){mark(role,false);role=next;mark(role,true);}};
+ player.src=new URL('dialog/'+file,base).href;
+ player.play().catch(()=>done(true));
+}
+function annotations(){
+ q('[data-do="phonetics"]').setAttribute('aria-pressed',String(phonetics));
+ q('[data-do="phonetics"]').setAttribute('aria-label',phonetics?'關閉注音':'開啟注音');
+ panel.classList.toggle('magic-ruby-on',phonetics);
+ if(!phonetics){panel.querySelectorAll('ruby[data-magic-ruby]').forEach(n=>n.replaceWith(n.firstChild));return;}
+ if(!ruby)ruby=import('../english-original/english-zhuyin.js').then(()=>globalThis.LPEnglishZhuyin).catch(()=>{ruby=null;sr.textContent='注音暫時無法載入，請重試。';return null;});
+ ruby.then(api=>{
+  if(!api||!phonetics||!panel.open)return;
+  for(const target of panel.querySelectorAll('.magic-zh:not(:has(ruby))')){
+   const f=document.createDocumentFragment();
+   for(const {char,reading} of tokenize(api,target.textContent)){
+    if(!reading){f.append(char);continue;}
+    const r=document.createElement('ruby'),rt=document.createElement('rt');
+    rt.textContent=reading;rt.setAttribute('aria-hidden','true');
+    r.dataset.magicRuby='';r.append(char,rt);f.append(r);
+   }
+   target.replaceChildren(f);
+  }
+ });
+}
+const storyReadings={落:'ㄌㄨㄛˋ',妳:'ㄋㄧˇ',耶:'ㄧㄝ',帚:'ㄓㄡˇ',呀:'ㄧㄚ',願:'ㄩㄢˋ',市:'ㄕˋ',吧:'˙ㄅㄚ',淇:'ㄑㄧˊ',檸:'ㄋㄧㄥˊ',檬:'ㄇㄥˊ',岔:'ㄔㄚˋ',便:'ㄅㄧㄢˋ',承:'ㄔㄥˊ',謝:'ㄒㄧㄝˋ'};
+function tokenize(api,text){
+ return api.tokens(text).map(t=>({char:t.char,reading:t.reading||storyReadings[t.char]}));
+}
+function selector(){
+ session++;stop();book=null;panel.dataset.mode='shelf';
+ view.innerHTML='<p class="magic-zh magic-intro">挑一本，和故事角色說英文。</p><div class="magic-books">'+books.map(x=>'<button type="button" data-book="'+x.id+'"><img src="'+asset(x.cover)+'" width="74" height="55" alt=""><strong class="magic-zh">'+esc(x.title)+'</strong></button>').join('')+'</div>';
+ annotations();
+}
+function castButton(id,t){
+ const c=cast[id];const pose=id===book.character&&t.pose?t.pose:c.asset;
+ return '<button type="button" class="magic-actor" data-role="'+id+'" aria-label="聽'+esc(c.name)+'說話"><img alt="" src="'+dasset(pose)+'" width="126" height="142"><span class="magic-zh">'+esc(c.name)+'</span></button>';
+}
+function showRound(){
+ const t=book.turns[round];panel.dataset.mode='dialogue';const o=t?.options[pick];
+ if(!t){
+  view.innerHTML='<h3 class="magic-zh" tabindex="-1">完成三段角色對話</h3><div class="magic-actions"><button data-do="again" type="button" class="magic-zh">再玩一次</button><button data-do="shelf" type="button" class="magic-zh">選另一本</button></div>';
+  annotations();focus('h3');return;
+ }
+ view.innerHTML='<div class="magic-dialog-grid"><div class="magic-stage" aria-label="角色舞臺"><img class="magic-stage-bg" src="'+dasset(t.background)+'" alt="">'+castButton('gail',t)+castButton(book.character,t)+'</div><section class="magic-question"><div class="magic-meta"><span class="magic-zh">'+esc(book.title)+'</span><span>'+(round+1)+' / '+book.turns.length+'</span></div><h3 class="magic-zh" tabindex="-1">'+esc(t.label)+'</h3><div class="magic-line"><div><p lang="en">'+esc(t.line)+'</p><p class="magic-zh magic-translation">'+esc(t.zh)+'</p></div><button type="button" data-do="intro" aria-label="聽角色開場">◖</button></div><p class="magic-zh">你來替瑜瑜回答：</p><div class="magic-options">'+t.options.map((x,i)=>'<button type="button" data-option="'+i+'" aria-pressed="'+(i===pick)+'"><span lang="en">'+esc(x.en)+'</span><small class="magic-zh">'+esc(x.zh)+'</small></button>').join('')+'</div>'+(o?'<section class="magic-reply" aria-live="polite"><div><p lang="en">'+esc(o.reply)+'</p><p class="magic-zh magic-translation">'+esc(o.rzh)+'</p>'+(!o.good?'<p class="magic-zh">換一句，再試一次。</p>':'')+'</div><button type="button" data-do="reply" aria-label="重聽角色回覆">◖</button></section>':'')+'<div class="magic-actions"><button data-do="shelf" type="button" class="magic-zh">選另一本</button>'+(passed?'<button type="button" class="magic-next magic-zh" data-do="next">'+(round+1===book.turns.length?'完成對話':'下一回合')+'</button>':'')+'</div></section></div>';
+ annotations();
+}
+async function openBook(id){
+ if(!books.some(x=>x.id===id))return;
+ const job=++session;
+ stop();book=null;panel.dataset.mode='loading';
+ view.innerHTML='<p class="magic-zh" role="status">正在打開故事…</p>';
+ annotations();
+ const get=async name=>{const r=await fetch(new URL('dialog/'+name+'.json',base));if(!r.ok)throw Error('story data');return r.json();};
+ try {
+  const [actors,data]=await Promise.all([cast||get('cast'),get(id)]);
+  if(job!==session||!panel.open)return;
+  cast=actors;book=data;round=0;pick=null;passed=false;showRound();focus('h3');
+ } catch {
+  if(job!==session||!panel.open)return;
+  view.innerHTML='<p class="magic-zh" role="alert">故事暫時讀不到。</p><button class="magic-zh" type="button" data-book="'+id+'">重試</button><button class="magic-zh" type="button" data-do="shelf">選另一本</button>';
+  annotations();
+ }
+}
+function act(e){
+ const t=e.target.closest('button');
+ if(!t)return;
+ if(t.dataset.book){void openBook(t.dataset.book);return;}
+ const action=t.dataset.do;
+ if(action==='close'){panel.close();return;}
+ if(action==='phonetics'){
+  phonetics=!phonetics;try{localStorage.setItem(key,phonetics?'1':'0');}catch{}
+  annotations();return;
+ }
+ if(action==='shelf'){selector();focus('.magic-books button');return;}
+ if(!book)return;
+ if(action==='again'){stop();round=0;pick=null;passed=false;showRound();focus('h3');return;}
+ const scene=book.turns[round];if(!scene)return;
+ if(action==='next'&&passed){stop();round++;pick=null;passed=false;showRound();focus('h3');return;}
+ const active=scene.options[pick];
+ if(action==='intro'||t.dataset.role===book.character){if(t.dataset.role&&active)sound(active.replyAudio,book.character);else sound(scene.audio,book.character);return;}
+ if(action==='reply'&&active){sound(active.replyAudio,book.character);return;}
+ if(t.dataset.role==='gail'){if(active)sound(active.audio,'gail');else focus('[data-option]');return;}
+ if(t.dataset.option!==undefined){
+  pick=Number(t.dataset.option);
+  const opt=scene.options[pick];if(!opt)return;
+  passed=passed||opt.good;showRound();focus('[data-option="'+pick+'"]');
+  sound(opt.combined,'gail',book.character,opt.replyAt);
+ }
+}
+export async function openMagic(trigger){
+ await loadStyles();
+ if(!trigger.isConnected)return;
+ if(!panel){
+  panel=document.createElement('dialog');panel.className='lp-story-magic';panel.setAttribute('aria-labelledby','lp-story-magic-title');
+  panel.innerHTML='<div class="magic-head"><h2 id="lp-story-magic-title" class="magic-zh">魔法書</h2><div><button type="button" data-do="phonetics" aria-label="開啟注音" aria-pressed="false">ㄅ</button><button type="button" data-do="close" aria-label="關閉魔法書" autofocus>×</button></div></div><div class="magic-body"></div><p role="status" class="magic-status"></p><audio preload="none"></audio>';
+  document.body.append(panel);player=q('audio');view=q('.magic-body');sr=q('.magic-status');
+  panel.addEventListener('click',act);
+  panel.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();panel.close();}});
+  panel.addEventListener('close',()=>{session++;stop();view.replaceChildren();sr.textContent='';launcher?.focus({preventScroll:true});});
+  window.addEventListener('pagehide',()=>{session++;stop();});
+ }
+ if(panel.open)return;
+ launcher=trigger;panel.showModal();selector();
+}
