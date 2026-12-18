@@ -34,7 +34,7 @@ try {
     if (descriptor?.hasAttribute('data-story-magic') && host?.id === 'story-app'
         && location.pathname === shelfPage && reader.pathname === shelfBundle) {
       // Optional shelf tool uses the same successful authorization path as the reader.
-      await import('./story-magic/entry.mjs?v=20261218-b15').catch(error => {
+      await import('./story-magic/entry.mjs?v=20261218-b16').catch(error => {
         console.warn('Optional Story Planet magic book could not load', error);
       });
     }
