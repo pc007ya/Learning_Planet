@@ -1,0 +1,50 @@
+.habitat{
+ --hab-text:#f3f6ff;--hab-soft:#d3e0fb;--hab-bg:#1a294a;--hab-edge:#a6c0e870;--hab-gold:#f7df9b;
+ display:grid;gap:7px;color:var(--hab-text);min-width:0
+}
+.habitat--mermaid{--hab-soft:#bdeedc;--hab-bg:#173944;--hab-edge:#a3f1e574}
+.habitat--elf{--hab-soft:#d1edbb;--hab-bg:#25394a;--hab-edge:#c5e5a170}
+.hab-head{display:flex;align-items:center;gap:7px;color:var(--hab-soft);min-width:0}
+.hab-head strong{font-size:.94rem}.hab-head small{margin-inline-start:auto;text-align:end;font-size:.74rem}
+.hab-mark{width:30px;height:30px;display:inline-grid;place-items:center;background:var(--hab-bg);border:1px solid var(--hab-edge);border-radius:50%;font-style:normal;flex:none}
+.hab-body{display:grid;gap:6px;min-width:0}
+.hab-tip{margin:0;line-height:1.28;font-size:.84rem}
+.hab-tip > .magic-zh{display:block;color:var(--hab-soft);font-size:.75rem}
+.hab-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.hab-four{grid-template-columns:repeat(4,minmax(0,1fr))}.hab-two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.habitat :is(.hab-choice,.hab-neutral){background:var(--hab-bg);color:var(--hab-text);border:1px solid var(--hab-edge);border-radius:9px;min-height:44px;padding:5px 7px;min-width:0;cursor:pointer;touch-action:manipulation}
+.hab-choice{display:flex;gap:4px;align-items:center;text-align:left}
+.hab-symbol{font:1rem system-ui;color:var(--hab-soft);flex:none}
+.hab-label{display:grid;min-width:0;gap:2px;overflow-wrap:anywhere}
+.hab-label b{font:650 .83rem/1.12 system-ui}.hab-label small{color:var(--hab-soft);font-size:.68rem}
+.habitat button[aria-pressed=true]{border-color:var(--hab-gold);box-shadow:inset 0 0 0 1px #f6db9680}
+.habitat button:focus-visible{outline:2px solid #ffeda1;outline-offset:2px}
+.habitat button:disabled{opacity:.53;cursor:default}
+.hab-actions{display:flex;align-items:center;justify-content:flex-end;gap:6px;min-width:0}
+.hab-status{font-size:.75rem;line-height:1.25;margin-inline-end:auto}
+.hab-confirm{min-height:44px;flex:none}.hab-actions .hab-neutral{flex:none}
+.hab-room,.hab-reef,.hab-seasons{position:relative;min-height:83px;border-radius:13px;border:1px solid var(--hab-edge);overflow:hidden}
+.hab-room{background:linear-gradient(125deg,#1f284c,#1c2342);height:95px}
+.hab-room svg,.hab-reef svg,.hab-seasons svg{display:block;width:100%;height:100%;position:absolute;inset:0}
+.hab-room svg path{fill:none;stroke:#8598c1;stroke-width:2;opacity:.45}
+.hab-room svg .branch{stroke:#69789f;stroke-width:3}.hab-room svg .ball{fill:#65789d;opacity:.5}
+.hab-room .hab-beam{position:absolute;height:110%;width:46%;top:-5%;left:var(--beam,50%);transform:translateX(-50%);background:radial-gradient(ellipse,#ffefac42,transparent 60%);pointer-events:none}
+.hab-room[data-aim=none] .hab-beam{visibility:hidden}
+.hab-room[data-aim=branch] svg .branch,.hab-room[data-aim=curtain] svg .curtain,.hab-room[data-aim=chair] svg .chair{stroke:#ffeabe;opacity:1}
+.hab-room[data-aim=ball] svg .ball{fill:#fff0ac;opacity:1}
+.hab-wall-result{color:#fff0ba;position:absolute;left:13px;bottom:7px;font-size:.83rem}
+.hab-reef{background:radial-gradient(ellipse at 25% 20%,#2a6a71,#163d50);height:89px}
+.hab-reef .seabed{fill:#a6c9b584;stroke:#bed9c374}.hab-reef .current{fill:none;stroke:#adfbe891;stroke-dasharray:2 7}
+.hab-reef-obj,.hab-crab{position:absolute;font:1.65rem system-ui;bottom:10px;transform:translateX(-50%);color:#ffd9a8}
+.hab-reef-obj[data-item=weed]{color:#a9edb6}.hab-reef-obj[data-item=bottle]{color:#d3e6f3}
+.hab-crab{left:41%;bottom:15px;font-size:1.25rem}.hab-tag{font:normal .6rem system-ui;color:#feeca0;margin-inline-start:auto;flex:none}
+.hab-seasons{background:linear-gradient(135deg,#446a60,#253651);height:89px}
+.hab-seasons[data-step="1"]{background:linear-gradient(135deg,#537954,#456750)}
+.hab-seasons[data-step="2"]{background:linear-gradient(135deg,#875c4e,#74576b)}
+.hab-seasons[data-step="3"]{background:linear-gradient(135deg,#3f6281,#364762)}
+.hab-seasons svg{fill:none;stroke:#ffefbb;stroke-width:2.5}
+.hab-season-mark{font:1.8rem system-ui;color:#fff1bc;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%)}
+.hab-growing[data-grown=true]{border-color:#e4efb8;opacity:.85}
+@media(max-width:425px){.hab-room,.hab-reef,.hab-seasons{height:76px;min-height:76px}.hab-four{grid-template-columns:repeat(2,minmax(0,1fr))}.hab-label b{font-size:.77rem}.hab-tag{font-size:.62rem}}
+@media(prefers-reduced-motion:no-preference){.hab-room .hab-beam{transition:left .2s ease-out}.hab-crab{animation:hab-crab .44s ease-out}@keyframes hab-crab{from{opacity:0;transform:translateX(10px)}to{opacity:1;transform:translateX(-50%)}}}
+
