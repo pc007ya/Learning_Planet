@@ -3,9 +3,9 @@ const b=(text,cls,fn)=>{const x=e('button',cls,text);x.type='button';if(fn)x.add
 const zh=(e)=>{e.classList.add('magic-zh');return e};
 const pr=(x,on)=>x.setAttribute('aria-pressed',String(on));
 const allOff=(root)=>root.querySelectorAll('button').forEach(x=>x.disabled=true);
-const titles={moonlight:'月光花園',fairy:'仙女的野餐',knight:'騎士搭帳篷'};
-const captions={moonlight:'追光線索',fairy:'只做一件',knight:'兩人一起'};
-const marks={moonlight:'☾',fairy:'❋',knight:'⚑'};
+const titles={moonlight:'月光花園',fairy:'仙女的野餐',knight:'騎士搭帳篷',genie:'神燈的願望廣場',music:'音樂王國',time:'時間城堡'};
+const captions={moonlight:'追光線索',fairy:'只做一件',knight:'兩人一起',genie:'願望選擇',music:'節奏聽力',time:'時間線索'};
+const marks={moonlight:'☾',fairy:'❋',knight:'⚑',genie:'✦',music:'♫',time:'◷'};
 const name=(btn,en,text,mark)=>{
  if(mark){const i=e('i','adv-mark',mark);i.setAttribute('aria-hidden','true');btn.append(i);}
  const split=e('span','adv-label'), main=e('b','',en);main.lang='en';
@@ -178,7 +178,7 @@ export const adventureAudio=Object.freeze({
 export function mountAdventureQuiz(host,{kind,choices,onSelect,onConfirm,stage}){
  const root=frame(host,kind,['月光觀察筆記','野餐對話練習','騎士隊合作手冊'][adventureKinds.indexOf(kind)]);
  const routeMap=e('div','adv-quiz-map');routeMap.setAttribute('aria-hidden','true');
- const markers={moonlight:['✦','☾','✧','❀'],fairy:['❋','◕','▣','✿'],knight:['↖','↗','◇','⚑']}[kind];
+ const markers={moonlight:['✦','☾','✧','❀'],fairy:['❋','◕','▣','✿'],knight:['↖','↗','◇','⚑'],genie:['✦','▣','⌒','═'],music:['✣','◉','◉','♫'],time:['◷','▣','🚃','✎']}[kind];
  const progress=e('div','adv-quiz-track');
  for(let i=0;i<markers.length;i++){const pin=e('span',i<=Math.floor(stage/3)?'is-lit':'',markers[i]);progress.append(pin);}
  routeMap.append(progress);root.append(routeMap);
