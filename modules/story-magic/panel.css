@@ -67,3 +67,28 @@
  .magic-side .magic-reply{order:2}
  .magic-dialog-grid>.magic-actions{order:3}
 }
+
+/* Quiz cards use a small number badge so neither status nor position relies on color. */
+.lp-story-magic .magic-options button{display:grid;grid-template-columns:27px minmax(0,1fr);align-items:center;gap:8px;min-height:46px;padding:4px 8px;background:#222746;border-color:#8371ae}
+.lp-story-magic .magic-options button:nth-child(2){background:#1e3449;border-color:#568ba9}
+.lp-story-magic .magic-options button:nth-child(3){background:#3b2944;border-color:#996c9d}
+.lp-story-magic .magic-options button[aria-pressed=true]{border-color:var(--magic-gold);box-shadow:inset 0 0 0 1px var(--magic-gold)}
+.magic-mark{display:grid;place-items:center;background:#10162d;border-radius:6px;min-height:26px;color:#f9ddaa}
+.lp-story-magic .magic-next:disabled{opacity:.5;cursor:not-allowed}
+.magic-dialog-grid>.magic-scene{grid-area:scene}
+.magic-dialog-grid>.magic-question{grid-area:question}
+.magic-dialog-grid>.magic-reply{grid-area:reply;margin:0}
+.magic-dialog-grid>.magic-actions{grid-area:actions}
+.magic-dialog-grid{grid-template-areas:"scene question" "reply question" "actions actions";grid-template-rows:max-content 1fr auto}
+.magic-dialog-grid:not(:has(.magic-reply)){grid-template-areas:"scene question" "actions actions";grid-template-rows:auto auto}
+.magic-reply:focus{outline:2px solid var(--magic-gold);outline-offset:2px}
+.magic-good{color:#b4f2ca}.magic-retry{color:#ffdda3}
+.magic-end{padding:12px 4px;text-align:center}.magic-end>span{color:var(--magic-gold);font-size:1.7rem}
+@media(max-width:650px){
+ .magic-dialog-grid,.magic-dialog-grid:not(:has(.magic-reply)){grid-template-areas:"scene" "question" "actions";grid-template-rows:auto auto auto;gap:6px}
+ .magic-dialog-grid:has(.magic-reply){grid-template-areas:"scene" "question" "reply" "actions";grid-template-rows:auto auto auto auto}
+ .magic-actor img{height:clamp(53px,13dvh,88px)}
+ .lp-story-magic .magic-body{padding-block:6px 9px}
+ .magic-line{margin-bottom:2px}
+ .magic-options{gap:5px}
+}

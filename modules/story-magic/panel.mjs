@@ -10,13 +10,13 @@ const dasset = x => asset('dialog/'+x);
 const key = 'lp-story-magic-bopomofo';
 let phonetics = false;
 try { phonetics=localStorage.getItem(key)==='1'; } catch {}
-let panel, player, view, sr, launcher, session=0, clip=0, book, cast, round, pick, passed, styles, ruby;
+let panel, player, view, sr, launcher, session=0, clip=0, book, cast, round, pick, committed, passed, styles, ruby, firstTry, attempt;
 function q(sel){return panel.querySelector(sel);}
 function focus(sel){q(sel)?.focus({preventScroll:true});}
 function loadStyles(){
  if(styles)return styles;
  styles=new Promise((ok,fail)=>{
-  const l=document.createElement('link');l.rel='stylesheet';l.href=new URL('./panel.css?v=20261214-r2',import.meta.url);
+  const l=document.createElement('link');l.rel='stylesheet';l.href=new URL('./panel.css?v=20261218-solo',import.meta.url);
   l.onload=ok;l.onerror=()=>{l.remove();styles=null;fail(Error('panel stylesheet'));};document.head.append(l);
  });
  return styles;
@@ -76,16 +76,19 @@ function audioButton(action,label,aria){
  return '<button class="magic-sound" type="button" data-do="'+action+'" aria-label="'+aria+'">'+speaker+'<span class="magic-zh">'+label+'</span></button>';
 }
 function showRound(){
- const t=book.turns[round];panel.dataset.mode='dialogue';const o=t?.options[pick];
+ const t=book.turns[round];panel.dataset.mode='dialogue';const o=t?.options[committed];
  if(!t){
-  view.innerHTML='<h3 class="magic-zh" tabindex="-1">完成三段角色對話</h3><div class="magic-actions"><button data-do="again" type="button" class="magic-zh">再玩一次</button><button data-do="shelf" type="button" class="magic-zh">選另一本</button></div>';
+  view.innerHTML='<div class="magic-end"><span aria-hidden="true">✦</span><h3 class="magic-zh" tabindex="-1">故事闖關完成</h3><p class="magic-zh">已完成 '+book.turns.length+' 回合，首次答對 '+firstTry+' / '+book.turns.length+' 題。</p></div><div class="magic-actions"><button data-do="shelf" type="button" class="magic-zh">選另一本</button><button data-do="again" type="button" class="magic-next magic-zh">再玩一次</button></div>';
   annotations();focus('h3');return;
  }
  const scene='<div class="magic-scene"><div class="magic-meta"><span class="magic-zh">'+esc(book.title)+'</span><span>'+(round+1)+' / '+book.turns.length+'</span></div><div class="magic-stage" aria-label="角色舞臺"><img class="magic-stage-bg" src="'+dasset(t.background)+'" alt="">'+castButton('gail',t)+castButton(book.character,t)+'</div></div>';
- const question='<section class="magic-question"><h3 class="magic-zh" tabindex="-1">'+esc(t.label)+'</h3><div class="magic-line"><div><p lang="en">'+esc(t.line)+'</p><p class="magic-zh magic-translation">'+esc(t.zh)+'</p></div>'+audioButton('intro','聽開場','聽角色開場')+'</div><p class="magic-zh">你來替瑜瑜回答：</p><div class="magic-options">'+t.options.map((x,i)=>'<button type="button" data-option="'+i+'" aria-pressed="'+(i===pick)+'"><span lang="en">'+esc(x.en)+'</span><small class="magic-zh">'+esc(x.zh)+'</small></button>').join('')+'</div></section>';
- const reply=o?'<section class="magic-reply" aria-live="polite"><div><p class="magic-reply-title magic-zh">'+esc(cast[book.character].name)+'回覆</p><p lang="en">'+esc(o.reply)+'</p><p class="magic-zh magic-translation">'+esc(o.rzh)+'</p>'+(!o.good?'<p class="magic-zh">換一句，再試一次。</p>':'')+'</div>'+audioButton('reply','重聽','重聽角色回覆')+'</section>':'';
- const actions='<div class="magic-actions"><button data-do="shelf" type="button" class="magic-zh">選另一本</button>'+(passed?'<button type="button" class="magic-next magic-zh" data-do="next">'+(round+1===book.turns.length?'完成對話':'下一回合')+'</button>':'')+'</div>';
- view.innerHTML='<div class="magic-dialog-grid"><div class="magic-side">'+scene+reply+'</div>'+question+actions+'</div>';
+ const options=t.options.map((x,i)=>'<button type="button" data-option="'+i+'" aria-pressed="'+(i===pick)+'"><b class="magic-mark" aria-hidden="true">'+(i+1)+'</b><span><span lang="en">'+esc(x.en)+'</span><small class="magic-zh">'+esc(x.zh)+'</small></span></button>').join('');
+ const question='<section class="magic-question"><h3 class="magic-zh" tabindex="-1">'+esc(t.label)+'</h3><div class="magic-line"><div><p lang="en">'+esc(t.line)+'</p><p class="magic-zh magic-translation">'+esc(t.zh)+'</p></div>'+audioButton('intro','聽開場','聽角色開場')+'</div><p class="magic-zh">你來替瑜瑜回答：</p><div class="magic-options" role="group" aria-label="選擇英文回答">'+options+'</div></section>';
+ const reply=o?'<section class="magic-reply" tabindex="-1"><div><p class="magic-reply-title"><b class="magic-zh '+(o.good?'magic-good':'magic-retry')+'">'+(o.good?'答對了':'再試一次')+'</b> · <span class="magic-zh">'+esc(cast[book.character].name)+'回覆</span></p><p lang="en">'+esc(o.reply)+'</p><p class="magic-zh magic-translation">'+esc(o.rzh)+'</p></div>'+audioButton('reply','重聽','重聽角色回覆')+'</section>':'';
+ const go=passed?'<button type="button" class="magic-next magic-zh" data-do="next">'+(round+1===book.turns.length?'完成對話':'下一回合')+'</button>':'<button type="button" class="magic-next magic-zh" data-do="submit" '+(pick===null||pick===committed?'disabled':'')+'>送出答案</button>';
+ const actions='<div class="magic-actions"><button data-do="shelf" type="button" class="magic-zh">選另一本</button>'+go+'</div>';
+ view.innerHTML='<div class="magic-dialog-grid">'+scene+question+reply+actions+'</div>';
+
  annotations();
 }
 async function openBook(id){
@@ -98,13 +101,14 @@ async function openBook(id){
  try {
   const [actors,data]=await Promise.all([cast||get('cast'),get(id)]);
   if(job!==session||!panel.open)return;
-  cast=actors;book=data;round=0;pick=null;passed=false;showRound();focus('h3');
+  cast=actors;book=data;round=0;firstTry=0;resetTurn();showRound();focus('h3');
  } catch {
   if(job!==session||!panel.open)return;
   view.innerHTML='<p class="magic-zh" role="alert">故事暫時讀不到。</p><button class="magic-zh" type="button" data-book="'+id+'">重試</button><button class="magic-zh" type="button" data-do="shelf">選另一本</button>';
   annotations();
  }
 }
+function resetTurn(){pick=null;committed=null;passed=false;attempt=0;}
 function act(e){
  const t=e.target.closest('button');
  if(!t)return;
@@ -117,19 +121,30 @@ function act(e){
  }
  if(action==='shelf'){selector();focus('.magic-books button');return;}
  if(!book)return;
- if(action==='again'){stop();round=0;pick=null;passed=false;showRound();focus('h3');return;}
+ if(action==='again'){stop();round=0;firstTry=0;resetTurn();showRound();focus('h3');return;}
  const scene=book.turns[round];if(!scene)return;
- if(action==='next'&&passed){stop();round++;pick=null;passed=false;showRound();focus('h3');return;}
- const active=scene.options[pick];
+ if(action==='next'&&passed){stop();round++;resetTurn();showRound();focus('h3');if(book.turns[round])sound(book.turns[round].audio,book.character);return;}
+ const active=scene.options[committed], chosen=scene.options[pick];
  if(action==='intro'||t.dataset.role===book.character){if(t.dataset.role&&active)sound(active.replyAudio,book.character);else sound(scene.audio,book.character);return;}
  if(action==='reply'&&active){sound(active.replyAudio,book.character);return;}
- if(t.dataset.role==='gail'){if(active)sound(active.audio,'gail');else focus('[data-option]');return;}
+ if(t.dataset.role==='gail'){if(chosen)sound(chosen.audio,'gail');else focus('[data-option]');return;}
  if(t.dataset.option!==undefined){
-  pick=Number(t.dataset.option);
-  const opt=scene.options[pick];if(!opt)return;
-  passed=!!opt.good;showRound();focus('[data-option="'+pick+'"]');
-  sound(opt.combined,'gail',book.character,opt.replyAt);
+  const choice=Number(t.dataset.option), opt=scene.options[choice];if(!opt)return;
+  if(!passed){
+   pick=choice;
+   for(const button of panel.querySelectorAll('[data-option]'))button.setAttribute('aria-pressed',String(button===t));
+   q('[data-do="submit"]').disabled=pick===committed;
+  }
+  sound(opt.audio,'gail');return;
  }
+ if(action==='submit'&&!passed&&chosen&&pick!==committed){
+  committed=pick;passed=!!chosen.good;if(passed&&attempt===0)firstTry++;attempt++;
+  showRound();
+  const result=q('.magic-reply');result.focus();
+  result.scrollIntoView({block:'nearest',behavior:'instant'});
+  sound(chosen.combined,'gail',book.character,chosen.replyAt);
+ }
+
 }
 export async function openMagic(trigger){
  await loadStyles();
