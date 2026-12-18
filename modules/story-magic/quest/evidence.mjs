@@ -23,6 +23,7 @@ const intro={
 };
 function node(tag,cls="",value=""){const e=document.createElement(tag);e.className=cls;e.textContent=value;return e}
 export function mountBatch19Challenge(host,{kind,onDone=()=>{},onPreview=()=>{},onRender=()=>{}}={}){
+ if(kind==='magical-halloween')return mountHalloween(host,{kind,onDone,onPreview,onRender});
  if(!batch19Kinds.includes(kind))return false;
  const root=node("section","b19 b19-"+kind),v=node("div","b19-view"),c=node("div","b19-controls"),status=node("p","b19-status");
  const audio=(str)=>onPreview(str);
@@ -74,3 +75,5 @@ export function mountBatch19Challenge(host,{kind,onDone=()=>{},onPreview=()=>{},
  }
  render();return () => root.remove();
 }
+
+import { mountHalloween } from './halloween.mjs?v=20261218-b19';
