@@ -1,4 +1,4 @@
-import {shelf as questShelf} from './quest/shelf.mjs?v=20261218-b07';
+import {shelf as questShelf} from './quest/shelf.mjs?v=20261218-shelf1';
 const base = new URL('./assets/',import.meta.url);
 const books = [
  {id:'mira',title:'瑜瑜與小魔女 Mira',cover:'mira-cover.webp'},
@@ -17,7 +17,7 @@ function focus(sel){q(sel)?.focus({preventScroll:true});}
 function loadStyles(){
  if(styles)return styles;
  styles=new Promise((ok,fail)=>{
-  const l=document.createElement('link');l.rel='stylesheet';l.href=new URL('./panel.css?v=20261218-b07',import.meta.url);
+  const l=document.createElement('link');l.rel='stylesheet';l.href=new URL('./panel.css?v=20261218-shelf1',import.meta.url);
   l.onload=ok;l.onerror=()=>{l.remove();styles=null;fail(Error('panel stylesheet'));};document.head.append(l);
  });
  return styles;
@@ -64,11 +64,25 @@ const storyReadings={落:'ㄌㄨㄛˋ',妳:'ㄋㄧˇ',耶:'ㄧㄝ',帚:'ㄓㄡˇ
 function tokenize(api,text){
  return api.tokens(text).map((t,i,tokens)=>({char:t.char,reading:t.char==='得'&&tokens[i-1]?.char==='我'&&tokens[i+1]?.char==='先'?'ㄉㄟˇ':t.reading||storyReadings[t.char]}));
 }
+const bookArt=new URL('https://pc007ya.github.io/Learning_Planet_Assets/images/story/');
+const knownCovers={star:'little-star-v1/cover-portrait.png',wolf:'red-hood-v1/cover-v2.png',cake:'birthday-v1/cover.png',dragon:'dragon-v1/cover.png',smile:'princess-v1/cover-composition-v1.png',wizard:'wizard-v1/cover-v2.png',lumi:'unicorn-v1/cover.png',giant:'giant-v1/cover-v3.png',fox:'fox-v1/cover.png',pirate:'pirate-v1/cover.png',mira:'witch-v1/cover.png',moonlight:'moonlight-garden-v2/backgrounds-01-04.webp',fairy:'fairy-v1/cover.png',knight:'knight-v1/cover.png'};
+const chapterIcon='<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.65" aria-hidden="true"><path d="M5 4h6l1 1 1-1h6v15h-6l-1 1-1-1H5zM12 5v14m-5-8h3m4 0h3"/></svg>';
+const thumbIds=new Set('star wolf cake dragon smile wizard lumi giant fox pirate mira moonlight fairy knight park55 rabbit bear cloud'.split(' '));
+function questCard(x){
+ const source=x.cover||knownCovers[x.id];
+ const abridged=thumbIds.has(x.id);
+ const art=source?'<img alt="" loading="lazy" decoding="async" src="'+esc(abridged?asset('covers/'+x.id+'.webp'):new URL(source,bookArt).href)+'">':'';
+ return '<button class="quest-card" data-cover="'+(x.id==='moonlight'&&!abridged?'tile':'normal')+'" style="--quest-tint:'+esc(x.tint)+'" type="button" data-quest="'+esc(x.id)+'"><span class="quest-card-cover"><i aria-hidden="true">'+esc(x.icon)+'</i>'+art+'</span><span class="quest-card-body"><strong class="magic-zh">'+esc(x.title)+'</strong><small class="magic-zh">'+esc(x.mode)+'</small></span></button>';
+}
+let pickedCard;
+function setMode(mode){
+ panel.dataset.mode=mode;q('.magic-back').hidden=mode==='shelf';
+}
 function selector(){
  dropQuest?.();dropQuest=null;
- session++;stop();book=null;panel.dataset.mode='shelf';
- const card=x=>'<button class="quest-card" style="--quest-tint:'+x.tint+'" type="button" data-quest="'+x.id+'"><i aria-hidden="true">'+x.icon+'</i><span><strong class="magic-zh">'+(x.num?String(x.num).padStart(2,'0')+'　':'')+esc(x.title)+'</strong><small class="magic-zh">'+esc(x.mode)+'</small></span></button>';
- view.innerHTML='<div class="quest-shelf-head"><h3 class="quest-section magic-zh">英文故事闖關</h3><input type="search" class="quest-shelf-search" aria-label="搜尋故事遊戲" placeholder="搜尋故事" autocomplete="off"></div><div class="quest-shelf">'+questShelf.map(card).join('')+'</div><p class="quest-no-result magic-zh" hidden role="status">沒有符合的故事。</p><h3 class="quest-section magic-zh">和故事角色對話</h3><div class="magic-books">'+books.map(x=>'<button type="button" data-book="'+x.id+'"><img src="'+asset(x.cover)+'" width="74" height="55" alt=""><strong class="magic-zh">'+esc(x.title)+'</strong></button>').join('')+'</div>';
+ session++;stop();book=null;setMode('shelf');
+ view.innerHTML='<div class="quest-shelf-head"><h3 class="quest-section magic-zh">'+chapterIcon+'<span>故事闖關</span></h3><input type="search" class="quest-shelf-search" aria-label="搜尋故事遊戲" placeholder="搜尋故事" autocomplete="off"></div><div class="quest-shelf">'+questShelf.map(questCard).join('')+'</div><p class="quest-no-result magic-zh" hidden role="status">沒有符合的故事。</p><h3 class="quest-section magic-zh">和故事角色對話</h3><div class="magic-books">'+books.map(x=>'<button type="button" data-book="'+x.id+'"><img src="'+asset(x.cover)+'" width="74" height="55" alt=""><strong class="magic-zh">'+esc(x.title)+'</strong></button>').join('')+'</div>';
+ for(const img of view.querySelectorAll('.quest-card img'))img.addEventListener('error',()=>img.remove(),{once:true});
  const search=q('.quest-shelf-search');
  search.addEventListener('input',()=>{
   const term=search.value.normalize('NFKC').trim().toLowerCase();
@@ -92,9 +106,9 @@ function audioButton(action,label,aria){
  return '<button class="magic-sound" type="button" data-do="'+action+'" aria-label="'+aria+'">'+speaker+'<span class="magic-zh">'+label+'</span></button>';
 }
 function showRound(){
- const t=book.turns[round];panel.dataset.mode='dialogue';const o=t?.options[committed];
+ const t=book.turns[round];setMode('dialogue');const o=t?.options[committed];
  if(!t){
-  view.innerHTML='<div class="magic-end"><span aria-hidden="true">✦</span><h3 class="magic-zh" tabindex="-1">故事闖關完成</h3><p class="magic-zh">已完成 '+book.turns.length+' 回合，首次答對 '+firstTry+' / '+book.turns.length+' 題。</p></div><div class="magic-actions"><button data-do="shelf" type="button" class="magic-zh">選另一本</button><button data-do="again" type="button" class="magic-next magic-zh">再玩一次</button></div>';
+  view.innerHTML='<div class="magic-end"><span aria-hidden="true">✦</span><h3 class="magic-zh" tabindex="-1">故事闖關完成</h3><p class="magic-zh">已完成 '+book.turns.length+' 回合，首次答對 '+firstTry+' / '+book.turns.length+' 題。</p></div><div class="magic-actions"><button data-do="again" type="button" class="magic-next magic-zh">再玩一次</button></div>';
   annotations();focus('h3');return;
  }
  const scene='<div class="magic-scene"><div class="magic-meta"><span class="magic-zh">'+esc(book.title)+'</span><span>'+(round+1)+' / '+book.turns.length+'</span></div><div class="magic-stage" aria-label="角色舞臺"><img class="magic-stage-bg" src="'+dasset(t.background)+'" alt="">'+castButton('gail',t)+castButton(book.character,t)+'</div></div>';
@@ -102,7 +116,7 @@ function showRound(){
  const question='<section class="magic-question"><h3 class="magic-zh" tabindex="-1">'+esc(t.label)+'</h3><div class="magic-line"><div><p lang="en">'+esc(t.line)+'</p><p class="magic-zh magic-translation">'+esc(t.zh)+'</p></div>'+audioButton('intro','聽開場','聽角色開場')+'</div><p class="magic-zh">你來替瑜瑜回答：</p><div class="magic-options" role="group" aria-label="選擇英文回答">'+options+'</div></section>';
  const reply=o?'<section class="magic-reply" tabindex="-1"><div><p class="magic-reply-title"><b class="magic-zh '+(o.good?'magic-good':'magic-retry')+'">'+(o.good?'答對了':'再試一次')+'</b> · <span class="magic-zh">'+esc(cast[book.character].name)+'回覆</span></p><p lang="en">'+esc(o.reply)+'</p><p class="magic-zh magic-translation">'+esc(o.rzh)+'</p></div>'+audioButton('reply','重聽','重聽角色回覆')+'</section>':'';
  const go=passed?'<button type="button" class="magic-next magic-zh" data-do="next">'+(round+1===book.turns.length?'完成對話':'下一回合')+'</button>':'<button type="button" class="magic-next magic-zh" data-do="submit" '+(pick===null||pick===committed?'disabled':'')+'>送出答案</button>';
- const actions='<div class="magic-actions"><button data-do="shelf" type="button" class="magic-zh">選另一本</button>'+go+'</div>';
+ const actions='<div class="magic-actions">'+go+'</div>';
  view.innerHTML='<div class="magic-dialog-grid">'+scene+question+reply+actions+'</div>';
 
  annotations();
@@ -110,7 +124,7 @@ function showRound(){
 async function openBook(id){
  if(!books.some(x=>x.id===id))return;
  const job=++session;
- stop();book=null;panel.dataset.mode='loading';
+ stop();book=null;pickedCard='[data-book="'+id+'"]';setMode('loading');
  view.innerHTML='<p class="magic-zh" role="status">正在打開故事…</p>';
  annotations();
  const get=async name=>{const r=await fetch(new URL('dialog/'+name+'.json',base));if(!r.ok)throw Error('story data');return r.json();};
@@ -120,21 +134,21 @@ async function openBook(id){
   cast=actors;book=data;round=0;firstTry=0;resetTurn();showRound();focus('h3');
  } catch {
   if(job!==session||!panel.open)return;
-  view.innerHTML='<p class="magic-zh" role="alert">故事暫時讀不到。</p><button class="magic-zh" type="button" data-book="'+id+'">重試</button><button class="magic-zh" type="button" data-do="shelf">選另一本</button>';
+  view.innerHTML='<p class="magic-zh" role="alert">故事暫時讀不到。</p><button class="magic-zh" type="button" data-book="'+id+'">重試</button>';
   annotations();
  }
 }
 async function startQuest(id){
  dropQuest?.();dropQuest=null;stop();book=null;const job=++session;
- panel.dataset.mode='quest';
+ pickedCard='[data-quest="'+id+'"]';setMode('quest');
  view.innerHTML='<p class="magic-zh" role="status">正在開啟關卡…</p>';annotations();
  try{
-  const m=await import('./quest/play.mjs?v=20261218-b07');
+  const m=await import('./quest/play.mjs?v=20261218-shelf1');
   if(job!==session||!panel.open)return;
   dropQuest=m.mountQuest(view,id,{decorate:annotations,onExit:()=>{selector();focus('[data-quest="'+id+'"]');}});
  }catch{
   if(job!==session||!panel.open)return;
-  view.innerHTML='<p class="magic-zh" role="alert">關卡暫時讀不到。</p><button type="button" class="magic-zh" data-quest="'+id+'">重試</button> <button type="button" class="magic-zh" data-do="shelf">選另一本</button>';annotations();
+  view.innerHTML='<p class="magic-zh" role="alert">關卡暫時讀不到。</p><button type="button" class="magic-zh" data-quest="'+id+'">重試</button>';annotations();
  }
 }
 function resetTurn(){pick=null;committed=null;passed=false;attempt=0;}
@@ -149,7 +163,7 @@ function act(e){
   phonetics=!phonetics;try{localStorage.setItem(key,phonetics?'1':'0');}catch{}
   annotations();return;
  }
- if(action==='shelf'){selector();focus('.magic-books button');return;}
+ if(action==='shelf'){selector();focus(pickedCard||'.quest-shelf-search');return;}
  if(!book)return;
  if(action==='again'){stop();round=0;firstTry=0;resetTurn();showRound();focus('h3');return;}
  const scene=book.turns[round];if(!scene)return;
@@ -181,7 +195,7 @@ export async function openMagic(trigger){
  if(!trigger.isConnected)return;
  if(!panel){
   panel=document.createElement('dialog');panel.className='lp-story-magic';panel.setAttribute('aria-labelledby','lp-story-magic-title');
-  panel.innerHTML='<div class="magic-head"><h2 id="lp-story-magic-title" class="magic-zh">魔法書</h2><div><button type="button" data-do="phonetics" aria-label="開啟注音" aria-pressed="false">ㄅ</button><button type="button" data-do="close" aria-label="關閉魔法書" autofocus>×</button></div></div><div class="magic-body"></div><p role="status" class="magic-status"></p><audio preload="none"></audio>';
+  panel.innerHTML='<div class="magic-head"><div class="magic-title-bar"><button hidden class="magic-back" type="button" data-do="shelf" aria-label="返回書架" title="返回書架">←</button><h2 id="lp-story-magic-title" class="magic-zh">魔法書</h2></div><div><button type="button" data-do="phonetics" aria-label="開啟注音" aria-pressed="false">ㄅ</button><button type="button" data-do="close" aria-label="關閉魔法書" autofocus>×</button></div></div><div class="magic-body"></div><p role="status" class="magic-status"></p><audio preload="none"></audio>';
   document.body.append(panel);player=q('audio');view=q('.magic-body');sr=q('.magic-status');
   panel.addEventListener('click',act);
   panel.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();panel.close();}});

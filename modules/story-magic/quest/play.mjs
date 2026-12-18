@@ -1,9 +1,9 @@
-import {shelf} from './shelf.mjs?v=20261218-b07';
+import {shelf} from './shelf.mjs?v=20261218-shelf1';
 import {mountMira} from './mira.mjs?v=20261218-quest-r4';
-import {mountAdventureChallenge, mountAdventureQuiz} from './adventure.mjs?v=20261218-b07';
+import {mountAdventureChallenge, mountAdventureQuiz} from './adventure.mjs?v=20261218-shelf1';
 import {mountLumi} from './lumi.mjs';
-import {mountField,worlds} from './field.mjs?v=20261218-b07';
-import {mountWorkshop,mountWorkshopChallenge} from './workshop.mjs?v=20261218-b07';
+import {mountField,worlds} from './field.mjs?v=20261218-shelf1';
+import {mountWorkshop,mountWorkshopChallenge} from './workshop.mjs?v=20261218-shelf1';
 
 const base=new URL('./',import.meta.url);
 const storyImages=new URL('https://pc007ya.github.io/Learning_Planet_Assets/images/story/');
@@ -18,7 +18,7 @@ const themed={
 const esc = x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const shuffle=xs=>{const out=[...xs];for(let i=out.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[out[i],out[j]]=[out[j],out[i]];}return out;};
 export const library=shelf;
-export function mountQuest(host,id,{decorate,onExit}){
+export function mountQuest(host,id,{decorate}){
  const info=shelf.find(x=>x.id===id);
  const coverPath=info.cover||covers[shelf.indexOf(info)];
  const cover=coverPath?new URL(coverPath,storyImages).href:null;
@@ -89,9 +89,9 @@ export function mountQuest(host,id,{decorate,onExit}){
   return correct;
  }
  function actions(){
-  return '<div class="magic-actions"><button type="button" class="magic-zh quest-exit">選另一本</button><button type="button" hidden class="magic-next magic-zh quest-next">下一題 →</button></div>';
+  return '<div class="magic-actions quest-advance"><button type="button" hidden class="magic-next magic-zh quest-next">下一題 →</button></div>';
  }
- function bind(){host.querySelector('.quest-exit').onclick=onExit;host.querySelector('.quest-next').onclick=next;}
+ function bind(){host.querySelector('.quest-next').onclick=next;}
  function mountControls(row){
   clean();
   const control=host.querySelector('.quest-play');
@@ -126,8 +126,8 @@ export function mountQuest(host,id,{decorate,onExit}){
  }
  function finish(){
   clean();
-  host.innerHTML='<div class="quest-end">'+(cover?'<img alt="" src="'+esc(cover)+'">':'<i aria-hidden="true">'+esc(info.icon)+'</i>')+'<div><h3 tabindex="-1" class="magic-zh">故事闖關完成</h3><p class="magic-zh">完成 '+wins+' 題，首次答對 '+first+' / '+rounds.length+' 題。</p></div></div><div class="magic-actions"><button type="button" class="quest-exit magic-zh">選另一本</button><button type="button" class="quest-again magic-next magic-zh">再玩一次</button></div>';
-  host.querySelector('.quest-exit').onclick=onExit;
+  host.innerHTML='<div class="quest-end">'+(cover?'<img alt="" src="'+esc(cover)+'">':'<i aria-hidden="true">'+esc(info.icon)+'</i>')+'<div><h3 tabindex="-1" class="magic-zh">故事闖關完成</h3><p class="magic-zh">完成 '+wins+' 題，首次答對 '+first+' / '+rounds.length+' 題。</p></div></div><div class="magic-actions"><button type="button" class="quest-again magic-next magic-zh">再玩一次</button></div>';
+  
   host.querySelector('.quest-again').onclick=()=>{index=first=wins=0;begin(true);};
   host.querySelector('h3').focus({preventScroll:true});decorate();
  }
@@ -145,8 +145,8 @@ export function mountQuest(host,id,{decorate,onExit}){
    }else begin(false);
   }catch{
    if(disposed)return;
-   host.innerHTML='<p class="magic-zh" role="alert">關卡暫時讀不到。</p><button class="quest-retry magic-zh" type="button">重試</button> <button class="quest-exit magic-zh" type="button">選另一本</button>';
-   host.querySelector('.quest-exit').onclick=onExit;host.querySelector('.quest-retry').onclick=load;decorate();
+   host.innerHTML='<p class="magic-zh" role="alert">關卡暫時讀不到。</p><button class="quest-retry magic-zh" type="button">重試</button>';
+   host.querySelector('.quest-retry').onclick=load;decorate();
   }
  }
  load();

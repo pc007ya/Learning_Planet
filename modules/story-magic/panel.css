@@ -1,6 +1,6 @@
-@import './quest/adventure.css?v=20261218-b07';
-@import './quest/workshop.css?v=20261218-b07';
-@import './quest/field.css?v=20261218-b07';
+@import './quest/adventure.css?v=20261218-shelf1';
+@import './quest/workshop.css?v=20261218-shelf1';
+@import './quest/field.css?v=20261218-shelf1';
 @import './quest/quest.css';
 .lp-story-magic{--magic-ink:#fff2d4;--magic-gold:#f5d491;--magic-line:#ac91c892;--magic-panel:#171d36;box-sizing:border-box;color:var(--magic-ink);background:linear-gradient(150deg,#25203b,#101a32 70%);border:1px solid #b294c16b;border-radius:24px;width:min(calc(100% - 24px),490px);max-height:calc(100vh - 22px);max-height:calc(100dvh - 22px);padding:0;overflow:auto;box-shadow:0 20px 65px #060918bd;overscroll-behavior:contain;font:inherit}
 .lp-story-magic[data-mode=dialogue]{width:min(calc(100% - 24px),850px)}
@@ -98,3 +98,28 @@
 }
 
 .quest-shelf-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}.quest-shelf-head .quest-section{margin:0}.quest-shelf-search{box-sizing:border-box;min-height:44px;width:min(45%,11rem);min-width:100px;background:#272341;border:1px solid #f1d18572;color:#fff1cf;border-radius:10px;padding:4px 8px;font-size:16px}.quest-shelf-search::placeholder{color:#d9c5e8}.quest-card[hidden],.quest-no-result[hidden]{display:none!important}
+
+.lp-story-magic .magic-title-bar{align-items:center;min-width:0}
+.lp-story-magic .magic-title-bar .magic-back{border-color:transparent;background:transparent;color:#f5d491;font-size:1.35rem}
+.lp-story-magic .magic-title-bar .magic-back:focus-visible,.lp-story-magic .magic-title-bar .magic-back:hover{background:#4b426660}
+.lp-story-magic .magic-head{padding-block:4px}
+.lp-story-magic .magic-actions{justify-content:flex-end}
+.quest-advance:has(.quest-next[hidden]),.lp-story-magic .magic-status:empty,.quest-audio-status:empty{display:none}
+.lp-story-magic[data-mode=shelf]{width:min(calc(100% - 24px),730px)}
+.lp-story-magic .quest-shelf-head{padding:0 0 9px;gap:8px;margin:0 0 8px;border-bottom:1px solid #b294c13b}
+.lp-story-magic .quest-shelf-head h3{font-size:1rem;display:flex;align-items:center;gap:5px}
+.lp-story-magic .quest-shelf-search{border-color:#cba9d955;background:#ffffff0c}
+.lp-story-magic .quest-shelf{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:15px}
+.lp-story-magic .quest-card{width:100%;min-width:0;min-height:0;display:grid;align-content:start;gap:0;overflow:hidden;padding:0;text-align:left;background:#22243b;border:1px solid #b89fc658;border-radius:13px;color:#fff2d4;box-shadow:0 3px 7px #090b1c44;touch-action:manipulation;transition:border-color .15s ease,background-color .15s ease}
+.lp-story-magic .quest-card:focus-visible,.lp-story-magic .quest-card:hover{background:#2e2b45;border-color:#f4d58e}
+.lp-story-magic .quest-card-cover{height:clamp(77px,15vw,112px);display:grid;place-items:center;position:relative;isolation:isolate;overflow:hidden;background:radial-gradient(ellipse at top,color-mix(in srgb,var(--quest-tint) 72%,#18162e),#15172b 92%)}
+.lp-story-magic .quest-card-cover:after{content:'';position:absolute;inset:auto 0 0;height:2px;background:linear-gradient(90deg,#cbb0f261,#fae2a481);pointer-events:none}
+.lp-story-magic .quest-card-cover i{width:auto;font-style:normal;font-size:1.85rem;text-shadow:0 3px 10px #0f0d22}
+.lp-story-magic .quest-card-cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 40%}
+.lp-story-magic .quest-card[data-cover=tile] img{width:200%;height:200%;object-fit:fill}
+.lp-story-magic .quest-card-body{padding:7px 8px 8px;min-height:55px;box-sizing:border-box}
+.lp-story-magic .quest-card strong{font-size:.91rem;line-height:1.26;overflow-wrap:anywhere}
+.lp-story-magic .quest-card small{margin-top:4px;font-size:.73rem;color:#dcd0eb;line-height:1.22}
+.lp-story-magic .quest-card[hidden]{display:none!important}
+@media(max-width:540px){.lp-story-magic .quest-shelf{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.lp-story-magic .quest-card-body{padding:6px 7px 7px}.lp-story-magic .quest-card-cover{height:75px}.lp-story-magic .magic-body{padding:8px 10px 10px}.lp-story-magic .magic-head{padding-inline:10px}.lp-story-magic .magic-head div{gap:3px}}
+@media(prefers-reduced-motion:reduce){.lp-story-magic .quest-card{transition:none}}

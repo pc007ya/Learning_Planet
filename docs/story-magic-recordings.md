@@ -1,0 +1,2 @@
+# Story Magic recordings
+Existing character-dialogue recordings are unchanged. The Birthday Cake quest's prerecorded English uses the stock af_heart voice from [Kokoro-82M v1.0](https://huggingface.co/hexgrad/Kokoro-82M), Apache-2.0, rendered offline at 0.93×. The player reads saved media; it does not synthesize on the device. Keep release pins immutable and clip indices matched to their audio. The open-source inference format is [Kokoro-ONNX v1.0](https://github.com/thewh1teagle/kokoro-onnx/releases/tag/model-files-v1.0).
