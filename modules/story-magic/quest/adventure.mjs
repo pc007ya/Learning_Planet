@@ -17,10 +17,10 @@ const route=[
  {clue:'Follow the moth and fireflies.',zh:'月亮被雲遮住，找誰照出藏起來的小路？',stations:[['A dark bend','漆黑的彎道','○'],['Closed flowers','合起的花朵','✿'],['Moth and fireflies','飛蛾和螢火蟲','✧',1]]},
  {clue:'Help the frog reach the silver bell.',zh:'月亮樹上的銀鈴太高，大家要一起幫忙。',stations:[['Help the frog jump','幫青蛙跳高','⋇',1],['Walk home alone','自己回家','◇'],['Wait by the bridge','等在橋旁','≋']]}
 ];
-function frame(host,kind,detail){
+function frame(host,kind,detail,extra={}){
  const root=e('section','adventure adventure--'+kind), head=e('div','adv-head');
- const sig=e('i','adv-sig',marks[kind]);sig.setAttribute('aria-hidden','true');
- head.append(sig,zh(e('strong','',titles[kind])),zh(e('small','',detail||captions[kind])));root.append(head);host.replaceChildren(root);return root;
+ const sig=e('i','adv-sig',marks[kind]??extra.icon??'✦');sig.setAttribute('aria-hidden','true');
+ head.append(sig,zh(e('strong','',titles[kind]??extra.title??'故事闖關')),zh(e('small','',detail||captions[kind]||extra.mode||'')));root.append(head);host.replaceChildren(root);return root;
 }
 function track(count,n){const x=e('div','adv-track');x.setAttribute('aria-hidden','true');for(let i=0;i<count;i++){const t=e('i',i<n?'done':i===n?'current':'');x.append(t);}return x;}
 function feedback(root,status,primary,reset){
@@ -175,10 +175,10 @@ export const adventureAudio=Object.freeze({
  knight:[...firstRoles.map(([en])=>en),'Ask an adult to set the pegs.',...signals.map(([en])=>en)],
 });
 
-export function mountAdventureQuiz(host,{kind,choices,onSelect,onConfirm,stage}){
- const root=frame(host,kind,['月光觀察筆記','野餐對話練習','騎士隊合作手冊'][adventureKinds.indexOf(kind)]);
+export function mountAdventureQuiz(host,{kind,choices,onSelect,onConfirm,stage,bookTitle,bookMode,bookIcon}){
+ const root=frame(host,kind,['月光觀察筆記','野餐對話練習','騎士隊合作手冊'][adventureKinds.indexOf(kind)],{title:bookTitle,mode:bookMode,icon:bookIcon});
  const routeMap=e('div','adv-quiz-map');routeMap.setAttribute('aria-hidden','true');
- const markers={moonlight:['✦','☾','✧','❀'],fairy:['❋','◕','▣','✿'],knight:['↖','↗','◇','⚑'],genie:['✦','▣','⌒','═'],music:['✣','◉','◉','♫'],time:['◷','▣','🚃','✎'],bears:['☾','◍','▧','✦'],mermaid:['≈','♆','◒','🦀'],elf:['✿','☀','❧','❄'],parrot:['✉','♘','☾','✿'],volcano:['◉','●','↓','☀'],mirror:['↗','⌒','◩','✦'],'star-library':['✧','📖','⌒','✦'],market:['🍎','🧺','▧','✿'],'magic-ball':['◉','↗','✓','✦'],'snow-before':['🍎','▣','☷','❄'],'lost-lighthouse':['✦','◯','↗','⚓'],'mixed-up-museum':['▥','◌','▪','✓'],'bridge-construction':['⌒','↔','▥','✓'],'little-robot':['▦','●','④','⚑'],'magic-potion':['✦','❦','◉','🏮'],'science-homework':['◎','◈','✎','✓'],'picky-bear':['✿','◌','◒','☀'],'princess-weekend':['◷','🚃','🎭','✦']}[kind];
+ const markers={moonlight:['✦','☾','✧','❀'],fairy:['❋','◕','▣','✿'],knight:['↖','↗','◇','⚑'],genie:['✦','▣','⌒','═'],music:['✣','◉','◉','♫'],time:['◷','▣','🚃','✎'],bears:['☾','◍','▧','✦'],mermaid:['≈','♆','◒','🦀'],elf:['✿','☀','❧','❄'],parrot:['✉','♘','☾','✿'],volcano:['◉','●','↓','☀'],mirror:['↗','⌒','◩','✦'],'star-library':['✧','📖','⌒','✦'],market:['🍎','🧺','▧','✿'],'magic-ball':['◉','↗','✓','✦'],'snow-before':['🍎','▣','☷','❄'],'lost-lighthouse':['✦','◯','↗','⚓'],'mixed-up-museum':['▥','◌','▪','✓'],'bridge-construction':['⌒','↔','▥','✓'],'little-robot':['▦','●','④','⚑'],'magic-potion':['✦','❦','◉','🏮'],'science-homework':['◎','◈','✎','✓'],'picky-bear':['✿','◌','◒','☀'],'princess-weekend':['◷','🚃','🎭','✦']}[kind]??[bookIcon||'✦','◇','✦','✓'];
  const progress=e('div','adv-quiz-track');
  for(let i=0;i<markers.length;i++){const pin=e('span',i<=Math.floor(stage/3)?'is-lit':'',markers[i]);progress.append(pin);}
  routeMap.append(progress);root.append(routeMap);

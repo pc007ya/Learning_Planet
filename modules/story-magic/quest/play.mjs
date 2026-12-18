@@ -1,18 +1,19 @@
-import {shelf} from './shelf.mjs?v=20261218-b14';
+import {shelf} from './shelf.mjs?v=20261218-b15';
 import {mountMira} from './mira.mjs?v=20261218-quest-r4';
-import {mountAdventureChallenge, mountAdventureQuiz} from './adventure.mjs?v=20261218-b14';
+import {mountAdventureChallenge, mountAdventureQuiz} from './adventure.mjs?v=20261218-b15';
 import {mountLumi} from './lumi.mjs';
-import {mountField,worlds} from './field.mjs?v=20261218-b14';
-import {mountWorkshop,mountWorkshopChallenge} from './workshop.mjs?v=20261218-b14';
+import {mountField,worlds} from './field.mjs?v=20261218-b15';
+import {mountWorkshop,mountWorkshopChallenge} from './workshop.mjs?v=20261218-b15';
 
 const introModules=[
- ['genie music time'.split(' '),()=>import('./atelier.mjs?v=20261218-b14'),'mountBatch08Challenge'],
- ['bears mermaid elf'.split(' '),()=>import('./gateway.mjs?v=20261218-b14'),'mountBatch09Challenge'],
- ['parrot volcano mirror'.split(' '),()=>import('./post.mjs?v=20261218-b14'),'mountBatch10Challenge'],
- ['star-library market magic-ball'.split(' '),()=>import('./explore.mjs?v=20261218-b14'),'mountBatch11Challenge'],
- ['snow-before lost-lighthouse mixed-up-museum'.split(' '),()=>import('./keep.mjs?v=20261218-b14'),'mountBatch12Challenge'],
- ['bridge-construction little-robot magic-potion'.split(' '),()=>import('./craft.mjs?v=20261218-b14'),'mountBatch13Challenge'],
- ['science-homework picky-bear princess-weekend'.split(' '),()=>import('./week.mjs?v=20261218-b14'),'mountBatch14Challenge']
+ ['underwater-world snow-after palace-friend'.split(' '),()=>import('./voyage.mjs?v=20261218-b15'),'mountBatch15Challenge'],
+ ['genie music time'.split(' '),()=>import('./atelier.mjs?v=20261218-b15'),'mountBatch08Challenge'],
+ ['bears mermaid elf'.split(' '),()=>import('./gateway.mjs?v=20261218-b15'),'mountBatch09Challenge'],
+ ['parrot volcano mirror'.split(' '),()=>import('./post.mjs?v=20261218-b15'),'mountBatch10Challenge'],
+ ['star-library market magic-ball'.split(' '),()=>import('./explore.mjs?v=20261218-b15'),'mountBatch11Challenge'],
+ ['snow-before lost-lighthouse mixed-up-museum'.split(' '),()=>import('./keep.mjs?v=20261218-b15'),'mountBatch12Challenge'],
+ ['bridge-construction little-robot magic-potion'.split(' '),()=>import('./craft.mjs?v=20261218-b15'),'mountBatch13Challenge'],
+ ['science-homework picky-bear princess-weekend'.split(' '),()=>import('./week.mjs?v=20261218-b15'),'mountBatch14Challenge']
 ];
 const base=new URL('./',import.meta.url);
 const storyImages=new URL('https://pc007ya.github.io/Learning_Planet_Assets/images/story/');
@@ -110,7 +111,7 @@ export function mountQuest(host,id,{decorate}){
   control.replaceChildren();
   const delivery=tableMode(row);
   const cfg={choices:pick.map((value,i)=>delivery?{id:tableId(i),text:value,table:i+1}:{id:value,text:value}),onSelect:delivery?tablePick:select,onConfirm:submit};
-  if(info.adventure){destroyGame=mountAdventureQuiz(control,{...cfg,kind:info.adventure,stage:index});return;}
+  if(info.adventure){destroyGame=mountAdventureQuiz(control,{...cfg,kind:info.adventure,stage:index,bookTitle:info.title,bookMode:info.mode,bookIcon:info.icon});return;}
   if(info.workshop){destroyGame=mountWorkshop(control,{...cfg,kind:info.workshop,stage:index,stageData:row});return;}
   if(info.field&&worlds[info.field]){destroyGame=mountField(control,{...cfg,kind:info.field,station:row.station,marks:row.marks,highlight:row.highlight,verb:row.verb});return;}
   if(id==='mira'&&row.vocab){
