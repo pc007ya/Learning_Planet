@@ -1,4 +1,4 @@
-import {shelf as questShelf} from './quest/shelf.mjs?v=20261218-b19';
+import {shelf as questShelf} from './quest/shelf.mjs?v=20261218-b19r2';
 const base = new URL('./assets/',import.meta.url);
 const books = [
  {id:'mira',title:'瑜瑜與小魔女 Mira',cover:'mira-cover.webp'},
@@ -17,7 +17,7 @@ function focus(sel){q(sel)?.focus({preventScroll:true});}
 function loadStyles(){
  if(styles)return styles;
  styles=new Promise((ok,fail)=>{
-  const l=document.createElement('link');l.rel='stylesheet';l.href=new URL('./panel.css?v=20261218-b19',import.meta.url);
+  const l=document.createElement('link');l.rel='stylesheet';l.href=new URL('./panel.css?v=20261218-b19r2',import.meta.url);
   l.onload=ok;l.onerror=()=>{l.remove();styles=null;fail(Error('panel stylesheet'));};document.head.append(l);
  });
  return styles;
@@ -91,9 +91,14 @@ function questCard(x){
  const source=x.cover||knownCovers[x.id];
  const abridged=thumbIds.has(x.id);
  const projected=x.thumbFromArchive&&/^[a-f0-9]{40}$/.test(x.audioRef)&&/^[a-z0-9-]+$/.test(x.id)?('https://raw.githubusercontent.com/pc007ya/Learning_Planet/'+x.audioRef+'/modules/story-magic/assets/covers/'+x.id+'.webp'):null;
- const art=source?'<img alt="" loading="lazy" decoding="async" src="'+esc(projected||(abridged?asset('covers/'+x.id+'.webp'):new URL(source,bookArt).href))+'"'+(projected?' data-backup="'+esc(new URL(source,bookArt).href)+'"':'')+'>':'';
+ const original=source?new URL(source,bookArt).href:null;
+ const primary=projected||(source?(abridged?asset('covers/'+x.id+'.webp'):original):null);
+ const backup=projected&&original&&original!==primary?original:null;
+ const art=primary?'<img alt="" loading="lazy" decoding="async" src="'+esc(primary)+'"'+(backup?' data-backup="'+esc(backup)+'"':'')+'>':'';
  return '<button class="quest-card" data-cover="'+(x.id==='moonlight'&&!abridged?'tile':'normal')+'" style="--quest-tint:'+esc(x.tint)+'" type="button" data-quest="'+esc(x.id)+'"><span class="quest-card-cover">'+shelfIllustration(x)+art+'</span><span class="quest-card-body"><strong class="magic-zh">'+esc(x.title)+'</strong><small class="magic-zh">'+esc(x.mode)+'</small></span></button>';
 }
+const sourceNumbers=new Map([[49,'princess-weekend'],[50,'magical-halloween'],[53,'cat-detective']]);
+const sourceIds=new Set(sourceNumbers.values());
 let pickedCard;
 function setMode(mode){
  panel.dataset.mode=mode;q('.magic-back').hidden=mode==='shelf';
@@ -108,11 +113,14 @@ function selector(){
  const search=q('.quest-shelf-search');
  search.addEventListener('input',()=>{
   const term=search.value.normalize('NFKC').trim().toLowerCase();
+  const exact=term.match(/^(?:第\s*|#\s*)?(\d{1,3})(?:\s*本)?$/);
+  const number=exact?Number(exact[1]):null;
+  const sourceId=sourceNumbers.get(number);
   let matched=0;
   q('.quest-shelf').querySelectorAll('[data-quest]').forEach((node,i)=>{
    const book=questShelf[i];
    const name=[book.title,book.titleEn,book.num,book.mode].filter(x=>x!=null).join(' ').normalize('NFKC').toLowerCase();
-   node.hidden=!!term&&!term.split(/\s+/).every(key=>name.includes(key));
+   node.hidden=exact?(sourceId?book.id!==sourceId:sourceIds.has(book.id)||book.num!==number):!!term&&!term.split(/\s+/).every(key=>name.includes(key));
    if(!node.hidden)matched++;
   });
   q('.quest-no-result').hidden=matched>0;
@@ -165,7 +173,7 @@ async function startQuest(id){
  pickedCard='[data-quest="'+id+'"]';setMode('quest');
  view.innerHTML='<p class="magic-zh" role="status">正在開啟關卡…</p>';annotations();
  try{
-  const m=await import('./quest/play.mjs?v=20261218-b19');
+  const m=await import('./quest/play.mjs?v=20261218-b19r2');
   if(job!==session||!panel.open)return;
   dropQuest=m.mountQuest(view,id,{decorate:annotations,onExit:()=>{selector();focus('[data-quest="'+id+'"]');}});
  }catch{
