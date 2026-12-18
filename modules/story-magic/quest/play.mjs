@@ -1,21 +1,22 @@
-import {shelf} from './shelf.mjs?v=20261218-b17';
+import {shelf} from './shelf.mjs?v=20261218-b18';
 import {mountMira} from './mira.mjs?v=20261218-quest-r4';
-import {mountAdventureChallenge, mountAdventureQuiz} from './adventure.mjs?v=20261218-b17';
+import {mountAdventureChallenge, mountAdventureQuiz} from './adventure.mjs?v=20261218-b18';
 import {mountLumi} from './lumi.mjs';
-import {mountField,worlds} from './field.mjs?v=20261218-b17';
-import {mountWorkshop,mountWorkshopChallenge} from './workshop.mjs?v=20261218-b17';
+import {mountField,worlds} from './field.mjs?v=20261218-b18';
+import {mountWorkshop,mountWorkshopChallenge} from './workshop.mjs?v=20261218-b18';
 
 const introModules=[
- ['magic-tree-seasons picnic-counting journey-chances'.split(' '),()=>import('./season.mjs?v=20261218-b17'),'mountBatch17Challenge'],
- ['christmas-gifts opera-house animal-sports-week'.split(' '),()=>import('./stage.mjs?v=20261218-b17'),'mountBatch16Challenge'],
- ['underwater-world snow-after palace-friend'.split(' '),()=>import('./voyage.mjs?v=20261218-b17'),'mountBatch15Challenge'],
- ['genie music time'.split(' '),()=>import('./atelier.mjs?v=20261218-b17'),'mountBatch08Challenge'],
- ['bears mermaid elf'.split(' '),()=>import('./gateway.mjs?v=20261218-b17'),'mountBatch09Challenge'],
- ['parrot volcano mirror'.split(' '),()=>import('./post.mjs?v=20261218-b17'),'mountBatch10Challenge'],
- ['star-library market magic-ball'.split(' '),()=>import('./explore.mjs?v=20261218-b17'),'mountBatch11Challenge'],
- ['snow-before lost-lighthouse mixed-up-museum'.split(' '),()=>import('./keep.mjs?v=20261218-b17'),'mountBatch12Challenge'],
- ['bridge-construction little-robot magic-potion'.split(' '),()=>import('./craft.mjs?v=20261218-b17'),'mountBatch13Challenge'],
- ['science-homework picky-bear princess-weekend'.split(' '),()=>import('./week.mjs?v=20261218-b17'),'mountBatch14Challenge']
+ ['dragon-boat-festival substitute-mail forest-firefighters'.split(' '),()=>import('./festival.mjs?v=20261218-b18'),'mountBatch18Challenge'],
+ ['magic-tree-seasons picnic-counting journey-chances'.split(' '),()=>import('./season.mjs?v=20261218-b18'),'mountBatch17Challenge'],
+ ['christmas-gifts opera-house animal-sports-week'.split(' '),()=>import('./stage.mjs?v=20261218-b18'),'mountBatch16Challenge'],
+ ['underwater-world snow-after palace-friend'.split(' '),()=>import('./voyage.mjs?v=20261218-b18'),'mountBatch15Challenge'],
+ ['genie music time'.split(' '),()=>import('./atelier.mjs?v=20261218-b18'),'mountBatch08Challenge'],
+ ['bears mermaid elf'.split(' '),()=>import('./gateway.mjs?v=20261218-b18'),'mountBatch09Challenge'],
+ ['parrot volcano mirror'.split(' '),()=>import('./post.mjs?v=20261218-b18'),'mountBatch10Challenge'],
+ ['star-library market magic-ball'.split(' '),()=>import('./explore.mjs?v=20261218-b18'),'mountBatch11Challenge'],
+ ['snow-before lost-lighthouse mixed-up-museum'.split(' '),()=>import('./keep.mjs?v=20261218-b18'),'mountBatch12Challenge'],
+ ['bridge-construction little-robot magic-potion'.split(' '),()=>import('./craft.mjs?v=20261218-b18'),'mountBatch13Challenge'],
+ ['science-homework picky-bear princess-weekend'.split(' '),()=>import('./week.mjs?v=20261218-b18'),'mountBatch14Challenge']
 ];
 const base=new URL('./',import.meta.url);
 const storyImages=new URL('https://pc007ya.github.io/Learning_Planet_Assets/images/story/');
