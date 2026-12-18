@@ -116,7 +116,7 @@ async function startQuest(id){
  panel.dataset.mode='quest';
  view.innerHTML='<p class="magic-zh" role="status">正在開啟關卡…</p>';annotations();
  try{
-  const m=await import('./quest/play.mjs');
+  const m=await import('./quest/play.mjs?v=20261218-quest-r2');
   if(job!==session||!panel.open)return;
   dropQuest=m.mountQuest(view,id,{decorate:annotations,onExit:()=>{selector();focus('[data-quest="'+id+'"]');}});
  }catch{

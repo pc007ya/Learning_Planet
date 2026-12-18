@@ -3,7 +3,9 @@ import {mountMira} from './mira.mjs';
 import {mountLumi} from './lumi.mjs';
 
 const base=new URL('./',import.meta.url);
-const rootBase=new URL('../../../',base);
+const storyImages=new URL('https://pc007ya.github.io/Learning_Planet_Assets/images/story/');
+// Keep immutable recordings out of the nearly full Pages app bundle.
+const audioBase=import.meta.url.startsWith('http://127.0.0.1')?base:new URL('https://raw.githubusercontent.com/pc007ya/Learning_Planet/42a07d6cfb17d0f8b4f72407703509f5fa8c2e0c/modules/story-magic/quest/');
 const covers=['little-star-v1/cover-portrait.png','red-hood-v1/cover-v2.png','birthday-v1/cover.png','dragon-v1/cover.png','princess-v1/cover-composition-v1.png','wizard-v1/cover-v2.png','unicorn-v1/cover.png','giant-v1/cover-v3.png','fox-v1/cover.png','pirate-v1/cover.png','witch-v1/cover.png'];
 const themed={
  star:['🔭','星星地圖','○','✧','☽'],wolf:['🐾','森林路線','🌲','🐾','🧺'],cake:['🎂','配料盤','🥣','🥄','🧁'],dragon:['◆','起飛練習','☁','◆','✦'],
@@ -15,7 +17,7 @@ const shuffle=xs=>{const out=[...xs];for(let i=out.length-1;i>0;i--){const j=Mat
 export const library=shelf;
 export function mountQuest(host,id,{decorate,onExit}){
  const info=shelf.find(x=>x.id===id);
- const cover=new URL('images/story/'+covers[shelf.indexOf(info)],rootBase).href;
+ const cover=new URL(covers[shelf.indexOf(info)],storyImages).href;
  const player=new Audio();
  player.preload='none';
  let clipToken=0, destroyGame, bank, index=0, first=0, selected=null, tried=false, passed=false, pick=[], disposed=false, stopping, metadata, rounds, wins=0;
@@ -38,7 +40,7 @@ export function mountQuest(host,id,{decorate,onExit}){
      .catch(()=>{if(token===clipToken)showAudioError();});
   };
   player.onerror=()=>{if(token===clipToken)showAudioError();};
-  if(!player.src)player.src=new URL(id+'.mp3',base).href;
+  if(!player.src)player.src=new URL(id+'.mp3',audioBase).href;
   if(player.readyState>0)startSegment();
   else {
     // Set the initial seek while the element is still loading; play in the tap
