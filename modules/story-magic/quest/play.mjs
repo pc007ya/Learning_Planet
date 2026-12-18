@@ -125,7 +125,7 @@ export function mountQuest(host,id,{decorate,onExit}){
  async function load(){
   host.innerHTML='<p class="magic-zh" role="status">正在開啟關卡…</p>';
   try{
-   const res=await fetch(new URL(id+'.json',base),{signal:req.signal});if(!res.ok)throw Error('story quest data');
+   const res=await fetch(new URL(id+'.json',audioBase),{signal:req.signal});if(!res.ok)throw Error('story quest data');
    bank=await res.json();if(disposed)return;rounds=bank.rounds;begin(false);
   }catch{
    if(disposed)return;

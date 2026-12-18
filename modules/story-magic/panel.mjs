@@ -17,7 +17,7 @@ function focus(sel){q(sel)?.focus({preventScroll:true});}
 function loadStyles(){
  if(styles)return styles;
  styles=new Promise((ok,fail)=>{
-  const l=document.createElement('link');l.rel='stylesheet';l.href=new URL('./panel.css?v=20261218-quest',import.meta.url);
+  const l=document.createElement('link');l.rel='stylesheet';l.href=new URL('./panel.css?v=20261218-quest-r3',import.meta.url);
   l.onload=ok;l.onerror=()=>{l.remove();styles=null;fail(Error('panel stylesheet'));};document.head.append(l);
  });
  return styles;
@@ -116,7 +116,7 @@ async function startQuest(id){
  panel.dataset.mode='quest';
  view.innerHTML='<p class="magic-zh" role="status">正在開啟關卡…</p>';annotations();
  try{
-  const m=await import('./quest/play.mjs?v=20261218-quest-r2');
+  const m=await import('./quest/play.mjs?v=20261218-quest-r3');
   if(job!==session||!panel.open)return;
   dropQuest=m.mountQuest(view,id,{decorate:annotations,onExit:()=>{selector();focus('[data-quest="'+id+'"]');}});
  }catch{
