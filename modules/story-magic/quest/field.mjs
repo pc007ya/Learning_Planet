@@ -27,7 +27,10 @@ export function mountField(host,{kind,choices,onSelect,onConfirm,station,marks,h
  const buttons=choices.map((choice,i)=>{
   const b=el('button','field-stop'); b.type='button';b.setAttribute('aria-pressed','false');
   const icon=el('i','',marks?.[choice.id]||world.icons[i%world.icons.length]);icon.setAttribute('aria-hidden','true');
-  const label=el('span','',choice.text);label.lang='en';b.append(icon,label);list.append(b);
+  const label=el('span',choice.table?'field-order-ticket':'',choice.text);label.lang='en';
+  if(choice.table){b.dataset.tableId=choice.id;const num=el('b','field-table-num','第 '+choice.table+' 桌');b.append(num,label);b.setAttribute('aria-label','第 '+choice.table+' 桌，'+choice.text);}
+  else b.append(icon,label);
+  list.append(b);
   let touch=null;
   b.addEventListener('pointerdown',e=>{if(e.pointerType==='touch')touch=[e.pointerId,e.clientX,e.clientY];});
   b.addEventListener('pointercancel',()=>{touch=null;});
@@ -40,8 +43,8 @@ export function mountField(host,{kind,choices,onSelect,onConfirm,station,marks,h
  // A tray can be dragged to a table. Dropping selects and reads it; pressing
  // 「送上這桌」 is the separate answer submission, also available by keyboard.
  if(kind==='tavern'){
-  banner.removeAttribute('aria-hidden'); const tray=el('button','field-tray',highlight||world.person);
-  tray.type='button';tray.setAttribute('aria-label','餐盤，拖往餐桌或點選餐桌');
+  banner.removeAttribute('aria-hidden'); const hot=Boolean(verb?.startsWith('請大人'));const tray=el('button','field-tray',hot?'🧾':highlight||world.person);
+  tray.type='button';tray.setAttribute('aria-label',hot?'熱飲訂單，拖到餐桌請大人送':'餐盤，拖往餐桌或點選餐桌');
   actor.replaceWith(tray);
   tray.addEventListener('pointerdown',e=>{
    if(dead||!e.isPrimary||e.button!==0)return;
@@ -63,7 +66,7 @@ export function mountField(host,{kind,choices,onSelect,onConfirm,station,marks,h
   if(!accepted)return;
   dead=true;if(kind==='park'){const key=choices[active].id.toLowerCase();root.dataset.ride=key.includes('coaster')?'coaster':key.includes('ship')?'ship':key.includes('carousel')||key.includes('teacups')?'spin':key.includes('ferris')?'wheel':'stamp';}
   root.classList.add('field-won');banner.classList.add('field-arrived');
-  $(banner,'.field-location').textContent=verb&&kind==='park'?'取得印章！':world.arrival;
+  $(banner,'.field-location').textContent=verb&&kind==='park'?'取得印章！':choices[active].table?('第 '+choices[active].table+' 桌 · '+(verb?.startsWith('請大人')?'交給大人送':'已送達')):world.arrival;
   root.querySelectorAll('button').forEach(b=>b.disabled=true);
  };
  return ()=>{dead=true;root.remove()};

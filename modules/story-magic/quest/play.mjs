@@ -1,12 +1,13 @@
-import {shelf} from './shelf.mjs?v=20261218-b10';
+import {shelf} from './shelf.mjs?v=20261218-b11';
 import {mountMira} from './mira.mjs?v=20261218-quest-r4';
-import {mountAdventureChallenge, mountAdventureQuiz} from './adventure.mjs?v=20261218-b10';
-import {mountBatch08Challenge,batch08Kinds} from './atelier.mjs?v=20261218-b10';
-import {mountBatch09Challenge,batch09Kinds} from './gateway.mjs?v=20261218-b10';
-import {mountBatch10Challenge,batch10Kinds} from './post.mjs?v=20261218-b10';
+import {mountAdventureChallenge, mountAdventureQuiz} from './adventure.mjs?v=20261218-b11';
+import {mountBatch08Challenge,batch08Kinds} from './atelier.mjs?v=20261218-b11';
+import {mountBatch09Challenge,batch09Kinds} from './gateway.mjs?v=20261218-b11';
+import {mountBatch10Challenge,batch10Kinds} from './post.mjs?v=20261218-b11';
+import {mountBatch11Challenge,batch11Kinds} from './explore.mjs?v=20261218-b11';
 import {mountLumi} from './lumi.mjs';
-import {mountField,worlds} from './field.mjs?v=20261218-b10';
-import {mountWorkshop,mountWorkshopChallenge} from './workshop.mjs?v=20261218-b10';
+import {mountField,worlds} from './field.mjs?v=20261218-b11';
+import {mountWorkshop,mountWorkshopChallenge} from './workshop.mjs?v=20261218-b11';
 
 const base=new URL('./',import.meta.url);
 const storyImages=new URL('https://pc007ya.github.io/Learning_Planet_Assets/images/story/');
@@ -66,16 +67,19 @@ export function mountQuest(host,id,{decorate}){
   host.querySelector('h3')?.focus({preventScroll:true});
   if(auto)play(rounds[index].audio);
  }
+ const tableMode=row=>info.field==='tavern'&&/^Which table\b/.test(row.en);
+ const tableId=i=>'table-'+String(i+1);
+ const tablePick=value=>{if(passed)return;const i=pick.findIndex((_,j)=>tableId(j)===value);if(i<0)return;selected=value;play(pick[i]);};
  function select(value){if(passed)return;selected=value;play(value);}
  function submit(){
   if(passed||selected===null)return;
-  const row=rounds[index], correct=selected===row.answer;
+  const row=rounds[index], orderTable=tableMode(row)?tableId(pick.indexOf(row.answer)):null, correct=selected===(orderTable??row.answer);
   if(correct){first+=Number(!tried);wins++;passed=true;}
   tried=true;
   const result=host.querySelector('.quest-result');
   result.hidden=false;
   result.dataset.good=String(correct);
-  result.innerHTML='<b class="magic-zh">'+(correct?'答對了！':'再試一次')+'</b>'+(correct?'<span lang="en">'+esc(row.answer)+'</span>':'<span class="magic-zh">重聽題目，再換一個答案就好。</span>');
+  result.innerHTML='<b class="magic-zh">'+(correct?'答對了！':'再試一次')+'</b>'+(correct?'<span lang="en">'+esc(row.answer)+'</span>'+(orderTable?'<span class="magic-zh">第 '+esc(orderTable.slice(6))+' 桌</span>':''):'<span class="magic-zh">重聽題目，再換一個答案就好。</span>');
   if(correct&&row.explain)result.insertAdjacentHTML('beforeend','<small class="magic-zh">'+esc(row.explain)+'</small>');
   if(correct){
     host.querySelectorAll('.quest-play button').forEach(b=>b.disabled=true);
@@ -99,7 +103,8 @@ export function mountQuest(host,id,{decorate}){
   clean();
   const control=host.querySelector('.quest-play');
   control.replaceChildren();
-  const cfg={choices:pick.map(value=>({id:value,text:value})),onSelect:select,onConfirm:submit};
+  const delivery=tableMode(row);
+  const cfg={choices:pick.map((value,i)=>delivery?{id:tableId(i),text:value,table:i+1}:{id:value,text:value}),onSelect:delivery?tablePick:select,onConfirm:submit};
   if(info.adventure){destroyGame=mountAdventureQuiz(control,{...cfg,kind:info.adventure,stage:index});return;}
   if(info.workshop){destroyGame=mountWorkshop(control,{...cfg,kind:info.workshop,stage:index,stageData:row});return;}
   if(info.field&&worlds[info.field]){destroyGame=mountField(control,{...cfg,kind:info.field,station:row.station,marks:row.marks,highlight:row.highlight,verb:row.verb});return;}
@@ -142,7 +147,7 @@ export function mountQuest(host,id,{decorate}){
    if(info.workshop||info.adventure){
     host.innerHTML='<div class="quest-workshop-intro"></div><p class="quest-audio-status" role="status"></p>'+actions();
     bind();
-    const mountIntro=batch10Kinds.includes(info.adventure)?mountBatch10Challenge:batch09Kinds.includes(info.adventure)?mountBatch09Challenge:batch08Kinds.includes(info.adventure)?mountBatch08Challenge:info.adventure?mountAdventureChallenge:mountWorkshopChallenge;
+    const mountIntro=batch11Kinds.includes(info.adventure)?mountBatch11Challenge:batch10Kinds.includes(info.adventure)?mountBatch10Challenge:batch09Kinds.includes(info.adventure)?mountBatch09Challenge:batch08Kinds.includes(info.adventure)?mountBatch08Challenge:info.adventure?mountAdventureChallenge:mountWorkshopChallenge;
     destroyGame=mountIntro(host.querySelector('.quest-workshop-intro'),{kind:info.adventure||info.workshop,onPreview:play,onRender:decorate,onDone:()=>{cancelAudio();begin(false);}});
     decorate();
    }else begin(false);
