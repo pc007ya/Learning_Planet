@@ -1,0 +1,31 @@
+.mira-flight { color:#fff2dc; display:grid; gap:.4rem; min-width:0; }
+.mira-flight-tip,.mira-flight-status { margin:0; font-size:.88rem; line-height:1.35; }
+.mira-flight-status { color:#edd4ff; }
+.mira-flight-sky { position:relative; isolation:isolate; overflow:hidden; border:1px solid #c39dee70; border-radius:1rem; background:radial-gradient(ellipse at 6% 86%,#674778 0,transparent 60%),radial-gradient(ellipse at 74% 9%,#60528d 0,transparent 30%),linear-gradient(135deg,#16142f,#241545); }
+.mira-flight-sky::before { content:""; position:absolute; inset:0; z-index:-1; background-image:radial-gradient(circle,#f6e7aa 0 1px,transparent 1.2px),radial-gradient(circle,#e6bbff 0 .75px,transparent 1px); background-size:71px 57px,47px 38px; background-position:12px 6px,31px 27px; opacity:.5; }
+.mira-flight-backdrop { position:absolute; z-index:-2; inset:0; width:100%; height:100%; object-fit:cover; opacity:.44; pointer-events:none; }
+.mira-flight-tracks { margin-inline-start:34%; display:grid; grid-auto-rows:1fr; min-height:10.5rem; }
+.mira-flight-lane { display:flex; align-items:center; justify-content:center; min-height:3.1rem; padding:.12rem .55rem; background:linear-gradient(90deg,transparent,#d0a1ff0d 34%,transparent); box-sizing:border-box; }
+.mira-flight-rider { pointer-events:none; position:absolute; z-index:2; width:clamp(55px,22%,104px); left:4%; top:var(--mira-y,50%); transform:translateY(-50%); filter:drop-shadow(0 2px 6px #251039); transition:top .26s ease; }
+.mira-flight-rider svg { display:block; width:100%; }
+.mira-flight button { border-radius:.62rem; min-height:44px; color:#fff3e3; font:inherit; font-weight:700; cursor:pointer; }
+.mira-flight button:focus-visible { outline:3px solid #ffec8f; outline-offset:2px; }
+.mira-flight button:disabled { cursor:default; }
+.mira-flight-ring { --mira-ring:#efbcfd; position:relative; max-width:100%; width:max-content; min-width:5.25rem; padding:.18rem .8rem; border:2px solid var(--mira-ring); border-radius:999px !important; background:#211536; box-shadow:0 0 10px color-mix(in srgb,var(--mira-ring) 45%,transparent),inset 0 0 10px #d6abef22; overflow-wrap:anywhere; line-height:1.14; animation:mira-ring-drift 3.7s ease-in-out infinite alternate; }
+.mira-flight-ring[data-tone="1"] { --mira-ring:#8ce6da; animation-delay:-1s; }
+.mira-flight-ring[data-tone="2"] { --mira-ring:#efd282; animation-delay:-2s; }
+.mira-flight-ring[data-tone="3"] { --mira-ring:#9ac7ff; animation-delay:-.5s; }
+.mira-flight-ring[aria-pressed="true"] { color:#17122d; background:var(--mira-ring); animation:none; }
+.mira-flight-controls { display:flex; align-items:center; gap:.38rem; flex-wrap:wrap; }
+.mira-flight-steer,.mira-flight-replay { min-width:44px; border:1px solid #c6a0df99; background:#493466; }
+.mira-flight-controls button:disabled { opacity:.48; }
+.mira-flight-commit { margin-inline-start:auto; background:#ffe49c; border:1px solid #ffe49c; color:#21153a !important; padding-inline:.68rem; }
+.mira-flight[data-flying="true"] .mira-flight-rider { animation:mira-rider-cross .52s ease-in-out both; }
+@keyframes mira-ring-drift { from {transform:translateX(clamp(9px, 2vw, 22px))} to {transform:translateX(clamp(-22px, -2vw, -9px))} }
+@keyframes mira-rider-cross { 0% {left:4%;transform:translateY(-50%)} 72% {left:55%;transform:translateY(-50%) scale(.82)} 100% {left:74%;transform:translateY(-50%) scale(.75)} }
+@media (prefers-reduced-motion:reduce) { .mira-flight .mira-flight-rider,.mira-flight .mira-flight-ring { animation:none !important; transition:none !important; } }
+.mira-flight-ring[aria-pressed="false"]{animation:mira-approach 3.5s ease-in-out infinite alternate}
+.mira-flight-lane:nth-child(2) .mira-flight-ring{animation-delay:-1s}
+.mira-flight-lane:nth-child(3) .mira-flight-ring{animation-delay:-2s}
+@keyframes mira-approach{from{translate:0}to{translate:-16px}}
+@media(prefers-reduced-motion:reduce){.mira-flight-ring[aria-pressed="false"]{animation:none}}

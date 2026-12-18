@@ -1,3 +1,4 @@
+import {shelf as questShelf} from './quest/shelf.mjs';
 const base = new URL('./assets/',import.meta.url);
 const books = [
  {id:'mira',title:'瑜瑜與小魔女 Mira',cover:'mira-cover.webp'},
@@ -10,13 +11,13 @@ const dasset = x => asset('dialog/'+x);
 const key = 'lp-story-magic-bopomofo';
 let phonetics = false;
 try { phonetics=localStorage.getItem(key)==='1'; } catch {}
-let panel, player, view, sr, launcher, session=0, clip=0, book, cast, round, pick, committed, passed, styles, ruby, firstTry, attempt;
+let panel, player, view, sr, launcher, session=0, clip=0, book, cast, round, pick, committed, passed, styles, ruby, firstTry, attempt, dropQuest;
 function q(sel){return panel.querySelector(sel);}
 function focus(sel){q(sel)?.focus({preventScroll:true});}
 function loadStyles(){
  if(styles)return styles;
  styles=new Promise((ok,fail)=>{
-  const l=document.createElement('link');l.rel='stylesheet';l.href=new URL('./panel.css?v=20261218-solo',import.meta.url);
+  const l=document.createElement('link');l.rel='stylesheet';l.href=new URL('./panel.css?v=20261218-quest',import.meta.url);
   l.onload=ok;l.onerror=()=>{l.remove();styles=null;fail(Error('panel stylesheet'));};document.head.append(l);
  });
  return styles;
@@ -63,8 +64,10 @@ function tokenize(api,text){
  return api.tokens(text).map((t,i,tokens)=>({char:t.char,reading:t.char==='得'&&tokens[i-1]?.char==='我'&&tokens[i+1]?.char==='先'?'ㄉㄟˇ':t.reading||storyReadings[t.char]}));
 }
 function selector(){
+ dropQuest?.();dropQuest=null;
  session++;stop();book=null;panel.dataset.mode='shelf';
- view.innerHTML='<p class="magic-zh magic-intro">挑一本，和故事角色說英文。</p><div class="magic-books">'+books.map(x=>'<button type="button" data-book="'+x.id+'"><img src="'+asset(x.cover)+'" width="74" height="55" alt=""><strong class="magic-zh">'+esc(x.title)+'</strong></button>').join('')+'</div>';
+ const card=x=>'<button class="quest-card" style="--quest-tint:'+x.tint+'" type="button" data-quest="'+x.id+'"><i aria-hidden="true">'+x.icon+'</i><span><strong class="magic-zh">'+(x.num?String(x.num).padStart(2,'0')+'　':'')+esc(x.title)+'</strong><small class="magic-zh">'+esc(x.mode)+'</small></span></button>';
+ view.innerHTML='<h3 class="quest-section magic-zh">英文故事闖關</h3><div class="quest-shelf">'+questShelf.map(card).join('')+'</div><h3 class="quest-section magic-zh">和故事角色對話</h3><div class="magic-books">'+books.map(x=>'<button type="button" data-book="'+x.id+'"><img src="'+asset(x.cover)+'" width="74" height="55" alt=""><strong class="magic-zh">'+esc(x.title)+'</strong></button>').join('')+'</div>';
  annotations();
 }
 function castButton(id,t){
@@ -108,10 +111,24 @@ async function openBook(id){
   annotations();
  }
 }
+async function startQuest(id){
+ dropQuest?.();dropQuest=null;stop();book=null;const job=++session;
+ panel.dataset.mode='quest';
+ view.innerHTML='<p class="magic-zh" role="status">正在開啟關卡…</p>';annotations();
+ try{
+  const m=await import('./quest/play.mjs');
+  if(job!==session||!panel.open)return;
+  dropQuest=m.mountQuest(view,id,{decorate:annotations,onExit:()=>{selector();focus('[data-quest="'+id+'"]');}});
+ }catch{
+  if(job!==session||!panel.open)return;
+  view.innerHTML='<p class="magic-zh" role="alert">關卡暫時讀不到。</p><button type="button" class="magic-zh" data-quest="'+id+'">重試</button> <button type="button" class="magic-zh" data-do="shelf">選另一本</button>';annotations();
+ }
+}
 function resetTurn(){pick=null;committed=null;passed=false;attempt=0;}
 function act(e){
  const t=e.target.closest('button');
  if(!t)return;
+ if(t.dataset.quest){void startQuest(t.dataset.quest);return;}
  if(t.dataset.book){void openBook(t.dataset.book);return;}
  const action=t.dataset.do;
  if(action==='close'){panel.close();return;}
@@ -155,8 +172,8 @@ export async function openMagic(trigger){
   document.body.append(panel);player=q('audio');view=q('.magic-body');sr=q('.magic-status');
   panel.addEventListener('click',act);
   panel.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();panel.close();}});
-  panel.addEventListener('close',()=>{session++;stop();view.replaceChildren();sr.textContent='';launcher?.focus({preventScroll:true});});
-  window.addEventListener('pagehide',()=>{session++;stop();});
+  panel.addEventListener('close',()=>{session++;dropQuest?.();dropQuest=null;stop();view.replaceChildren();sr.textContent='';launcher?.focus({preventScroll:true});});
+  window.addEventListener('pagehide',()=>{session++;dropQuest?.();dropQuest=null;stop();});
  }
  if(panel.open)return;
  launcher=trigger;panel.showModal();selector();

@@ -1,0 +1,136 @@
+import {shelf} from './shelf.mjs';
+import {mountMira} from './mira.mjs';
+import {mountLumi} from './lumi.mjs';
+
+const base=new URL('./',import.meta.url);
+const rootBase=new URL('../../../',base);
+const covers=['little-star-v1/cover-portrait.png','red-hood-v1/cover-v2.png','birthday-v1/cover.png','dragon-v1/cover.png','princess-v1/cover-composition-v1.png','wizard-v1/cover-v2.png','unicorn-v1/cover.png','giant-v1/cover-v3.png','fox-v1/cover.png','pirate-v1/cover.png','witch-v1/cover.png'];
+const themed={
+ star:['🔭','星星地圖','○','✧','☽'],wolf:['🐾','森林路線','🌲','🐾','🧺'],cake:['🎂','配料盤','🥣','🥄','🧁'],dragon:['◆','起飛練習','☁','◆','✦'],
+ smile:['♛','城堡劇場','♛','✿','♬'],wizard:['⚗','工作順序','⚗','✦','✎'],giant:['☂','傘面拼裝','☂','☂','☂'],
+ fox:['✿','調色盤','●','●','●'],pirate:['⚓','甲板航線','⚑','⚓','✧'],mira:['☾','掃帚訓練','✦','☾','✦']
+};
+const esc = x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const shuffle=xs=>{const out=[...xs];for(let i=out.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[out[i],out[j]]=[out[j],out[i]];}return out;};
+export const library=shelf;
+export function mountQuest(host,id,{decorate,onExit}){
+ const info=shelf.find(x=>x.id===id);
+ const cover=new URL('images/story/'+covers[shelf.indexOf(info)],rootBase).href;
+ const player=new Audio();
+ player.preload='none';
+ let clipToken=0, destroyGame, bank, index=0, first=0, selected=null, tried=false, passed=false, pick=[], disposed=false, stopping, metadata, rounds, wins=0;
+ const req=new AbortController();
+ const clean=()=>{destroyGame?.();destroyGame=null;};
+ function cancelAudio(){
+  clipToken++; clearTimeout(stopping);
+  if(metadata)player.removeEventListener('loadedmetadata',metadata);
+  player.pause();player.ontimeupdate=null;player.onerror=null;
+ }
+ function play(key){
+  const part=bank.clips[key]; if(!part)return;
+  cancelAudio(); const token=clipToken;
+  const [start,end]=part;
+  const startSegment=()=>{
+   if(token!==clipToken||disposed)return;
+   player.currentTime=start;
+   player.ontimeupdate=()=>{if(player.currentTime>=end)cancelAudio();};
+   player.play().then(()=>{if(clipToken===token)stopping=setTimeout(()=>{if(clipToken===token)cancelAudio();},(end-start+.11)*1000);})
+     .catch(()=>{if(token===clipToken)showAudioError();});
+  };
+  player.onerror=()=>{if(token===clipToken)showAudioError();};
+  if(!player.src)player.src=new URL(id+'.mp3',base).href;
+  if(player.readyState>0)startSegment();
+  else {
+    // Set the initial seek while the element is still loading; play in the tap
+    // gesture itself so WebKit does not discard transient activation.
+    player.currentTime=start;
+    player.ontimeupdate=()=>{if(player.currentTime>=end)cancelAudio();};
+    player.play().then(()=>{if(token===clipToken)stopping=setTimeout(()=>{if(token===clipToken)cancelAudio();},(end-start+.11)*1000);})
+      .catch(()=>{if(token===clipToken)showAudioError();});
+  }
+ }
+ function showAudioError(){ const e=host.querySelector('.quest-audio-status');if(e)e.textContent='音訊暫時播不出來，請點題目喇叭重試。'; }
+ function next(){cancelAudio();index++;if(index>=rounds.length){finish();return;}begin(true);}
+ function begin(auto=false){
+  clean();selected=null;passed=false;tried=false;pick=shuffle(rounds[index].choices);draw();
+  host.querySelector('h3')?.focus({preventScroll:true});
+  if(auto)play(rounds[index].audio);
+ }
+ function select(value){if(passed)return;selected=value;play(value);}
+ function submit(){
+  if(passed||selected===null)return;
+  const row=rounds[index], correct=selected===row.answer;
+  if(correct){first+=Number(!tried);wins++;passed=true;}
+  tried=true;
+  const result=host.querySelector('.quest-result');
+  result.hidden=false;
+  result.dataset.good=String(correct);
+  result.innerHTML='<b class="magic-zh">'+(correct?'答對了！':'再試一次')+'</b>'+(correct?'<span lang="en">'+esc(row.answer)+'</span>':'<span class="magic-zh">重聽題目，再換一個答案就好。</span>');
+  if(correct&&row.explain)result.insertAdjacentHTML('beforeend','<small class="magic-zh">'+esc(row.explain)+'</small>');
+  if(correct){
+    host.querySelectorAll('.quest-play button').forEach(b=>b.disabled=true);
+    host.querySelector('.quest-next').hidden=false;
+  }else {
+    selected=null;
+    if(!pick.includes(row.answer))throw Error('bad question');
+    if(id==='mira'||id==='lumi')mountControls(row);
+    else {host.querySelectorAll('.quest-answer').forEach(b=>b.setAttribute('aria-pressed','false'));host.querySelector('.quest-submit').disabled=true;}
+  }
+  decorate();
+  result.focus({preventScroll:true});
+  result.scrollIntoView({block:'nearest',behavior:'instant'});
+ }
+ function actions(){
+  return '<div class="magic-actions"><button type="button" class="magic-zh quest-exit">選另一本</button><button type="button" hidden class="magic-next magic-zh quest-next">下一題 →</button></div>';
+ }
+ function bind(){host.querySelector('.quest-exit').onclick=onExit;host.querySelector('.quest-next').onclick=next;}
+ function mountControls(row){
+  clean();
+  const control=host.querySelector('.quest-play');
+  control.replaceChildren();
+  const cfg={choices:pick.map(value=>({id:value,text:value})),onSelect:select,onConfirm:submit};
+  if(id==='mira'&&row.vocab){
+    const artUrl=new URL('../assets/dialog/bg-rooftop.webp',base).href;
+    destroyGame=mountMira(control,{...cfg,artUrl});
+    return;
+  }
+  if(id==='lumi'&&!row.vocab){destroyGame=mountLumi(control,cfg);return;}
+  const stage=themed[id]||['✧','森林字卡','◇','✧','○'];
+  const [mark,label,...icons]=stage;
+  control.innerHTML='<div aria-hidden="true" class="quest-stage" data-stage="'+id+'"><i>'+mark+'</i><strong>'+esc(label)+'</strong><div>'+icons.map((x,i)=>'<b data-station="'+i+'">'+x+'</b>').join('')+'</div></div>'
+    +'<div class="quest-answer-grid" role="group" aria-label="選擇答案">'+pick.map((value,i)=>'<button type="button" class="quest-answer" data-choice="'+i+'" aria-pressed="false"><b>'+String(i+1)+'</b><span lang="en">'+esc(value)+'</span></button>').join('')+'</div>'
+    +'<button type="button" class="magic-next quest-submit magic-zh" disabled>送出答案</button>';
+  const choices=[...control.querySelectorAll('[data-choice]')];
+  choices.forEach((b,i)=>b.onclick=()=>{
+    choices.forEach(x=>x.setAttribute('aria-pressed',String(x===b)));
+    [...control.querySelectorAll('[data-station]')].forEach((x,j)=>x.classList.toggle('quest-lit',i===j));
+    select(pick[i]);control.querySelector('.quest-submit').disabled=false;
+  });
+  control.querySelector('.quest-submit').onclick=submit;
+ }
+ function draw(){
+  const row=rounds[index];
+  host.innerHTML='<div class="quest" style="--quest-tint:'+info.tint+'"><div class="quest-eyebrow"><span class="magic-zh">'+esc(info.mode)+'</span><strong>'+(index+1)+' / '+rounds.length+'</strong></div><div class="quest-track" aria-hidden="true">'+rounds.map((_,i)=>'<i data-step="'+(i<index?'done':i===index?'now':'later')+'"></i>').join('')+'</div><div class="quest-prompt"><div><h3 lang="en" tabindex="-1">'+esc(row.en)+'</h3><span class="magic-zh">'+esc(row.zh)+'</span></div><button type="button" class="quest-listen" aria-label="聽英文題目">🔊</button></div><p class="quest-audio-status" role="status"></p><div class="quest-play"></div><section hidden class="quest-result" role="status" tabindex="-1"></section>'+actions()+'</div>';
+  host.querySelector('.quest-listen').onclick=()=>play(row.audio);mountControls(row);bind();decorate();
+ }
+ function finish(){
+  clean();
+  host.innerHTML='<div class="quest-end"><img alt="" src="'+esc(cover)+'"><div><h3 tabindex="-1" class="magic-zh">故事闖關完成</h3><p class="magic-zh">完成 '+wins+' 題，首次答對 '+first+' / '+rounds.length+' 題。</p></div></div><div class="magic-actions"><button type="button" class="quest-exit magic-zh">選另一本</button><button type="button" class="quest-again magic-next magic-zh">再玩一次</button></div>';
+  host.querySelector('.quest-exit').onclick=onExit;
+  host.querySelector('.quest-again').onclick=()=>{index=first=wins=0;begin(true);};
+  host.querySelector('h3').focus({preventScroll:true});decorate();
+ }
+ async function load(){
+  host.innerHTML='<p class="magic-zh" role="status">正在開啟關卡…</p>';
+  try{
+   const res=await fetch(new URL(id+'.json',base),{signal:req.signal});if(!res.ok)throw Error('story quest data');
+   bank=await res.json();if(disposed)return;rounds=bank.rounds;begin(false);
+  }catch{
+   if(disposed)return;
+   host.innerHTML='<p class="magic-zh" role="alert">關卡暫時讀不到。</p><button class="quest-retry magic-zh" type="button">重試</button> <button class="quest-exit magic-zh" type="button">選另一本</button>';
+   host.querySelector('.quest-exit').onclick=onExit;host.querySelector('.quest-retry').onclick=load;decorate();
+  }
+ }
+ load();
+ return ()=>{disposed=true;req.abort();cancelAudio();clean();player.removeAttribute('src');player.load();};
+}
