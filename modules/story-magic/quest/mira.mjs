@@ -41,21 +41,22 @@ export function mountMira(host, { choices, onSelect, onConfirm, onReplay, select
   const entries = Array.isArray(choices) ? choices : [];
   let active = entries.findIndex(({id}) => id === selectedId);
   let flying = false;
+  let accepted = false;
   let timer = 0;
   const reduced = win.matchMedia('(prefers-reduced-motion: reduce)');
   function update() {
     root.style.setProperty('--mira-y', entries.length ? (((active < 0 ? (entries.length - 1)/2 : active) + .5) / entries.length * 100) + '%' : '50%');
     for (const [i,b] of buttons.entries()) {
       b.setAttribute('aria-pressed', String(active === i));
-      b.disabled = flying;
+      b.disabled = flying || accepted;
     }
-    commit.disabled = active < 0 || flying;
-    up.disabled = flying || entries.length === 0 || active === 0;
-    down.disabled = flying || entries.length === 0 || active === entries.length - 1;
-    status.textContent = flying ? 'Mira 飛過圈圈了！' : active < 0 ? '還沒選單字' : '已選：' + entries[active].text;
+    commit.disabled = active < 0 || flying || accepted;
+    up.disabled = flying || accepted || entries.length === 0 || active === 0;
+    down.disabled = flying || accepted || entries.length === 0 || active === entries.length - 1;
+    status.textContent = accepted ? '已穿過：' + entries[active].text : flying ? 'Mira 飛過圈圈了！' : active < 0 ? '還沒選單字' : '已選：' + entries[active].text;
   }
   function select(i) {
-    if (flying || !entries[i]) return;
+    if (flying || accepted || !entries[i]) return;
     active = i;
     update();
     onSelect?.(entries[i].id);
@@ -66,13 +67,13 @@ export function mountMira(host, { choices, onSelect, onConfirm, onReplay, select
     if (entries[next]) select(next);
   }
   function send() {
-    if (active < 0 || flying) return;
+    if (active < 0 || flying || accepted) return;
     flying = true;
     root.dataset.flying = 'true';
     update();
     const finish = () => {
       if (!root.isConnected) return;
-      onConfirm?.(entries[active].id);
+      accepted = onConfirm?.(entries[active].id) === true;
       flying = false;
       delete root.dataset.flying;
       update();
@@ -101,7 +102,7 @@ export function mountMira(host, { choices, onSelect, onConfirm, onReplay, select
   }
   controls.append(commit);
   root.addEventListener('keydown',e => {
-    if(e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    if(accepted || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
     if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
       e.preventDefault();
       steer(e.key === 'ArrowUp' ? -1 : 1);

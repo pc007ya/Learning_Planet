@@ -1,5 +1,5 @@
 import {shelf} from './shelf.mjs';
-import {mountMira} from './mira.mjs';
+import {mountMira} from './mira.mjs?v=20261218-quest-r4';
 import {mountLumi} from './lumi.mjs';
 
 const base=new URL('./',import.meta.url);
@@ -81,6 +81,7 @@ export function mountQuest(host,id,{decorate,onExit}){
   decorate();
   result.focus({preventScroll:true});
   result.scrollIntoView({block:'nearest',behavior:'instant'});
+  return correct;
  }
  function actions(){
   return '<div class="magic-actions"><button type="button" class="magic-zh quest-exit">選另一本</button><button type="button" hidden class="magic-next magic-zh quest-next">下一題 →</button></div>';
