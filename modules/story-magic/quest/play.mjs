@@ -1,7 +1,8 @@
-import {shelf} from './shelf.mjs?v=20261218-b05p';
+import {shelf} from './shelf.mjs?v=20261218-b06';
 import {mountMira} from './mira.mjs?v=20261218-quest-r4';
 import {mountLumi} from './lumi.mjs';
-import {mountField,worlds} from './field.mjs?v=20261218-b05p';
+import {mountField,worlds} from './field.mjs?v=20261218-b06';
+import {mountWorkshop,mountWorkshopChallenge} from './workshop.mjs?v=20261218-b06';
 
 const base=new URL('./',import.meta.url);
 const storyImages=new URL('https://pc007ya.github.io/Learning_Planet_Assets/images/story/');
@@ -78,7 +79,7 @@ export function mountQuest(host,id,{decorate,onExit}){
   }else {
     selected=null;
     if(!pick.includes(row.answer))throw Error('bad question');
-    if(id==='mira'||id==='lumi'||info.field)mountControls(row);
+    if(id==='mira'||id==='lumi'||info.field||info.workshop)mountControls(row);
     else {host.querySelectorAll('.quest-answer').forEach(b=>b.setAttribute('aria-pressed','false'));host.querySelector('.quest-submit').disabled=true;}
   }
   decorate();
@@ -95,6 +96,7 @@ export function mountQuest(host,id,{decorate,onExit}){
   const control=host.querySelector('.quest-play');
   control.replaceChildren();
   const cfg={choices:pick.map(value=>({id:value,text:value})),onSelect:select,onConfirm:submit};
+  if(info.workshop){destroyGame=mountWorkshop(control,{...cfg,kind:info.workshop,stage:index,stageData:row});return;}
   if(info.field&&worlds[info.field]){destroyGame=mountField(control,{...cfg,kind:info.field,station:row.station,marks:row.marks,highlight:row.highlight,verb:row.verb});return;}
   if(id==='mira'&&row.vocab){
     const artUrl=new URL('../assets/dialog/bg-rooftop.webp',base).href;
@@ -131,7 +133,13 @@ export function mountQuest(host,id,{decorate,onExit}){
   host.innerHTML='<p class="magic-zh" role="status">正在開啟關卡…</p>';
   try{
    const res=await fetch(new URL(id+'.json',mediaBase),{signal:req.signal});if(!res.ok)throw Error('story quest data');
-   bank=await res.json();if(disposed)return;rounds=bank.rounds;begin(false);
+   bank=await res.json();if(disposed)return;rounds=bank.rounds;
+   if(info.workshop){
+    host.innerHTML='<div class="quest-workshop-intro"></div><p class="quest-audio-status" role="status"></p>'+actions();
+    bind();
+    destroyGame=mountWorkshopChallenge(host.querySelector('.quest-workshop-intro'),{kind:info.workshop,onPreview:play,onRender:decorate,onDone:()=>{cancelAudio();begin(false);}});
+    decorate();
+   }else begin(false);
   }catch{
    if(disposed)return;
    host.innerHTML='<p class="magic-zh" role="alert">關卡暫時讀不到。</p><button class="quest-retry magic-zh" type="button">重試</button> <button class="quest-exit magic-zh" type="button">選另一本</button>';

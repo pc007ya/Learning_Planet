@@ -60,6 +60,8 @@ jobs:
           set -euo pipefail
           git fetch --no-tags --depth=1 origin 0e39222ba892fbc823a884bad636cfb484501169
           git diff --exit-code FETCH_HEAD HEAD -- images/story images/story-vocabulary images/science images/math-grade1
+          git fetch --no-tags --depth=1 origin c0d4ba94b30f8a1b570ef52b9f6fe3e2eee9efbf
+          git diff --exit-code FETCH_HEAD HEAD -- ':(glob)modules/story-magic/assets/dialog/*.mp3'
           curl -fsSI --max-time 15 https://pc007ya.github.io/Learning_Planet_Assets/images/story/birthday-v1/apron.svg | tr -d '\r' | grep -Eiq '^access-control-allow-origin:[[:space:]]*\*$'
       - name: Stage the app separately and enforce the uncompressed Pages limit
         run: |
@@ -105,10 +107,11 @@ jobs:
       - name: Verify the exact release on the official domain
         run: |
           set -euo pipefail
-          for path in language-3d-release.json modules/chinese-planet/launch-r9.mjs modules/chinese-planet/map-r9.mjs modules/chinese-planet/world-r9.mjs modules/chinese-planet/map-navigation-r10.mjs modules/chinese-planet/map.css modules/english-original/launch.mjs modules/english-original/english-exploration-r10.mjs modules/english-original/english-garden-world-r10.mjs; do
+          for path in language-3d-release.json story-planet.html modules/story-magic/quest/shelf.mjs modules/chinese-planet/launch-r9.mjs modules/chinese-planet/map-r9.mjs modules/chinese-planet/world-r9.mjs modules/chinese-planet/map-navigation-r10.mjs modules/chinese-planet/map.css modules/english-original/launch.mjs modules/english-original/english-exploration-r10.mjs modules/english-original/english-garden-world-r10.mjs; do
             curl -fsS --retry 5 --retry-all-errors --max-time 15 "https://learnplanet.win/$path?release=$GITHUB_SHA" -o "$RUNNER_TEMP/live-r9"
             cmp "split/app/$path" "$RUNNER_TEMP/live-r9"
           done
           for route in chinese/ english/; do
             curl -fsS --retry 3 --max-time 15 "https://learnplanet.win/$route" | grep -q 'route-shell.js'
           done
+

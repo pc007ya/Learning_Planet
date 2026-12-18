@@ -8,10 +8,12 @@ text_ext={'.js','.mjs','.json','.html','.css','.svg'}
 # The app receives all canonical per-unit practice files and catalog metadata.
 SCIENCE_AUTHORING_ONLY=re.compile(r'data/science-curriculum/scoped/all-g[1-6]-t[12]-exercises\.json')
 MONOLITHIC_SCENERY=re.compile(r'assets/models/nature-landscape-v(?:3/grade[1-6]-landscape-v3|4/grade[1-6]-landscape-details-v4)\.glb\.gzip\.bin')
+# Keep the source recordings in GitHub; story-magic plays these unchanged from the pinned release.
+STORY_DIALOG_AUDIO=re.compile(r'modules/story-magic/assets/dialog/[^/]+\.mp3')
 def include_public_file(relative_path):
  # Keep canonical raw GLBs for failed/unsupported progressive loads, but only
  # publish one compressed copy split by priority. No Pages-budget exception.
- return not (SCIENCE_AUTHORING_ONLY.fullmatch(relative_path) or MONOLITHIC_SCENERY.fullmatch(relative_path))
+ return not (SCIENCE_AUTHORING_ONLY.fullmatch(relative_path) or MONOLITHIC_SCENERY.fullmatch(relative_path) or STORY_DIALOG_AUDIO.fullmatch(relative_path))
 
 
 # Match only standalone path tokens, never a suffix inside a URL/path.
@@ -84,3 +86,4 @@ def main():
 
 if __name__ == "__main__":
  main()
+

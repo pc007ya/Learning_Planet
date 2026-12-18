@@ -1,4 +1,4 @@
-import {shelf as questShelf} from './quest/shelf.mjs?v=20261218-b05p';
+import {shelf as questShelf} from './quest/shelf.mjs?v=20261218-b06';
 const base = new URL('./assets/',import.meta.url);
 const books = [
  {id:'mira',title:'瑜瑜與小魔女 Mira',cover:'mira-cover.webp'},
@@ -17,7 +17,7 @@ function focus(sel){q(sel)?.focus({preventScroll:true});}
 function loadStyles(){
  if(styles)return styles;
  styles=new Promise((ok,fail)=>{
-  const l=document.createElement('link');l.rel='stylesheet';l.href=new URL('./panel.css?v=20261218-b05p',import.meta.url);
+  const l=document.createElement('link');l.rel='stylesheet';l.href=new URL('./panel.css?v=20261218-b06',import.meta.url);
   l.onload=ok;l.onerror=()=>{l.remove();styles=null;fail(Error('panel stylesheet'));};document.head.append(l);
  });
  return styles;
@@ -36,7 +36,8 @@ function sound(file, first, second, split){
  player.onended=()=>done();
  player.onerror=()=>done(true);
  if(second&&Number.isFinite(split))player.ontimeupdate=()=>{if(active!==clip)return;const next=player.currentTime>=split?second:first;if(next!==role){mark(role,false);role=next;mark(role,true);}};
- player.src=new URL('dialog/'+file,base).href;
+ const voiceBase=import.meta.url.startsWith('http://127.0.0.1')?base:new URL('https://raw.githubusercontent.com/pc007ya/Learning_Planet/c0d4ba94b30f8a1b570ef52b9f6fe3e2eee9efbf/modules/story-magic/assets/');
+ player.src=new URL('dialog/'+file,voiceBase).href;
  player.play().catch(()=>done(true));
 }
 function annotations(){
@@ -67,7 +68,19 @@ function selector(){
  dropQuest?.();dropQuest=null;
  session++;stop();book=null;panel.dataset.mode='shelf';
  const card=x=>'<button class="quest-card" style="--quest-tint:'+x.tint+'" type="button" data-quest="'+x.id+'"><i aria-hidden="true">'+x.icon+'</i><span><strong class="magic-zh">'+(x.num?String(x.num).padStart(2,'0')+'　':'')+esc(x.title)+'</strong><small class="magic-zh">'+esc(x.mode)+'</small></span></button>';
- view.innerHTML='<h3 class="quest-section magic-zh">英文故事闖關</h3><div class="quest-shelf">'+questShelf.map(card).join('')+'</div><h3 class="quest-section magic-zh">和故事角色對話</h3><div class="magic-books">'+books.map(x=>'<button type="button" data-book="'+x.id+'"><img src="'+asset(x.cover)+'" width="74" height="55" alt=""><strong class="magic-zh">'+esc(x.title)+'</strong></button>').join('')+'</div>';
+ view.innerHTML='<div class="quest-shelf-head"><h3 class="quest-section magic-zh">英文故事闖關</h3><input type="search" class="quest-shelf-search" aria-label="搜尋故事遊戲" placeholder="搜尋故事" autocomplete="off"></div><div class="quest-shelf">'+questShelf.map(card).join('')+'</div><p class="quest-no-result magic-zh" hidden role="status">沒有符合的故事。</p><h3 class="quest-section magic-zh">和故事角色對話</h3><div class="magic-books">'+books.map(x=>'<button type="button" data-book="'+x.id+'"><img src="'+asset(x.cover)+'" width="74" height="55" alt=""><strong class="magic-zh">'+esc(x.title)+'</strong></button>').join('')+'</div>';
+ const search=q('.quest-shelf-search');
+ search.addEventListener('input',()=>{
+  const term=search.value.normalize('NFKC').trim().toLowerCase();
+  let matched=0;
+  q('.quest-shelf').querySelectorAll('[data-quest]').forEach((node,i)=>{
+   const book=questShelf[i];
+   const name=[book.title,book.titleEn,book.num,book.mode].filter(x=>x!=null).join(' ').normalize('NFKC').toLowerCase();
+   node.hidden=!!term&&!term.split(/\s+/).every(key=>name.includes(key));
+   if(!node.hidden)matched++;
+  });
+  q('.quest-no-result').hidden=matched>0;
+ });
  annotations();
 }
 function castButton(id,t){
@@ -116,7 +129,7 @@ async function startQuest(id){
  panel.dataset.mode='quest';
  view.innerHTML='<p class="magic-zh" role="status">正在開啟關卡…</p>';annotations();
  try{
-  const m=await import('./quest/play.mjs?v=20261218-b05p');
+  const m=await import('./quest/play.mjs?v=20261218-b06');
   if(job!==session||!panel.open)return;
   dropQuest=m.mountQuest(view,id,{decorate:annotations,onExit:()=>{selector();focus('[data-quest="'+id+'"]');}});
  }catch{
