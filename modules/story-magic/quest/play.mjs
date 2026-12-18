@@ -1,6 +1,7 @@
-import {shelf} from './shelf.mjs';
+import {shelf} from './shelf.mjs?v=20261218-b05';
 import {mountMira} from './mira.mjs?v=20261218-quest-r4';
 import {mountLumi} from './lumi.mjs';
+import {mountField,worlds} from './field.mjs?v=20261218-b05';
 
 const base=new URL('./',import.meta.url);
 const storyImages=new URL('https://pc007ya.github.io/Learning_Planet_Assets/images/story/');
@@ -17,7 +18,9 @@ const shuffle=xs=>{const out=[...xs];for(let i=out.length-1;i>0;i--){const j=Mat
 export const library=shelf;
 export function mountQuest(host,id,{decorate,onExit}){
  const info=shelf.find(x=>x.id===id);
- const cover=new URL(covers[shelf.indexOf(info)],storyImages).href;
+ const coverPath=info.cover||covers[shelf.indexOf(info)];
+ const cover=coverPath?new URL(coverPath,storyImages).href:null;
+ const mediaBase=info.audioRef&&!import.meta.url.startsWith('http://127.0.0.1')?new URL('https://raw.githubusercontent.com/pc007ya/Learning_Planet/'+info.audioRef+'/modules/story-magic/quest/'):audioBase;
  const player=new Audio();
  player.preload='none';
  let clipToken=0, destroyGame, bank, index=0, first=0, selected=null, tried=false, passed=false, pick=[], disposed=false, stopping, metadata, rounds, wins=0;
@@ -40,7 +43,7 @@ export function mountQuest(host,id,{decorate,onExit}){
      .catch(()=>{if(token===clipToken)showAudioError();});
   };
   player.onerror=()=>{if(token===clipToken)showAudioError();};
-  if(!player.src)player.src=new URL(id+'.mp3',audioBase).href;
+  if(!player.src)player.src=new URL(id+'.mp3',mediaBase).href;
   if(player.readyState>0)startSegment();
   else {
     // Set the initial seek while the element is still loading; play in the tap
@@ -75,7 +78,7 @@ export function mountQuest(host,id,{decorate,onExit}){
   }else {
     selected=null;
     if(!pick.includes(row.answer))throw Error('bad question');
-    if(id==='mira'||id==='lumi')mountControls(row);
+    if(id==='mira'||id==='lumi'||info.field)mountControls(row);
     else {host.querySelectorAll('.quest-answer').forEach(b=>b.setAttribute('aria-pressed','false'));host.querySelector('.quest-submit').disabled=true;}
   }
   decorate();
@@ -92,6 +95,7 @@ export function mountQuest(host,id,{decorate,onExit}){
   const control=host.querySelector('.quest-play');
   control.replaceChildren();
   const cfg={choices:pick.map(value=>({id:value,text:value})),onSelect:select,onConfirm:submit};
+  if(info.field&&worlds[info.field]){destroyGame=mountField(control,{...cfg,kind:info.field,station:row.station,marks:row.marks,highlight:row.highlight,verb:row.verb});return;}
   if(id==='mira'&&row.vocab){
     const artUrl=new URL('../assets/dialog/bg-rooftop.webp',base).href;
     destroyGame=mountMira(control,{...cfg,artUrl});
@@ -118,7 +122,7 @@ export function mountQuest(host,id,{decorate,onExit}){
  }
  function finish(){
   clean();
-  host.innerHTML='<div class="quest-end"><img alt="" src="'+esc(cover)+'"><div><h3 tabindex="-1" class="magic-zh">故事闖關完成</h3><p class="magic-zh">完成 '+wins+' 題，首次答對 '+first+' / '+rounds.length+' 題。</p></div></div><div class="magic-actions"><button type="button" class="quest-exit magic-zh">選另一本</button><button type="button" class="quest-again magic-next magic-zh">再玩一次</button></div>';
+  host.innerHTML='<div class="quest-end">'+(cover?'<img alt="" src="'+esc(cover)+'">':'<i aria-hidden="true">'+esc(info.icon)+'</i>')+'<div><h3 tabindex="-1" class="magic-zh">故事闖關完成</h3><p class="magic-zh">完成 '+wins+' 題，首次答對 '+first+' / '+rounds.length+' 題。</p></div></div><div class="magic-actions"><button type="button" class="quest-exit magic-zh">選另一本</button><button type="button" class="quest-again magic-next magic-zh">再玩一次</button></div>';
   host.querySelector('.quest-exit').onclick=onExit;
   host.querySelector('.quest-again').onclick=()=>{index=first=wins=0;begin(true);};
   host.querySelector('h3').focus({preventScroll:true});decorate();
@@ -126,7 +130,7 @@ export function mountQuest(host,id,{decorate,onExit}){
  async function load(){
   host.innerHTML='<p class="magic-zh" role="status">正在開啟關卡…</p>';
   try{
-   const res=await fetch(new URL(id+'.json',audioBase),{signal:req.signal});if(!res.ok)throw Error('story quest data');
+   const res=await fetch(new URL(id+'.json',mediaBase),{signal:req.signal});if(!res.ok)throw Error('story quest data');
    bank=await res.json();if(disposed)return;rounds=bank.rounds;begin(false);
   }catch{
    if(disposed)return;
@@ -137,3 +141,4 @@ export function mountQuest(host,id,{decorate,onExit}){
  load();
  return ()=>{disposed=true;req.abort();cancelAudio();clean();player.removeAttribute('src');player.load();};
 }
+
