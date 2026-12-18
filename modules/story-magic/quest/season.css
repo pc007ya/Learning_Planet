@@ -1,0 +1,38 @@
+.trailcraft{--tc-bg:#24394a;--tc-edge:#bce0e47d;--tc-soft:#e0f7f3;--tc-gold:#f7e0a3;display:grid;gap:7px;min-width:0;color:#f4f7ff}
+.trailcraft--magic-tree-seasons{--tc-bg:#274035;--tc-edge:#bfedbd80;--tc-soft:#d8f3d0}
+.trailcraft--picnic-counting{--tc-bg:#3c3549;--tc-edge:#f2d2ac85;--tc-soft:#ffe8c5}
+.trailcraft-head{display:flex;align-items:center;gap:7px;color:var(--tc-soft);min-width:0}
+.trailcraft-head strong{font-size:.95rem}.trailcraft-head small{margin-inline-start:auto;text-align:end;font-size:.74rem}
+.trailcraft-mark{width:30px;height:30px;display:inline-grid;place-items:center;border:1px solid var(--tc-edge);border-radius:50%;background:var(--tc-bg);font-style:normal;flex:none}
+.trailcraft-body{display:grid;gap:6px;min-width:0}.trailcraft-tip{margin:0;font-size:.83rem;line-height:1.3}.trailcraft-meter{margin:0;font-size:.81rem;color:var(--tc-soft)}
+.trailcraft-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}.trailcraft-two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.trailcraft :is(.trailcraft-card,.trailcraft-quiet){color:#f4f7ff;background:var(--tc-bg);border:1px solid var(--tc-edge);border-radius:9px;min-height:44px;min-width:0;cursor:pointer;padding:5px 7px;touch-action:manipulation}
+.trailcraft-card{display:flex;align-items:center;gap:5px;line-height:1.16;text-align:left}.trailcraft-icon{color:var(--tc-soft);font:1rem system-ui;flex:none}
+.trailcraft-label{display:grid;gap:2px;min-width:0;overflow-wrap:anywhere}.trailcraft-label b{font:650 .82rem/1.14 system-ui}.trailcraft-label small{color:var(--tc-soft);font-size:.68rem}
+.trailcraft button[aria-pressed=true]{border-color:var(--tc-gold);box-shadow:inset 0 0 0 1px #f5dc9580}
+.trailcraft button:focus-visible{outline:2px solid #ffeca5;outline-offset:2px}.trailcraft button:disabled{opacity:.56;cursor:default}
+.trailcraft-foot{display:flex;align-items:center;justify-content:flex-end;gap:6px;min-width:0}
+.trailcraft-status{margin-inline-end:auto;line-height:1.2;font-size:.74rem}.trailcraft-next{min-height:44px;flex:none}.trailcraft-foot .trailcraft-quiet{flex:none}
+.trailcraft-tree,.trailcraft-route{height:86px;border:1px solid var(--tc-edge);border-radius:12px;overflow:hidden;position:relative}
+.trailcraft-tree svg,.trailcraft-route svg{width:100%;height:100%;display:block}
+.trailcraft-tree{background:radial-gradient(ellipse,#557963,#253e46)}
+.trailcraft-tree[data-season="0"]{background:radial-gradient(ellipse,#73838b,#38556c)}
+.trailcraft-tree .ground,.trailcraft-tree .trunk{fill:none;stroke:#d1c092;stroke-width:3}
+.trailcraft-tree .canopy{fill:#8cb48d;opacity:.58;stroke:#d5eab4}
+.trailcraft-tree[data-season="0"] .canopy{opacity:.19}.trailcraft-tree[data-season="3"] .canopy{fill:#c6a069}
+.trailcraft-tree .fruit{visibility:hidden;fill:#edbe7a;stroke:#ffda95}
+.trailcraft-tree:is([data-month="7"],[data-month="8"]) .fruit{visibility:visible}
+.trailcraft-season-mark{position:absolute;left:67%;top:15%;color:#fff1b4;font:1.65rem system-ui}
+.trailcraft-plates{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;padding:7px;border:1px solid var(--tc-edge);border-radius:10px;background:repeating-conic-gradient(#593f54 0 25%,#604555 0 50%) center / 44px 44px}
+.trailcraft-plates i{display:grid;place-items:center;min-height:26px;border:1px dashed #efe0bc91;border-radius:50%;font:600 .77rem system-ui;color:#faeccc;background:#3a30414d}
+.trailcraft-plates i[data-filled=true]{background:#e9cfaa;border:1px solid #fff0c4;color:#332e3a}
+.trailcraft-plates[data-item=cups] i[data-filled=true]{background:#b8dfef}.trailcraft-plates[data-item=napkin] i[data-filled=true]{background:#faf2da}.trailcraft-plates[data-item=apple] i[data-filled=true]{background:#efacb1}
+.trailcraft-route{background:radial-gradient(ellipse,#557585,#27384f)}
+.trailcraft-route .terrain{fill:#899cad;stroke:#c5dfe9}
+.trailcraft-route .route{stroke:#fce5af;stroke-width:2.4;fill:none;stroke-dasharray:3 6}
+.trailcraft-route .dawn{fill:#f9da89;visibility:hidden}
+.trailcraft-route[data-sun=true]{background:radial-gradient(ellipse,#a87581,#384859)}.trailcraft-route[data-sun=true] .dawn{visibility:visible}
+.trailcraft-pin{position:absolute;bottom:17%;transform:translateX(-50%);display:grid;place-items:center;height:22px;width:22px;background:#f4da9d;color:#2e263a;border-radius:50%;font:700 .75rem system-ui}
+@media(max-width:420px){.trailcraft-tree,.trailcraft-route{height:65px}.trailcraft-icon{display:none}.trailcraft-label b{font-size:.77rem}}
+@media(prefers-reduced-motion:no-preference){.trailcraft-pin{transition:left .16s ease-out}.trailcraft-route[data-sun=true] .dawn{animation:tc-sun .45s ease-out}@keyframes tc-sun{from{opacity:.35}to{opacity:1}}}
+
