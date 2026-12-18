@@ -20,7 +20,7 @@ if (root) {
   pending = true;
   launcher.setAttribute('aria-busy','true');
   launcher.setAttribute('aria-label','正在開啟魔法書');
-  try { const m = await import('./panel.mjs?v=20261218-b18'); if (launcher.isConnected) await m.openMagic(launcher); }
+  try { const m = await import('./panel.mjs?v=20261218-b19'); if (launcher.isConnected) await m.openMagic(launcher); }
   catch (error) { console.warn('Story Magic could not open',error); launcher.setAttribute('aria-label','魔法書暫時無法載入，請再點一次'); return; }
   finally { pending = false; launcher.removeAttribute('aria-busy'); if (launcher.getAttribute('aria-label')==='正在開啟魔法書') launcher.setAttribute('aria-label','打開魔法書：角色對話'); }
  });
