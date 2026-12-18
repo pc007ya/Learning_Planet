@@ -1,14 +1,15 @@
-import {shelf} from './shelf.mjs?v=20261218-b12';
+import {shelf} from './shelf.mjs?v=20261218-b13';
 import {mountMira} from './mira.mjs?v=20261218-quest-r4';
-import {mountAdventureChallenge, mountAdventureQuiz} from './adventure.mjs?v=20261218-b12';
-import {mountBatch08Challenge,batch08Kinds} from './atelier.mjs?v=20261218-b12';
-import {mountBatch09Challenge,batch09Kinds} from './gateway.mjs?v=20261218-b12';
-import {mountBatch10Challenge,batch10Kinds} from './post.mjs?v=20261218-b12';
-import {mountBatch11Challenge,batch11Kinds} from './explore.mjs?v=20261218-b12';
-import {mountBatch12Challenge,batch12Kinds} from './keep.mjs?v=20261218-b12';
+import {mountAdventureChallenge, mountAdventureQuiz} from './adventure.mjs?v=20261218-b13';
+import {mountBatch08Challenge,batch08Kinds} from './atelier.mjs?v=20261218-b13';
+import {mountBatch09Challenge,batch09Kinds} from './gateway.mjs?v=20261218-b13';
+import {mountBatch10Challenge,batch10Kinds} from './post.mjs?v=20261218-b13';
+import {mountBatch11Challenge,batch11Kinds} from './explore.mjs?v=20261218-b13';
+import {mountBatch12Challenge,batch12Kinds} from './keep.mjs?v=20261218-b13';
+import {mountBatch13Challenge,batch13Kinds} from './craft.mjs?v=20261218-b13';
 import {mountLumi} from './lumi.mjs';
-import {mountField,worlds} from './field.mjs?v=20261218-b12';
-import {mountWorkshop,mountWorkshopChallenge} from './workshop.mjs?v=20261218-b12';
+import {mountField,worlds} from './field.mjs?v=20261218-b13';
+import {mountWorkshop,mountWorkshopChallenge} from './workshop.mjs?v=20261218-b13';
 
 const base=new URL('./',import.meta.url);
 const storyImages=new URL('https://pc007ya.github.io/Learning_Planet_Assets/images/story/');
@@ -148,7 +149,7 @@ export function mountQuest(host,id,{decorate}){
    if(info.workshop||info.adventure){
     host.innerHTML='<div class="quest-workshop-intro"></div><p class="quest-audio-status" role="status"></p>'+actions();
     bind();
-    const mountIntro=batch12Kinds.includes(info.adventure)?mountBatch12Challenge:batch11Kinds.includes(info.adventure)?mountBatch11Challenge:batch10Kinds.includes(info.adventure)?mountBatch10Challenge:batch09Kinds.includes(info.adventure)?mountBatch09Challenge:batch08Kinds.includes(info.adventure)?mountBatch08Challenge:info.adventure?mountAdventureChallenge:mountWorkshopChallenge;
+    const mountIntro=batch13Kinds.includes(info.adventure)?mountBatch13Challenge:batch12Kinds.includes(info.adventure)?mountBatch12Challenge:batch11Kinds.includes(info.adventure)?mountBatch11Challenge:batch10Kinds.includes(info.adventure)?mountBatch10Challenge:batch09Kinds.includes(info.adventure)?mountBatch09Challenge:batch08Kinds.includes(info.adventure)?mountBatch08Challenge:info.adventure?mountAdventureChallenge:mountWorkshopChallenge;
     destroyGame=mountIntro(host.querySelector('.quest-workshop-intro'),{kind:info.adventure||info.workshop,onPreview:play,onRender:decorate,onDone:()=>{cancelAudio();begin(false);}});
     decorate();
    }else begin(false);

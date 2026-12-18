@@ -1,0 +1,42 @@
+.making{--mk-bg:#213a4b;--mk-soft:#d8f3f3;--mk-edge:#a9dae08a;--mk-gold:#f5dfa0;display:grid;gap:7px;min-width:0;color:#f4f7ff}
+.making--little-robot{--mk-bg:#21364b;--mk-soft:#ddefff;--mk-edge:#c4d8f48b}
+.making--magic-potion{--mk-bg:#312950;--mk-soft:#ece1ff;--mk-edge:#ddbcf080}
+.make-head{display:flex;align-items:center;gap:7px;color:var(--mk-soft);min-width:0}
+.make-head strong{font-size:.95rem}.make-head small{margin-inline-start:auto;text-align:end;font-size:.74rem}
+.make-mark{width:30px;height:30px;display:inline-grid;place-items:center;border:1px solid var(--mk-edge);border-radius:50%;background:var(--mk-bg);font-style:normal;flex:none}
+.make-body{display:grid;gap:6px;min-width:0}.make-tip{margin:0;font-size:.83rem;line-height:1.3}
+.make-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}.make-two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.making :is(.make-card,.make-neutral){color:#f4f7ff;background:var(--mk-bg);border:1px solid var(--mk-edge);border-radius:9px;min-height:44px;min-width:0;cursor:pointer;padding:5px 7px;touch-action:manipulation}
+.make-card{display:flex;align-items:center;gap:5px;line-height:1.16;text-align:left}.make-icon{color:var(--mk-soft);font:1rem system-ui;flex:none}
+.make-label{display:grid;gap:2px;min-width:0;overflow-wrap:anywhere}.make-label b{font:650 .81rem/1.14 system-ui}.make-label small{color:var(--mk-soft);font-size:.68rem}
+.making button[aria-pressed=true]{border-color:var(--mk-gold);box-shadow:inset 0 0 0 1px #f5dc9580}
+.making button:focus-visible{outline:2px solid #ffeca5;outline-offset:2px}.making button:disabled{opacity:.56;cursor:default}
+.make-actions{display:flex;align-items:center;justify-content:flex-end;gap:6px;min-width:0}
+.make-status{margin-inline-end:auto;line-height:1.2;font-size:.74rem}.make-go{min-height:44px;flex:none}.make-actions .make-neutral{flex:none}
+.make-bridge,.make-brew{height:89px;position:relative;border:1px solid var(--mk-edge);border-radius:12px;overflow:hidden}
+.make-bridge svg,.make-brew svg{width:100%;height:100%;position:absolute;inset:0}
+.make-bridge{background:radial-gradient(ellipse at 55% 30%,#55756f,#243c53)}
+.make-bridge .water{fill:#709cb6}.make-bridge .banks{fill:#b3a68d;stroke:#d0c39e}
+.make-bridge :is(.load,.span-support){fill:#f2d99d;stroke:#fee5ab;visibility:hidden}
+.make-bridge[data-support=true] .span-support,.make-bridge[data-trial=true] .load{visibility:visible}
+.make-bridge .plank{fill:none;stroke:#efd0a3;stroke-width:7;stroke-linecap:round}
+.make-bridge :is(.long,.bowed){visibility:hidden}
+.make-bridge[data-long=true] .short{visibility:hidden}.make-bridge[data-long=true] .long{visibility:visible}
+.make-bridge[data-long=true][data-support=false][data-trial=true] .long{visibility:hidden}
+.make-bridge[data-long=true][data-support=false][data-trial=true] .bowed{visibility:visible}
+.make-robot{display:grid;grid-template-columns:1fr auto;gap:6px 10px;align-items:center;border:1px solid var(--mk-edge);border-radius:12px;background:radial-gradient(ellipse,#4d677b,#283950);padding:8px 10px}
+.make-robot-road{font-size:1.2rem;line-height:1;color:#d2e6f4}.make-steps{font-size:.8rem;color:#eaf6ff}
+.make-robot>.make-grid{grid-column:1/-1;text-align:center}
+.make-light{min-height:21px;display:grid;place-items:center;border-radius:8px;color:#25303c;font:700 .75rem system-ui;background:var(--lamp)}
+[data-lamp=red]{--lamp:#f0a0aa}[data-lamp=blue]{--lamp:#acdfff}[data-lamp=yellow]{--lamp:#f9e099}
+.make-middle .make-icon{color:var(--lamp)}.make-robot[data-stage="2"] .make-light{text-shadow:0 0 4px #fff;box-shadow:0 0 9px var(--lamp)}
+.make-brew{background:radial-gradient(ellipse,#58436d,#292444)}
+.make-brew .vial{fill:#746392;stroke:#ecc9fc;stroke-width:2}
+.make-brew .potion{fill:#d4bcaa;opacity:0}.make-brew circle{fill:#e7dbcf;opacity:0}
+.make-brew[data-phase="1"][data-fresh=false] :is(.potion,circle){opacity:.8}
+.make-brew .lantern{fill:#4a486a;stroke:#8d86b9}
+.make-brew[data-phase="3"] .potion{fill:#9deaff;opacity:1}
+.make-brew[data-phase="3"] .lantern{fill:#cceaff;stroke:#e7f8ff;stroke-width:2}
+@media(max-width:420px){.make-bridge,.make-brew{height:66px}.make-icon{display:none}.make-label b{font-size:.77rem}}
+@media(prefers-reduced-motion:no-preference){.make-brew[data-phase="3"] .lantern{animation:make-lantern .55s ease-out}@keyframes make-lantern{from{opacity:.45}to{opacity:1}}}
+

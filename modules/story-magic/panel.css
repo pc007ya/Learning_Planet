@@ -1,11 +1,12 @@
-@import './quest/keep.css?v=20261218-b12';
-@import './quest/explore.css?v=20261218-b12';
-@import './quest/post.css?v=20261218-b12';
-@import './quest/gateway.css?v=20261218-b12';
-@import './quest/atelier.css?v=20261218-b12';
-@import './quest/adventure.css?v=20261218-b12';
-@import './quest/workshop.css?v=20261218-b12';
-@import './quest/field.css?v=20261218-b12';
+@import './quest/craft.css?v=20261218-b13';
+@import './quest/keep.css?v=20261218-b13';
+@import './quest/explore.css?v=20261218-b13';
+@import './quest/post.css?v=20261218-b13';
+@import './quest/gateway.css?v=20261218-b13';
+@import './quest/atelier.css?v=20261218-b13';
+@import './quest/adventure.css?v=20261218-b13';
+@import './quest/workshop.css?v=20261218-b13';
+@import './quest/field.css?v=20261218-b13';
 @import './quest/quest.css';
 .lp-story-magic{--magic-ink:#fff2d4;--magic-gold:#f5d491;--magic-line:#ac91c892;--magic-panel:#171d36;box-sizing:border-box;color:var(--magic-ink);background:linear-gradient(150deg,#25203b,#101a32 70%);border:1px solid #b294c16b;border-radius:24px;width:min(calc(100% - 24px),490px);max-height:calc(100vh - 22px);max-height:calc(100dvh - 22px);padding:0;overflow:auto;box-shadow:0 20px 65px #060918bd;overscroll-behavior:contain;font:inherit}
 .lp-story-magic[data-mode=dialogue]{width:min(calc(100% - 24px),850px)}
