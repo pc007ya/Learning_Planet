@@ -1,4 +1,4 @@
-import {shelf as questShelf} from './quest/shelf.mjs?v=20261218-b15';
+import {shelf as questShelf} from './quest/shelf.mjs?v=20261218-b16r2';
 const base = new URL('./assets/',import.meta.url);
 const books = [
  {id:'mira',title:'瑜瑜與小魔女 Mira',cover:'mira-cover.webp'},
@@ -17,7 +17,7 @@ function focus(sel){q(sel)?.focus({preventScroll:true});}
 function loadStyles(){
  if(styles)return styles;
  styles=new Promise((ok,fail)=>{
-  const l=document.createElement('link');l.rel='stylesheet';l.href=new URL('./panel.css?v=20261218-b15',import.meta.url);
+  const l=document.createElement('link');l.rel='stylesheet';l.href=new URL('./panel.css?v=20261218-b16r2',import.meta.url);
   l.onload=ok;l.onerror=()=>{l.remove();styles=null;fail(Error('panel stylesheet'));};document.head.append(l);
  });
  return styles;
@@ -68,12 +68,31 @@ const bookArt=new URL('https://pc007ya.github.io/Learning_Planet_Assets/images/s
 const knownCovers={star:'little-star-v1/cover-portrait.png',wolf:'red-hood-v1/cover-v2.png',cake:'birthday-v1/cover.png',dragon:'dragon-v1/cover.png',smile:'princess-v1/cover-composition-v1.png',wizard:'wizard-v1/cover-v2.png',lumi:'unicorn-v1/cover.png',giant:'giant-v1/cover-v3.png',fox:'fox-v1/cover.png',pirate:'pirate-v1/cover.png',mira:'witch-v1/cover.png',moonlight:'moonlight-garden-v2/backgrounds-01-04.webp',fairy:'fairy-v1/cover.png',knight:'knight-v1/cover.png'};
 const chapterIcon='<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.65" aria-hidden="true"><path d="M5 4h6l1 1 1-1h6v15h-6l-1 1-1-1H5zM12 5v14m-5-8h3m4 0h3"/></svg>';
 const thumbIds=new Set('star wolf cake dragon smile wizard lumi giant fox pirate mira moonlight fairy knight park55 rabbit bear cloud genie music time bears mermaid elf parrot volcano mirror star-library market magic-ball snow-before lost-lighthouse mixed-up-museum bridge-construction little-robot magic-potion'.split(' '));
+// Small practice illustrations for authored titles without a verified public cover.
+const coverMotifs={
+ 'snow-after':'<path d="M0 68Q40 54 85 64T190 55V90H0Z" fill="#cbdff0"/><path d="M29 64V36l26-18 26 18v25h-18V46H48v17M117 62V42l22-15 25 15v20" fill="#fae4bb"/><path d="M0 78Q75 52 191 72" fill="none" stroke="#52718f" stroke-width="4"/>',
+ 'palace-friend':'<path d="M22 79V27q73-34 145 0v52" fill="#a8749a"/><path d="M48 79V38q47-16 94 0v41" fill="#3c3154"/><ellipse cx="96" cy="63" rx="43" ry="11" fill="#f0ca86"/><circle cx="96" cy="60" r="8" fill="#d67873"/>',
+ 'christmas-gifts':'<path d="M41 29H103V80H41zM112 43h39v37h-39z" fill="#dd8c84"/><path d="M65 30h12v50H65zM41 45h62v8H41zM127 44h8v36h-8z" fill="#f2d996"/><path d="M70 30q-29-19-13-21 13-1 13 21 18-24 24-12 2 7-24 12" fill="none" stroke="#f2d996" stroke-width="5"/>',
+ 'opera-house':'<path d="M13 4h164v78H13z" fill="#563659"/><path d="M15 4h50q-6 56-49 73m160-73h-50q6 56 50 73" fill="#c38596"/><path d="M86 5h18l23 56h-64Z" fill="#e9c67a" opacity=".7"/><ellipse cx="95" cy="67" rx="40" ry="10" fill="#dcb47a"/>',
+ 'animal-sports-week':'<path d="M0 55h190v35H0z" fill="#845967"/><path d="M0 63h190M0 76h190" stroke="#f3d587" stroke-width="2"/><path d="M48 57V18l27 8-27 8m87 22V19l28 8-28 8" fill="none" stroke="#f5d590" stroke-width="4"/><circle cx="101" cy="54" r="11" fill="#dc9b79"/>',
+ 'magic-tree-seasons':'<path d="M93 79V40m0 15-20-15m20 10 23-19" stroke="#f3c989" stroke-width="7"/><circle cx="72" cy="29" r="18" fill="#db97a6"/><circle cx="114" cy="26" r="20" fill="#a5c694"/><circle cx="95" cy="42" r="19" fill="#d6b077"/><path d="M20 81h150" stroke="#b3c6c9" stroke-width="4"/>',
+ 'picnic-counting':'<path d="M12 66l37-43h102l28 43-87 20Z" fill="#bc7f94"/><path d="M42 32h111M32 45h128M23 59h145M61 24 42 74m44-51-8 57m30-57 6 56m17-55 18 48" stroke="#edc6a3" stroke-width="2"/><circle cx="54" cy="54" r="8" fill="#efcb74"/><circle cx="106" cy="43" r="7" fill="#e7d4ae"/><circle cx="138" cy="60" r="9" fill="#efcb74"/>',
+ 'journey-chances':'<path d="M15 81l61-65 46 65M77 80l45-61 55 62" fill="#9a8aaa"/><path d="M73 18l-21 23 14-4 12 9 9-11zm49 1-14 20 15 5 12-7z" fill="#e9dde0"/><path d="M32 80q55-19 71-6t47-6" fill="none" stroke="#f2ce8a" stroke-width="4" stroke-dasharray="7 6"/>',
+ 'forest-firefighters':'<path d="M24 66l17-39 18 39m65-6 20-39 18 39m-65 0 13-31 11 31" fill="#8dac9f"/><path d="M7 80q38-23 78-8t98-14" fill="none" stroke="#f4d487" stroke-width="7"/><path d="M59 45l10 8 11-8" fill="none" stroke="#f8d496" stroke-width="4"/>',
+ 'cat-detective':'<circle cx="81" cy="42" r="26" fill="none" stroke="#efcd87" stroke-width="7"/><path d="M102 62l22 20" stroke="#efcd87" stroke-width="8" stroke-linecap="round"/><path d="M65 49V32l10 6 13-4 10-5v18q-2 10-15 10t-18-8" fill="#c4b5d2"/><circle cx="76" cy="46" r="2" fill="#392c4d"/><circle cx="88" cy="46" r="2" fill="#392c4d"/>',
+ 'dragon-boat-festival':'<path d="M0 66q38-12 74 1t116-4v27H0z" fill="#5888a0"/><path d="M32 49q52 11 104-1l14-8 11 5-20 21H59z" fill="#dfa867"/><path d="M50 33l18 36m20-37 17 37m19-40 17 34" stroke="#efd18f" stroke-width="4"/>',
+ 'substitute-mail':'<path d="M43 29h101v49H43z" fill="#ead0a2"/><path d="M43 29l51 36 50-36" fill="none" stroke="#926773" stroke-width="4"/><circle cx="94" cy="60" r="7" fill="#cf8781"/>'
+};
+function shelfIllustration(x){
+ const scene=coverMotifs[x.id];
+ return scene?'<svg class="quest-card-illustration" viewBox="0 0 190 90" aria-hidden="true" focusable="false">'+scene+'</svg>':'<i aria-hidden="true">'+esc(x.icon)+'</i>';
+}
 function questCard(x){
  const source=x.cover||knownCovers[x.id];
  const abridged=thumbIds.has(x.id);
  const projected=x.thumbFromArchive&&/^[a-f0-9]{40}$/.test(x.audioRef)&&/^[a-z0-9-]+$/.test(x.id)?('https://raw.githubusercontent.com/pc007ya/Learning_Planet/'+x.audioRef+'/modules/story-magic/assets/covers/'+x.id+'.webp'):null;
  const art=source?'<img alt="" loading="lazy" decoding="async" src="'+esc(projected||(abridged?asset('covers/'+x.id+'.webp'):new URL(source,bookArt).href))+'"'+(projected?' data-backup="'+esc(new URL(source,bookArt).href)+'"':'')+'>':'';
- return '<button class="quest-card" data-cover="'+(x.id==='moonlight'&&!abridged?'tile':'normal')+'" style="--quest-tint:'+esc(x.tint)+'" type="button" data-quest="'+esc(x.id)+'"><span class="quest-card-cover"><i aria-hidden="true">'+esc(x.icon)+'</i>'+art+'</span><span class="quest-card-body"><strong class="magic-zh">'+esc(x.title)+'</strong><small class="magic-zh">'+esc(x.mode)+'</small></span></button>';
+ return '<button class="quest-card" data-cover="'+(x.id==='moonlight'&&!abridged?'tile':'normal')+'" style="--quest-tint:'+esc(x.tint)+'" type="button" data-quest="'+esc(x.id)+'"><span class="quest-card-cover">'+shelfIllustration(x)+art+'</span><span class="quest-card-body"><strong class="magic-zh">'+esc(x.title)+'</strong><small class="magic-zh">'+esc(x.mode)+'</small></span></button>';
 }
 let pickedCard;
 function setMode(mode){
@@ -146,7 +165,7 @@ async function startQuest(id){
  pickedCard='[data-quest="'+id+'"]';setMode('quest');
  view.innerHTML='<p class="magic-zh" role="status">正在開啟關卡…</p>';annotations();
  try{
-  const m=await import('./quest/play.mjs?v=20261218-b15');
+  const m=await import('./quest/play.mjs?v=20261218-b16r2');
   if(job!==session||!panel.open)return;
   dropQuest=m.mountQuest(view,id,{decorate:annotations,onExit:()=>{selector();focus('[data-quest="'+id+'"]');}});
  }catch{
