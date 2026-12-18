@@ -1,11 +1,12 @@
-import {shelf} from './shelf.mjs?v=20261218-b09';
+import {shelf} from './shelf.mjs?v=20261218-b10';
 import {mountMira} from './mira.mjs?v=20261218-quest-r4';
-import {mountAdventureChallenge, mountAdventureQuiz} from './adventure.mjs?v=20261218-b09';
-import {mountBatch08Challenge,batch08Kinds} from './atelier.mjs?v=20261218-b09';
-import {mountBatch09Challenge,batch09Kinds} from './gateway.mjs?v=20261218-b09';
+import {mountAdventureChallenge, mountAdventureQuiz} from './adventure.mjs?v=20261218-b10';
+import {mountBatch08Challenge,batch08Kinds} from './atelier.mjs?v=20261218-b10';
+import {mountBatch09Challenge,batch09Kinds} from './gateway.mjs?v=20261218-b10';
+import {mountBatch10Challenge,batch10Kinds} from './post.mjs?v=20261218-b10';
 import {mountLumi} from './lumi.mjs';
-import {mountField,worlds} from './field.mjs?v=20261218-b09';
-import {mountWorkshop,mountWorkshopChallenge} from './workshop.mjs?v=20261218-b09';
+import {mountField,worlds} from './field.mjs?v=20261218-b10';
+import {mountWorkshop,mountWorkshopChallenge} from './workshop.mjs?v=20261218-b10';
 
 const base=new URL('./',import.meta.url);
 const storyImages=new URL('https://pc007ya.github.io/Learning_Planet_Assets/images/story/');
@@ -141,7 +142,7 @@ export function mountQuest(host,id,{decorate}){
    if(info.workshop||info.adventure){
     host.innerHTML='<div class="quest-workshop-intro"></div><p class="quest-audio-status" role="status"></p>'+actions();
     bind();
-    const mountIntro=batch09Kinds.includes(info.adventure)?mountBatch09Challenge:batch08Kinds.includes(info.adventure)?mountBatch08Challenge:info.adventure?mountAdventureChallenge:mountWorkshopChallenge;
+    const mountIntro=batch10Kinds.includes(info.adventure)?mountBatch10Challenge:batch09Kinds.includes(info.adventure)?mountBatch09Challenge:batch08Kinds.includes(info.adventure)?mountBatch08Challenge:info.adventure?mountAdventureChallenge:mountWorkshopChallenge;
     destroyGame=mountIntro(host.querySelector('.quest-workshop-intro'),{kind:info.adventure||info.workshop,onPreview:play,onRender:decorate,onDone:()=>{cancelAudio();begin(false);}});
     decorate();
    }else begin(false);

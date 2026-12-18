@@ -3,9 +3,9 @@ const b=(text,cls,fn)=>{const x=e('button',cls,text);x.type='button';if(fn)x.add
 const zh=(e)=>{e.classList.add('magic-zh');return e};
 const pr=(x,on)=>x.setAttribute('aria-pressed',String(on));
 const allOff=(root)=>root.querySelectorAll('button').forEach(x=>x.disabled=true);
-const titles={moonlight:'月光花園',fairy:'仙女的野餐',knight:'騎士搭帳篷',genie:'神燈的願望廣場',music:'音樂王國',time:'時間城堡',bears:'小熊的房間',mermaid:'珊瑚花園',elf:'季節森林'};
-const captions={moonlight:'追光線索',fairy:'只做一件',knight:'兩人一起',genie:'願望選擇',music:'節奏聽力',time:'時間線索',bears:'夜裡的線索',mermaid:'照顧海底棲地',elf:'長大的線索'};
-const marks={moonlight:'☾',fairy:'❋',knight:'⚑',genie:'✦',music:'♫',time:'◷',bears:'☾',mermaid:'≈',elf:'✿'};
+const titles={moonlight:'月光花園',fairy:'仙女的野餐',knight:'騎士搭帳篷',genie:'神燈的願望廣場',music:'音樂王國',time:'時間城堡',bears:'小熊的房間',mermaid:'珊瑚花園',elf:'季節森林',parrot:'鸚鵡郵局',volcano:'Tobi 的冷靜練習',mirror:'魔法鏡嘉年華'};
+const captions={moonlight:'追光線索',fairy:'只做一件',knight:'兩人一起',genie:'願望選擇',music:'節奏聽力',time:'時間線索',bears:'夜裡的線索',mermaid:'照顧海底棲地',elf:'長大的線索',parrot:'郵件線索',volcano:'身體與心情',mirror:'合作線索'};
+const marks={moonlight:'☾',fairy:'❋',knight:'⚑',genie:'✦',music:'♫',time:'◷',bears:'☾',mermaid:'≈',elf:'✿',parrot:'✉',volcano:'▲',mirror:'✦'};
 const name=(btn,en,text,mark)=>{
  if(mark){const i=e('i','adv-mark',mark);i.setAttribute('aria-hidden','true');btn.append(i);}
  const split=e('span','adv-label'), main=e('b','',en);main.lang='en';
@@ -178,7 +178,7 @@ export const adventureAudio=Object.freeze({
 export function mountAdventureQuiz(host,{kind,choices,onSelect,onConfirm,stage}){
  const root=frame(host,kind,['月光觀察筆記','野餐對話練習','騎士隊合作手冊'][adventureKinds.indexOf(kind)]);
  const routeMap=e('div','adv-quiz-map');routeMap.setAttribute('aria-hidden','true');
- const markers={moonlight:['✦','☾','✧','❀'],fairy:['❋','◕','▣','✿'],knight:['↖','↗','◇','⚑'],genie:['✦','▣','⌒','═'],music:['✣','◉','◉','♫'],time:['◷','▣','🚃','✎'],bears:['☾','◍','▧','✦'],mermaid:['≈','♆','◒','🦀'],elf:['✿','☀','❧','❄']}[kind];
+ const markers={moonlight:['✦','☾','✧','❀'],fairy:['❋','◕','▣','✿'],knight:['↖','↗','◇','⚑'],genie:['✦','▣','⌒','═'],music:['✣','◉','◉','♫'],time:['◷','▣','🚃','✎'],bears:['☾','◍','▧','✦'],mermaid:['≈','♆','◒','🦀'],elf:['✿','☀','❧','❄'],parrot:['✉','♘','☾','✿'],volcano:['◉','●','↓','☀'],mirror:['↗','⌒','◩','✦']}[kind];
  const progress=e('div','adv-quiz-track');
  for(let i=0;i<markers.length;i++){const pin=e('span',i<=Math.floor(stage/3)?'is-lit':'',markers[i]);progress.append(pin);}
  routeMap.append(progress);root.append(routeMap);
