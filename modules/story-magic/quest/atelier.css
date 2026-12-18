@@ -1,0 +1,56 @@
+.atelier{
+ --at-text:#f4f6ff;--at-soft:#d4dcff;--at-panel:#282846;--at-line:#b6b8ef70;--at-active:#f7dd97;
+ display:grid;gap:8px;color:var(--at-text);min-width:0;
+}
+.atelier--genie{--at-panel:#37243f;--at-soft:#f8d0f3;--at-line:#f8bce679}
+.atelier--music{--at-panel:#213854;--at-soft:#ccedfa;--at-line:#b4e8fb71}
+.atelier--time{--at-panel:#332e45;--at-soft:#fce2b3;--at-line:#ecc69070}
+.atelier-head{display:flex;align-items:center;gap:7px;color:var(--at-soft);min-width:0}
+.atelier-head strong{font-size:.95rem;min-width:0}.atelier-head small{margin-inline-start:auto;text-align:end;font-size:.75rem}
+.atelier-seal{width:30px;height:30px;display:inline-grid;place-items:center;background:var(--at-panel);border:1px solid var(--at-line);border-radius:50%;flex:none}
+.atelier-body{display:grid;gap:7px;min-width:0}
+.atelier-tip{margin:0;font-size:.85rem;line-height:1.34}
+.atelier-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}.atelier-two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.atelier :is(.atelier-card,.atelier-reset){background:var(--at-panel);color:var(--at-text);border:1px solid var(--at-line);border-radius:10px;min-height:44px;padding:5px 7px;min-width:0;cursor:pointer;touch-action:manipulation}
+.atelier-card{display:flex;gap:5px;align-items:center;text-align:left}
+.atelier-card[aria-pressed=true]{border-color:var(--at-active);box-shadow:inset 0 0 0 1px #f6db967a}
+.atelier button:focus-visible{outline:2px solid #ffeca3;outline-offset:2px}
+.atelier button:disabled{opacity:.53;cursor:default}
+.atelier-symbol{font-style:normal;font-size:1rem;color:var(--at-soft);flex:none}
+.atelier-label{display:grid;min-width:0;gap:2px;overflow-wrap:anywhere}
+.atelier-label b{font:650 .86rem/1.15 system-ui}.atelier-label small{color:var(--at-soft);font-size:.69rem}
+.atelier-actions,.atelier-rhythm-top{display:flex;align-items:center;justify-content:flex-end;gap:6px;min-width:0}
+.atelier-actions .atelier-note{margin-inline-end:auto;font-size:.76rem;line-height:1.2}
+.atelier-rhythm-top .atelier-reset:first-child{margin-inline-end:auto}
+.atelier-go{min-height:44px;flex:none}.atelier-reset{flex:none}
+.atelier-board,.atelier-track,.atelier-trip,.atelier-stage{border:1px solid var(--at-line);border-radius:12px;overflow:hidden}
+.atelier-board{display:grid;gap:5px;text-align:center;padding:6px 9px;background:radial-gradient(ellipse at 45% 10%,#624761,#251f37)}
+.atelier-capacity{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:4px}
+.atelier-capacity i{min-height:17px;border-radius:4px;background:#63516c66}
+.atelier-capacity i.free{background:#bbd7a559;border:1px dashed #d7ecb998}
+.atelier-capacity i.used{background:#c6e6aa}.atelier-capacity i.overflow{background:#da97a7}
+.atelier-cap-label{font-size:.75rem}
+.atelier-track{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;position:relative;padding:32px 7px 7px;background:repeating-linear-gradient(90deg,#49384e 0 6px,#47354c 6px 14px)}
+.atelier-train{position:absolute;top:-2px;inset-inline-start:9px;color:#f3d895;font-size:1.55rem}
+.atelier-track[data-finished=true] .atelier-train{inset-inline-start:88%}
+.atelier-stage{height:82px;position:relative;background:radial-gradient(ellipse at 50% 15%,#3b5e76,#132845)}
+.atelier-stage svg{width:100%;height:100%;position:absolute}
+.atelier-stage path{fill:none;stroke:#a9e6f673;stroke-width:1.8}
+.atelier-stage::after{position:absolute;top:1px;right:12px;font-size:1.75rem;color:#ffdd8c;text-shadow:0 0 11px #ffe3927e}
+.atelier-stage[data-beat="0"]::after{content:'✣'}.atelier-stage[data-beat="1"]::after{content:'◉'}
+.atelier-beat{display:flex;align-items:center;justify-content:center;position:relative;z-index:1;height:100%;gap:8px}
+.atelier-beat i{width:37px;height:37px;display:grid;place-items:center;border:1px dashed var(--at-line);border-radius:50%;font:600 1rem system-ui;color:var(--at-soft)}
+.atelier-beat i.has{border-style:solid;border-color:var(--at-active);color:var(--at-active)}
+.atelier-clock{display:flex;align-items:center;justify-content:center;gap:10px;background:radial-gradient(ellipse,#514450,#302b40);border:1px solid var(--at-line);border-radius:12px;min-height:72px}
+.atelier-clock svg{width:70px;height:70px}
+.atelier-clock circle{fill:#eee2bc;stroke:#d6b777;stroke-width:2.5}
+.atelier-clock text{text-anchor:middle;font:700 10px system-ui;fill:#352747}
+.atelier-clock path{stroke:#3d2a41;stroke-width:3;stroke-linecap:round}
+.atelier-clock path.hour{stroke-width:4.5}.atelier-clock .pin{fill:#422c40;stroke:none}
+.atelier-clock-label{font-size:.95rem;font-variant-numeric:tabular-nums;color:var(--at-soft)}
+.atelier-timeline{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.atelier-timeline i{background:var(--at-panel);border-bottom:1px dashed var(--at-line);padding:5px;border-radius:5px;font-style:normal;font-size:.72rem;min-height:32px;text-align:center;line-height:1.2}
+.atelier-trip{padding:6px;text-align:center;font-size:1.4rem;background:linear-gradient(110deg,#343048,#4d4a67)}
+@media(max-width:420px){.atelier-label b{font-size:.80rem}.atelier-symbol{display:none}.atelier-reset{padding-inline:6px!important}.atelier-stage{height:62px}.atelier-clock svg{height:63px;width:63px}}
+@media(prefers-reduced-motion:no-preference){.atelier-track[data-finished=true] .atelier-train{animation:atelier-move .55s ease-out}@keyframes atelier-move{from{inset-inline-start:9px}to{inset-inline-start:88%}}}
+

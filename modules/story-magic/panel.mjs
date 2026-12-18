@@ -1,4 +1,4 @@
-import {shelf as questShelf} from './quest/shelf.mjs?v=20261218-shelf1';
+import {shelf as questShelf} from './quest/shelf.mjs?v=20261218-natural1';
 const base = new URL('./assets/',import.meta.url);
 const books = [
  {id:'mira',title:'瑜瑜與小魔女 Mira',cover:'mira-cover.webp'},
@@ -17,7 +17,7 @@ function focus(sel){q(sel)?.focus({preventScroll:true});}
 function loadStyles(){
  if(styles)return styles;
  styles=new Promise((ok,fail)=>{
-  const l=document.createElement('link');l.rel='stylesheet';l.href=new URL('./panel.css?v=20261218-shelf1',import.meta.url);
+  const l=document.createElement('link');l.rel='stylesheet';l.href=new URL('./panel.css?v=20261218-natural1',import.meta.url);
   l.onload=ok;l.onerror=()=>{l.remove();styles=null;fail(Error('panel stylesheet'));};document.head.append(l);
  });
  return styles;
@@ -67,7 +67,7 @@ function tokenize(api,text){
 const bookArt=new URL('https://pc007ya.github.io/Learning_Planet_Assets/images/story/');
 const knownCovers={star:'little-star-v1/cover-portrait.png',wolf:'red-hood-v1/cover-v2.png',cake:'birthday-v1/cover.png',dragon:'dragon-v1/cover.png',smile:'princess-v1/cover-composition-v1.png',wizard:'wizard-v1/cover-v2.png',lumi:'unicorn-v1/cover.png',giant:'giant-v1/cover-v3.png',fox:'fox-v1/cover.png',pirate:'pirate-v1/cover.png',mira:'witch-v1/cover.png',moonlight:'moonlight-garden-v2/backgrounds-01-04.webp',fairy:'fairy-v1/cover.png',knight:'knight-v1/cover.png'};
 const chapterIcon='<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.65" aria-hidden="true"><path d="M5 4h6l1 1 1-1h6v15h-6l-1 1-1-1H5zM12 5v14m-5-8h3m4 0h3"/></svg>';
-const thumbIds=new Set('star wolf cake dragon smile wizard lumi giant fox pirate mira moonlight fairy knight park55 rabbit bear cloud'.split(' '));
+const thumbIds=new Set('star wolf cake dragon smile wizard lumi giant fox pirate mira moonlight fairy knight park55 rabbit bear cloud genie music time'.split(' '));
 function questCard(x){
  const source=x.cover||knownCovers[x.id];
  const abridged=thumbIds.has(x.id);
@@ -143,7 +143,7 @@ async function startQuest(id){
  pickedCard='[data-quest="'+id+'"]';setMode('quest');
  view.innerHTML='<p class="magic-zh" role="status">正在開啟關卡…</p>';annotations();
  try{
-  const m=await import('./quest/play.mjs?v=20261218-shelf1');
+  const m=await import('./quest/play.mjs?v=20261218-natural1');
   if(job!==session||!panel.open)return;
   dropQuest=m.mountQuest(view,id,{decorate:annotations,onExit:()=>{selector();focus('[data-quest="'+id+'"]');}});
  }catch{

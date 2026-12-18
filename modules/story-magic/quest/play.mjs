@@ -1,9 +1,10 @@
-import {shelf} from './shelf.mjs?v=20261218-shelf1';
+import {shelf} from './shelf.mjs?v=20261218-natural1';
 import {mountMira} from './mira.mjs?v=20261218-quest-r4';
-import {mountAdventureChallenge, mountAdventureQuiz} from './adventure.mjs?v=20261218-shelf1';
+import {mountAdventureChallenge, mountAdventureQuiz} from './adventure.mjs?v=20261218-natural1';
+import {mountBatch08Challenge,batch08Kinds} from './atelier.mjs?v=20261218-natural1';
 import {mountLumi} from './lumi.mjs';
-import {mountField,worlds} from './field.mjs?v=20261218-shelf1';
-import {mountWorkshop,mountWorkshopChallenge} from './workshop.mjs?v=20261218-shelf1';
+import {mountField,worlds} from './field.mjs?v=20261218-natural1';
+import {mountWorkshop,mountWorkshopChallenge} from './workshop.mjs?v=20261218-natural1';
 
 const base=new URL('./',import.meta.url);
 const storyImages=new URL('https://pc007ya.github.io/Learning_Planet_Assets/images/story/');
@@ -139,7 +140,7 @@ export function mountQuest(host,id,{decorate}){
    if(info.workshop||info.adventure){
     host.innerHTML='<div class="quest-workshop-intro"></div><p class="quest-audio-status" role="status"></p>'+actions();
     bind();
-    const mountIntro=info.adventure?mountAdventureChallenge:mountWorkshopChallenge;
+    const mountIntro=batch08Kinds.includes(info.adventure)?mountBatch08Challenge:info.adventure?mountAdventureChallenge:mountWorkshopChallenge;
     destroyGame=mountIntro(host.querySelector('.quest-workshop-intro'),{kind:info.adventure||info.workshop,onPreview:play,onRender:decorate,onDone:()=>{cancelAudio();begin(false);}});
     decorate();
    }else begin(false);
