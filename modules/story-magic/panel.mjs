@@ -1,4 +1,4 @@
-import {shelf as questShelf} from './quest/shelf.mjs?v=20261218-b13';
+import {shelf as questShelf} from './quest/shelf.mjs?v=20261218-b14';
 const base = new URL('./assets/',import.meta.url);
 const books = [
  {id:'mira',title:'瑜瑜與小魔女 Mira',cover:'mira-cover.webp'},
@@ -17,7 +17,7 @@ function focus(sel){q(sel)?.focus({preventScroll:true});}
 function loadStyles(){
  if(styles)return styles;
  styles=new Promise((ok,fail)=>{
-  const l=document.createElement('link');l.rel='stylesheet';l.href=new URL('./panel.css?v=20261218-b13',import.meta.url);
+  const l=document.createElement('link');l.rel='stylesheet';l.href=new URL('./panel.css?v=20261218-b14',import.meta.url);
   l.onload=ok;l.onerror=()=>{l.remove();styles=null;fail(Error('panel stylesheet'));};document.head.append(l);
  });
  return styles;
@@ -71,7 +71,8 @@ const thumbIds=new Set('star wolf cake dragon smile wizard lumi giant fox pirate
 function questCard(x){
  const source=x.cover||knownCovers[x.id];
  const abridged=thumbIds.has(x.id);
- const art=source?'<img alt="" loading="lazy" decoding="async" src="'+esc(abridged?asset('covers/'+x.id+'.webp'):new URL(source,bookArt).href)+'">':'';
+ const projected=x.thumbFromArchive&&/^[a-f0-9]{40}$/.test(x.audioRef)&&/^[a-z0-9-]+$/.test(x.id)?('https://raw.githubusercontent.com/pc007ya/Learning_Planet/'+x.audioRef+'/modules/story-magic/assets/covers/'+x.id+'.webp'):null;
+ const art=source?'<img alt="" loading="lazy" decoding="async" src="'+esc(projected||(abridged?asset('covers/'+x.id+'.webp'):new URL(source,bookArt).href))+'"'+(projected?' data-backup="'+esc(new URL(source,bookArt).href)+'"':'')+'>':'';
  return '<button class="quest-card" data-cover="'+(x.id==='moonlight'&&!abridged?'tile':'normal')+'" style="--quest-tint:'+esc(x.tint)+'" type="button" data-quest="'+esc(x.id)+'"><span class="quest-card-cover"><i aria-hidden="true">'+esc(x.icon)+'</i>'+art+'</span><span class="quest-card-body"><strong class="magic-zh">'+esc(x.title)+'</strong><small class="magic-zh">'+esc(x.mode)+'</small></span></button>';
 }
 let pickedCard;
@@ -82,7 +83,9 @@ function selector(){
  dropQuest?.();dropQuest=null;
  session++;stop();book=null;setMode('shelf');
  view.innerHTML='<div class="quest-shelf-head"><h3 class="quest-section magic-zh">'+chapterIcon+'<span>故事闖關</span></h3><input type="search" class="quest-shelf-search" aria-label="搜尋故事遊戲" placeholder="搜尋故事" autocomplete="off"></div><div class="quest-shelf">'+questShelf.map(questCard).join('')+'</div><p class="quest-no-result magic-zh" hidden role="status">沒有符合的故事。</p><h3 class="quest-section magic-zh">和故事角色對話</h3><div class="magic-books">'+books.map(x=>'<button type="button" data-book="'+x.id+'"><img src="'+asset(x.cover)+'" width="74" height="55" alt=""><strong class="magic-zh">'+esc(x.title)+'</strong></button>').join('')+'</div>';
- for(const img of view.querySelectorAll('.quest-card img'))img.addEventListener('error',()=>img.remove(),{once:true});
+ for(const img of view.querySelectorAll('.quest-card img'))img.addEventListener('error',()=>{
+  const url=img.dataset.backup;if(url){delete img.dataset.backup;img.src=url;}else img.remove();
+ });
  const search=q('.quest-shelf-search');
  search.addEventListener('input',()=>{
   const term=search.value.normalize('NFKC').trim().toLowerCase();
@@ -143,7 +146,7 @@ async function startQuest(id){
  pickedCard='[data-quest="'+id+'"]';setMode('quest');
  view.innerHTML='<p class="magic-zh" role="status">正在開啟關卡…</p>';annotations();
  try{
-  const m=await import('./quest/play.mjs?v=20261218-b13');
+  const m=await import('./quest/play.mjs?v=20261218-b14');
   if(job!==session||!panel.open)return;
   dropQuest=m.mountQuest(view,id,{decorate:annotations,onExit:()=>{selector();focus('[data-quest="'+id+'"]');}});
  }catch{

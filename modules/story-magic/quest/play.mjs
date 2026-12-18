@@ -1,16 +1,19 @@
-import {shelf} from './shelf.mjs?v=20261218-b13';
+import {shelf} from './shelf.mjs?v=20261218-b14';
 import {mountMira} from './mira.mjs?v=20261218-quest-r4';
-import {mountAdventureChallenge, mountAdventureQuiz} from './adventure.mjs?v=20261218-b13';
-import {mountBatch08Challenge,batch08Kinds} from './atelier.mjs?v=20261218-b13';
-import {mountBatch09Challenge,batch09Kinds} from './gateway.mjs?v=20261218-b13';
-import {mountBatch10Challenge,batch10Kinds} from './post.mjs?v=20261218-b13';
-import {mountBatch11Challenge,batch11Kinds} from './explore.mjs?v=20261218-b13';
-import {mountBatch12Challenge,batch12Kinds} from './keep.mjs?v=20261218-b13';
-import {mountBatch13Challenge,batch13Kinds} from './craft.mjs?v=20261218-b13';
+import {mountAdventureChallenge, mountAdventureQuiz} from './adventure.mjs?v=20261218-b14';
 import {mountLumi} from './lumi.mjs';
-import {mountField,worlds} from './field.mjs?v=20261218-b13';
-import {mountWorkshop,mountWorkshopChallenge} from './workshop.mjs?v=20261218-b13';
+import {mountField,worlds} from './field.mjs?v=20261218-b14';
+import {mountWorkshop,mountWorkshopChallenge} from './workshop.mjs?v=20261218-b14';
 
+const introModules=[
+ ['genie music time'.split(' '),()=>import('./atelier.mjs?v=20261218-b14'),'mountBatch08Challenge'],
+ ['bears mermaid elf'.split(' '),()=>import('./gateway.mjs?v=20261218-b14'),'mountBatch09Challenge'],
+ ['parrot volcano mirror'.split(' '),()=>import('./post.mjs?v=20261218-b14'),'mountBatch10Challenge'],
+ ['star-library market magic-ball'.split(' '),()=>import('./explore.mjs?v=20261218-b14'),'mountBatch11Challenge'],
+ ['snow-before lost-lighthouse mixed-up-museum'.split(' '),()=>import('./keep.mjs?v=20261218-b14'),'mountBatch12Challenge'],
+ ['bridge-construction little-robot magic-potion'.split(' '),()=>import('./craft.mjs?v=20261218-b14'),'mountBatch13Challenge'],
+ ['science-homework picky-bear princess-weekend'.split(' '),()=>import('./week.mjs?v=20261218-b14'),'mountBatch14Challenge']
+];
 const base=new URL('./',import.meta.url);
 const storyImages=new URL('https://pc007ya.github.io/Learning_Planet_Assets/images/story/');
 // Keep immutable recordings out of the nearly full Pages app bundle.
@@ -149,7 +152,9 @@ export function mountQuest(host,id,{decorate}){
    if(info.workshop||info.adventure){
     host.innerHTML='<div class="quest-workshop-intro"></div><p class="quest-audio-status" role="status"></p>'+actions();
     bind();
-    const mountIntro=batch13Kinds.includes(info.adventure)?mountBatch13Challenge:batch12Kinds.includes(info.adventure)?mountBatch12Challenge:batch11Kinds.includes(info.adventure)?mountBatch11Challenge:batch10Kinds.includes(info.adventure)?mountBatch10Challenge:batch09Kinds.includes(info.adventure)?mountBatch09Challenge:batch08Kinds.includes(info.adventure)?mountBatch08Challenge:info.adventure?mountAdventureChallenge:mountWorkshopChallenge;
+    const ext=introModules.find(([ids])=>ids.includes(info.adventure));
+    const mountIntro=ext?(await ext[1]())[ext[2]]:info.adventure?mountAdventureChallenge:mountWorkshopChallenge;
+    if(disposed)return;
     destroyGame=mountIntro(host.querySelector('.quest-workshop-intro'),{kind:info.adventure||info.workshop,onPreview:play,onRender:decorate,onDone:()=>{cancelAudio();begin(false);}});
     decorate();
    }else begin(false);
