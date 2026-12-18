@@ -1,7 +1,7 @@
-import {shelf} from './shelf.mjs?v=20261218-b05';
+import {shelf} from './shelf.mjs?v=20261218-b05p';
 import {mountMira} from './mira.mjs?v=20261218-quest-r4';
 import {mountLumi} from './lumi.mjs';
-import {mountField,worlds} from './field.mjs?v=20261218-b05';
+import {mountField,worlds} from './field.mjs?v=20261218-b05p';
 
 const base=new URL('./',import.meta.url);
 const storyImages=new URL('https://pc007ya.github.io/Learning_Planet_Assets/images/story/');

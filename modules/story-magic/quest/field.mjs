@@ -28,6 +28,13 @@ export function mountField(host,{kind,choices,onSelect,onConfirm,station,marks,h
   const b=el('button','field-stop'); b.type='button';b.setAttribute('aria-pressed','false');
   const icon=el('i','',marks?.[choice.id]||world.icons[i%world.icons.length]);icon.setAttribute('aria-hidden','true');
   const label=el('span','',choice.text);label.lang='en';b.append(icon,label);list.append(b);
+  let touch=null;
+  b.addEventListener('pointerdown',e=>{if(e.pointerType==='touch')touch=[e.pointerId,e.clientX,e.clientY];});
+  b.addEventListener('pointercancel',()=>{touch=null;});
+  b.addEventListener('pointerup',e=>{
+   if(touch&&e.pointerId===touch[0]&&Math.hypot(e.clientX-touch[1],e.clientY-touch[2])<12)change(i);
+   touch=null;
+  });
   b.addEventListener('click',()=>change(i));return b;
  });
  // A tray can be dragged to a table. Dropping selects and reads it; pressing
