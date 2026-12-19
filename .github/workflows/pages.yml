@@ -10,7 +10,7 @@ permissions:
   id-token: write
 concurrency:
   group: pages
-  cancel-in-progress: false
+  cancel-in-progress: ${{ github.event.head_commit.message == 'Stop the superseded public K3 deployment' }}
 jobs:
   deploy:
     environment:
