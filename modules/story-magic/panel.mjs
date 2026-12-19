@@ -87,12 +87,14 @@ function shelfIllustration(x){
  const scene=coverMotifs[x.id];
  return scene?'<svg class="quest-card-illustration" viewBox="0 0 190 90" aria-hidden="true" focusable="false">'+scene+'</svg>':'<i aria-hidden="true">'+esc(x.icon)+'</i>';
 }
+// Shelf art recovered for previously illustrated-only cards.
+const recoveredCoverIds=new Set('bistro41 zoo51 snow-after palace-friend christmas-gifts opera-house animal-sports-week magic-tree-seasons picnic-counting journey-chances dragon-boat-festival substitute-mail forest-firefighters cat-detective'.split(' '));
 function questCard(x){
  const source=x.cover||knownCovers[x.id];
  const abridged=thumbIds.has(x.id);
  const projected=x.thumbFromArchive&&/^[a-f0-9]{40}$/.test(x.audioRef)&&/^[a-z0-9-]+$/.test(x.id)?('https://raw.githubusercontent.com/pc007ya/Learning_Planet/'+x.audioRef+'/modules/story-magic/assets/covers/'+x.id+'.webp'):null;
  const original=source?new URL(source,bookArt).href:null;
- const primary=projected||(source?(abridged?asset('covers/'+x.id+'.webp'):original):null);
+ const primary=(recoveredCoverIds.has(x.id)?new URL('covers/'+x.id+'.webp',base).href:null)||projected||(source?(abridged?asset('covers/'+x.id+'.webp'):original):null);
  const backup=projected&&original&&original!==primary?original:null;
  const art=primary?'<img alt="" loading="lazy" decoding="async" src="'+esc(primary)+'"'+(backup?' data-backup="'+esc(backup)+'"':'')+'>':'';
  return '<button class="quest-card" data-cover="'+(x.id==='moonlight'&&!abridged?'tile':'normal')+'" style="--quest-tint:'+esc(x.tint)+'" type="button" data-quest="'+esc(x.id)+'"><span class="quest-card-cover">'+shelfIllustration(x)+art+'</span><span class="quest-card-body"><strong class="magic-zh">'+esc(x.title)+'</strong><small class="magic-zh">'+esc(x.mode)+'</small></span></button>';
@@ -235,4 +237,5 @@ export async function openMagic(trigger){
  if(panel.open)return;
  launcher=trigger;panel.showModal();selector();
 }
+
 
