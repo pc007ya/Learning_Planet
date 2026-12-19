@@ -10,10 +10,12 @@ SCIENCE_AUTHORING_ONLY=re.compile(r'data/science-curriculum/scoped/all-g[1-6]-t[
 MONOLITHIC_SCENERY=re.compile(r'assets/models/nature-landscape-v(?:3/grade[1-6]-landscape-v3|4/grade[1-6]-landscape-details-v4)\.glb\.gzip\.bin')
 # Keep the source recordings in GitHub; story-magic plays these unchanged from the pinned release.
 STORY_DIALOG_AUDIO=re.compile(r'modules/story-magic/assets/dialog/[^/]+\.mp3')
+# Authoring contact sheets: the runtime references the individual tiles, not these source sheets.
+MATH_ICON_SOURCE_SHEET=re.compile(r'images/math-grade2-6/sheets/grade2-6-unit-icons-4x4-[123]-v1\.png')
 def include_public_file(relative_path):
  # Keep canonical raw GLBs for failed/unsupported progressive loads, but only
  # publish one compressed copy split by priority. No Pages-budget exception.
- return not (SCIENCE_AUTHORING_ONLY.fullmatch(relative_path) or MONOLITHIC_SCENERY.fullmatch(relative_path) or STORY_DIALOG_AUDIO.fullmatch(relative_path))
+ return not (SCIENCE_AUTHORING_ONLY.fullmatch(relative_path) or MONOLITHIC_SCENERY.fullmatch(relative_path) or STORY_DIALOG_AUDIO.fullmatch(relative_path) or MATH_ICON_SOURCE_SHEET.fullmatch(relative_path))
 
 
 # Match only standalone path tokens, never a suffix inside a URL/path.
