@@ -29,3 +29,8 @@
 #navigation .lp-k3-entry-content small{color:#dfd4ff;font-size:.72rem}
 #lessonList .lp-k3-entry>button{width:100%;display:flex;align-items:center;gap:8px;text-align:left;padding:7px}
 #englishMissionCourses button.lp-k3-entry{display:flex;gap:6px}
+/* A compact supplementary lesson tile, never a full-width callout. */
+#navigation #lessonList .lp-k3-entry,#navigation #englishMissionCourses .lp-k3-entry{width:min(100%,188px);justify-self:start;align-self:start;min-height:0}
+#navigation #lessonList .lp-k3-entry{padding:4px}
+#navigation #lessonList .lp-k3-entry>button{padding:5px;border:0;background:transparent}
+#navigation #lessonList .lp-k3-entry>button:hover,#navigation #lessonList .lp-k3-entry>button:focus-visible{background:#322b62;outline:1px solid #9ee9ff}
