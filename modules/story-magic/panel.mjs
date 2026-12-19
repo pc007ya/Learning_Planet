@@ -94,7 +94,7 @@ function questCard(x){
  const abridged=thumbIds.has(x.id);
  const projected=x.thumbFromArchive&&/^[a-f0-9]{40}$/.test(x.audioRef)&&/^[a-z0-9-]+$/.test(x.id)?('https://raw.githubusercontent.com/pc007ya/Learning_Planet/'+x.audioRef+'/modules/story-magic/assets/covers/'+x.id+'.webp'):null;
  const original=source?new URL(source,bookArt).href:null;
- const primary=(recoveredCoverIds.has(x.id)?new URL('covers/'+x.id+'.webp',base).href:null)||projected||(source?(abridged?asset('covers/'+x.id+'.webp'):original):null);
+ const primary=(recoveredCoverIds.has(x.id)?('https://raw.githubusercontent.com/pc007ya/Learning_Planet/c9b6cb10886358b09592f74a64fbbed3a27ac696/modules/story-magic/assets/covers/'+x.id+'.webp'):null)||projected||(source?(abridged?asset('covers/'+x.id+'.webp'):original):null);
  const backup=projected&&original&&original!==primary?original:null;
  const art=primary?'<img alt="" loading="lazy" decoding="async" src="'+esc(primary)+'"'+(backup?' data-backup="'+esc(backup)+'"':'')+'>':'';
  return '<button class="quest-card" data-cover="'+(x.id==='moonlight'&&!abridged?'tile':'normal')+'" style="--quest-tint:'+esc(x.tint)+'" type="button" data-quest="'+esc(x.id)+'"><span class="quest-card-cover">'+shelfIllustration(x)+art+'</span><span class="quest-card-body"><strong class="magic-zh">'+esc(x.title)+'</strong><small class="magic-zh">'+esc(x.mode)+'</small></span></button>';
