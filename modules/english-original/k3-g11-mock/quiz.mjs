@@ -1,4 +1,6 @@
+import {passageVoice,matchVoice} from './extra-audio.mjs';
 import bank from './bank.mjs';
+import {makeWeeklyRound,weekChoices} from './scope-extras.mjs';
 
 const baseURL = new URL('./', import.meta.url);
 
@@ -55,9 +57,10 @@ export function scoreMockItem(item, value) {
 function groupReadingQuestions(items){
  const order=new Map();
  for(const item of items)if(item.sectionId==='E'&&!order.has(item.bucket))order.set(item.bucket,order.size);
- const plain=items.filter(q=>q.sectionId!=='E');
+ const plain=items.filter(q=>q.sectionId!=='E'&&!q.comparePassages);
+ const comparisons=items.filter(q=>q.comparePassages);
  const reading=items.filter(q=>q.sectionId==='E').sort((a,b)=>order.get(a.bucket)-order.get(b.bucket));
- return [...plain,...reading];
+ return [...plain,...reading,...comparisons];
 }
 
 function localAsset(name, type) {
@@ -90,7 +93,7 @@ export function mountG11Mock(host,{active=()=>true,storage=null,storageKey='',ca
  const win=doc.defaultView;
  root.className='lp-g11-mock';
  root.setAttribute('aria-label','K3 期末模擬考練習版');
- const cssPath=new URL('./quiz.css?v=20261220-reading7',baseURL);
+ const cssPath=new URL('./quiz.css?v=20261220-scope8',baseURL);
  if(![...doc.querySelectorAll('link[rel=stylesheet]')].some(link=>{
   try{const href=new URL(link.href);return href.origin===cssPath.origin&&href.pathname===cssPath.pathname;}catch{return false;}
  })){
@@ -98,7 +101,7 @@ export function mountG11Mock(host,{active=()=>true,storage=null,storageKey='',ca
   css.href=cssPath.href;doc.head.append(css);
  }
  host.replaceChildren(root);
- let disposed=false, audio=null, status=null, round=[], answers=[], index=0, reviewing=false, originalResult=null, view='menu';
+ let disposed=false, audio=null, status=null, round=[], answers=[], index=0, reviewing=false, originalResult=null, view='menu',weekly=null;
  let selection=[], matchRight=[], priorSignature='', autoSpeak=true, matchObserver=null, readingPage=0;
  const key=typeof storageKey==='string'&&storageKey.trim()&&storageKey.length<=200?storageKey:null;
  const stats=readHistory(storage,key);
@@ -169,9 +172,10 @@ export function mountG11Mock(host,{active=()=>true,storage=null,storageKey='',ca
   const detailed=el('ul','',parent,'g11-skills');
   for(const item of repeats.sort((a,b)=>b.misses-a.misses).slice(0,15))el('li',item.title+'（'+item.skill+'） · '+item.misses+' 次',detailed);
  }
+ function examTitle(){return weekly?'K3 第 '+weekly+' 週小考':'K3 期末模擬考';}
  function menu(activate=false){
   if(!working())return;
-  view='menu';
+  view='menu';weekly=null;
   const h=startScreen('K3 期末模擬考');
   el('p','練習版｜依範圍隨機配題，送出本題才計入，整回完成看結果。',root,'g11-meta');
   const list=el('ul','',root,'g11-blueprint');
@@ -189,6 +193,15 @@ export function mountG11Mock(host,{active=()=>true,storage=null,storageKey='',ca
    if(!set.length){announce('題庫尚未準備好。');return;}
    priorSignature=sig;originalResult=null;begin(set,false);
   },'g11-primary');if(!(bank.sections??[]).length)primary.disabled=true;
+  const weeklyMenu=el('details','',root,'g11-weekly-menu');
+  el('summary','每週小考（第 1–6 週）',weeklyMenu);
+  el('p','依教材與課堂題型練習；跟期末模擬考分開計分。',weeklyMenu,'g11-muted');
+  const weekGrid=el('div','',weeklyMenu,'g11-weekly-grid');
+  for(const week of weekChoices)button('第 '+week+' 週',weekGrid,()=>{
+   const set=makeWeeklyRound(bank,week,items=>shuffle(items));
+   if(!set.length)return;
+   weekly=week;originalResult=null;begin(set,false);
+  });
   reviewHistory(root);
   el('p',writeAllowed()?'錯題統計只留在這個裝置。':'錯題統計只保留在本次練習。',root,'g11-muted');
   placeStatus();if(activate)focus(h);
@@ -213,7 +226,7 @@ export function mountG11Mock(host,{active=()=>true,storage=null,storageKey='',ca
   const first=index, topic=round[first], page=++readingPage;
   const items=[];
   for(let k=first;k<round.length&&round[k].sectionId==='E'&&round[k].bucket===topic.bucket;k++)items.push(round[k]);
-  view='question';const h=startScreen(reviewing?'錯題重練':'K3 期末模擬考');
+  view='question';const h=startScreen(reviewing?'錯題重練':examTitle());
   root.classList.add('g11-reading-mode');
   const top=el('div','',root,'g11-top');
   const range=items.length===1?String(items[0].examNumber):items[0].examNumber+'–'+items.at(-1).examNumber;
@@ -221,7 +234,10 @@ export function mountG11Mock(host,{active=()=>true,storage=null,storageKey='',ca
   el('p',topic.sectionTitle,top,'g11-topic');
   const sheet=el('div','',root,'g11-reading-sheet');
   const article=el('article','',sheet,'g11-passage');article.lang='en';article.setAttribute('aria-label','Reading passage');
-  el('h3',topic.context,article);
+  const passageHeading=el('div','',article,'g11-passage-heading');
+  el('h3',topic.context,passageHeading);
+  const narration=passageVoice(topic.bucket,passage);
+  if(narration)speaker(passageHeading,'播放英文短文',()=>speak(narration));
   for(const text of passage)el('p',text,article);
   const questions=el('div','',sheet,'g11-reading-questions');
   const rightTitle=el('h3','Read and choose.',questions);rightTitle.lang='en';
@@ -265,7 +281,7 @@ export function mountG11Mock(host,{active=()=>true,storage=null,storageKey='',ca
      // preventing a page swap under a finger and exposing the next action.
      readyToAdvance=true;
      submit.type='button';
-     submit.textContent=index===round.length?'看成績':'下一篇';
+     submit.textContent=index===round.length?'看成績':round[index]?.comparePassages?'做比較題':'下一篇';
      form.dataset.groupComplete='true';
      refresh();
      announce('本篇已完成。');
@@ -285,11 +301,23 @@ export function mountG11Mock(host,{active=()=>true,storage=null,storageKey='',ca
   const q=round[index];if(!q)return;
   if(q.sectionId==='E'&&bank.readingPassages?.[q.bucket])return readingSheet(bank.readingPassages[q.bucket]);
   view='question';selection=q.kind==='match'?Array((q.matchPairs??[]).length).fill(''):[];matchRight=q.kind==='match'?shuffle((q.matchPairs??[]).map(p=>String(p[1]))):[];
-  const h=startScreen(reviewing?'錯題重練':'K3 期末模擬考');
+  const h=startScreen(reviewing?'錯題重練':examTitle());
   const top=el('div','',root,'g11-top');
   el('p',String(index+1)+' / '+round.length,top,'g11-count');
   el('p',q.sectionTitle ?? q.skill ?? '',top,'g11-topic');
   if(reviewing)el('p','原考卷第 '+q.examNumber+' 題',root,'g11-original-number');
+  if(q.comparePassages){
+   const titles={ginger:'The Gingerbread Man',corn:'The Story of Cornbread Man'};
+   for(const code of q.comparePassages){
+    const passages=bank.readingPassages[code];
+    const article=el('article','',root,'g11-passage g11-comparison');article.lang='en';
+    const heading=el('div','',article,'g11-passage-heading');
+    el('h3',titles[code],heading);
+    const narration=passageVoice(code,passages);
+    if(narration)speaker(heading,'播放 '+titles[code]+' 英文短文',()=>speak(narration));
+    for(const text of passages)el('p',text,article);
+   }
+  }
   if(q.passage){
    const block=el('div','',root,'g11-passage');
    block.lang='en';block.setAttribute('aria-label','Reading passage');
@@ -355,6 +383,7 @@ export function mountG11Mock(host,{active=()=>true,storage=null,storageKey='',ca
    }
    for(const [i,[word]] of q.matchPairs.entries()){
     const b=button('',lhs,()=>{
+     speak(matchVoice(String(word)));
      if(picked===i){selection[i]='';picked=-1;announce('');}
      else {picked=i;announce('已選左邊單字，再點右邊的意思。');}
      paint();sync();
@@ -366,6 +395,7 @@ export function mountG11Mock(host,{active=()=>true,storage=null,storageKey='',ca
    }
    matchRight.forEach((meaning,j)=>{
     const b=button('',rhs,()=>{
+     speak(matchVoice(meaning));
      if(picked<0){announce('請先點左邊的單字。');return;}
      const same=selection[picked]===meaning;
      for(let i=0;i<selection.length;i++)if(selection[i]===meaning)selection[i]='';
@@ -391,9 +421,9 @@ export function mountG11Mock(host,{active=()=>true,storage=null,storageKey='',ca
    if(!ready(value))return;
    if(Array.isArray(value)&&new Set(value).size!==value.length){announce('每個配對答案只能使用一次。');return;}
    submit.disabled=true;answers.push({q,value,ok:scoreMockItem(q,value)});
-   index++;if(index===round.length)showResults();else showQuestion();
+   index++;if(index===round.length)showResults(false,Boolean(q.comparePassages));else showQuestion();
   });
-  sync();placeStatus();focus(prompt||h);
+  sync();placeStatus();if(q.comparePassages)revealReadingTarget(h,{force:true});else focus(prompt||h);
   if(autoSpeak&&q.audio)speak(q.audio);
  }
  function writeAllowed(){
@@ -418,9 +448,9 @@ export function mountG11Mock(host,{active=()=>true,storage=null,storageKey='',ca
   if(!working())return;
   const rview=reviewing&&!fromReview;
   view='result';
-  if(!rview&&!fromReview){originalResult=answers;recordRound();}
+  if(!rview&&!fromReview){originalResult=answers;if(!weekly)recordRound();}
   if(fromReview&&originalResult){answers=originalResult;reviewing=false;}
-  const h=startScreen(rview?'錯題重練完成':'模擬考完成');
+  const h=startScreen(rview?'錯題重練完成':weekly?'第 '+weekly+' 週小考完成':'模擬考完成');
   const snapshot=[...answers], wrong=snapshot.filter(r=>!r.ok);
   el('p',(snapshot.length-wrong.length)+' / '+snapshot.length,root,'g11-score');
   const groups=new Map();
@@ -452,9 +482,9 @@ export function mountG11Mock(host,{active=()=>true,storage=null,storageKey='',ca
   }else el('p','這回全部答對。');
   const next=el('div','',root,'g11-footer');
   if(wrong.length)button('只重練錯題',next,()=>begin(wrong.map(x=>x.q),true),'g11-primary');
-  if(rview&&originalResult)button('回模擬考結果',next,()=>showResults(true));
-  button('再考一回',next,()=>menu(true));
-  reviewHistory(root);placeStatus();
+  if(rview&&originalResult)button(weekly?'回小考結果':'回模擬考結果',next,()=>showResults(true));
+  button(weekly?'回小考選單':'再考一回',next,()=>menu(true));
+  if(!weekly)reviewHistory(root);placeStatus();
   if(fromReading)revealReadingTarget(h,{force:true});else focus(h);
  }
  menu(initialView==='review');
