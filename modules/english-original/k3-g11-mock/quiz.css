@@ -86,3 +86,6 @@
 .lp-g11-mock .g11-weekly-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-block:6px}
 .lp-g11-mock .g11-passage.g11-comparison{background:var(--g11-paper);color:var(--g11-ink)}
 .lp-g11-mock .g11-comparison h3{color:var(--g11-ink)}
+
+.lp-g11-mock .g11-focused-menu .g11-primary{margin-top:6px;min-height:44px}
+.lp-g11-mock .g11-weekly-history{margin-top:6px;padding:6px 8px;border-radius:9px;background:#ffffff0b}

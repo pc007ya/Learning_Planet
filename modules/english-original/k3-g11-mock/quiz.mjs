@@ -1,5 +1,5 @@
 import {passageVoice,matchVoice} from './extra-audio.mjs';
-import bank from './bank.mjs';
+import bank from './bank.mjs?v=20261220-worksheet9';
 import {makeWeeklyRound,weekChoices} from './scope-extras.mjs';
 
 const baseURL = new URL('./', import.meta.url);
@@ -8,6 +8,13 @@ const letters = ['A','B','C','D','E','F'];
 const norm = x => String(x ?? '').normalize('NFKC').trim().replace(/\s+/g, ' ').toLowerCase();
 const asPlain = value => Array.isArray(value) ? value.map(String) : [String(value)];
 const familyKey = item => JSON.stringify([String(item.skill ?? ''), String(item.family ?? item.id)]);
+const targetedIds=Object.freeze(['AD-vet','AD-vest','C7','C8']);
+const weekLabel=week=>'第 '+week+' 週'+(week===6?' · Short u':'');
+export const makeWeeklyStorageKey=(key,week)=>typeof key==='string'&&key.trim()&&key.length<=200&&weekChoices.includes(week)?key+':weekly:w'+week:null;
+export function makeTargetedReview(source=bank){
+ const selected=new Map((source.sections??[]).flatMap(section=>(section.items??[]).filter(item=>targetedIds.includes(item.id)&&item.audio).map(item=>[item.id,{...item,sectionId:section.id,sectionTitle:section.title}])));
+ return targetedIds.every(id=>selected.has(id))?targetedIds.map(id=>selected.get(id)):[];
+}
 const countLimit = n => Number.isInteger(n) && n >= 0 && n < 100000;
 
 export function shuffle(values, rand = Math.random) {
@@ -93,7 +100,7 @@ export function mountG11Mock(host,{active=()=>true,storage=null,storageKey='',ca
  const win=doc.defaultView;
  root.className='lp-g11-mock';
  root.setAttribute('aria-label','K3 期末模擬考練習版');
- const cssPath=new URL('./quiz.css?v=20261220-scope8',baseURL);
+ const cssPath=new URL('./quiz.css?v=20261220-worksheet9',baseURL);
  if(![...doc.querySelectorAll('link[rel=stylesheet]')].some(link=>{
   try{const href=new URL(link.href);return href.origin===cssPath.origin&&href.pathname===cssPath.pathname;}catch{return false;}
  })){
@@ -101,11 +108,17 @@ export function mountG11Mock(host,{active=()=>true,storage=null,storageKey='',ca
   css.href=cssPath.href;doc.head.append(css);
  }
  host.replaceChildren(root);
- let disposed=false, audio=null, status=null, round=[], answers=[], index=0, reviewing=false, originalResult=null, view='menu',weekly=null;
+ let disposed=false, audio=null, status=null, round=[], answers=[], index=0, reviewing=false, originalResult=null, view='menu',weekly=null,focusedPractice=false;
  let selection=[], matchRight=[], priorSignature='', autoSpeak=true, matchObserver=null, readingPage=0;
  const key=typeof storageKey==='string'&&storageKey.trim()&&storageKey.length<=200?storageKey:null;
  const stats=readHistory(storage,key);
+ const weeklyStats=new Map();
  const knownItems=new Map((bank.sections ?? []).flatMap(s=>(s.items ?? []).map(item=>[familyKey(item),item])));
+ const weeklyItems=new Map(weekChoices.map(w=>[w,new Map([...knownItems,...makeWeeklyRound(bank,w,items=>items).map(q=>[familyKey(q),q])])]));
+ function getWeeklyStats(week){
+  if(!weeklyStats.has(week))weeklyStats.set(week,readHistory(storage,makeWeeklyStorageKey(key,week)));
+  return weeklyStats.get(week);
+ }
  const working=()=>{try{return !disposed&&active()===true;}catch{return false;}};
  const el=(tag,txt,parent=root,cls='')=>{const e=doc.createElement(tag);if(cls)e.className=cls;if(txt!==''&&txt!==undefined&&txt!==null)e.textContent=txt;parent.append(e);return e;};
  function button(label,parent,fn,cls=''){
@@ -151,10 +164,10 @@ export function mountG11Mock(host,{active=()=>true,storage=null,storageKey='',ca
    scroll.scrollTop=Math.max(0,scroll.scrollTop+rect.top-inset);
  }
  function placeStatus(){if(status)root.append(status);}
- function reviewHistory(parent){
+ function reviewHistory(parent,history=stats,known=knownItems,weeklyMode=false){
   const bySkill=new Map(), repeats=[];
-  for(const [key,[tries,misses]] of stats){
-   const q=knownItems.get(key);
+  for(const [key,[tries,misses]] of history){
+   const q=known.get(key);
    if(!q||!misses)continue;
    const skill=q.skill ?? '其他';
    const row=bySkill.get(skill) ?? {items:0,misses:0,tries:0};
@@ -162,20 +175,20 @@ export function mountG11Mock(host,{active=()=>true,storage=null,storageKey='',ca
    if(misses>=2)repeats.push({title:String(q.label ?? q.family ?? String(q.stem).slice(0,60)),skill,tries,misses});
   }
   if(!bySkill.size)return;
-  el('h3','累積易錯技能',parent);
+  el('h3',weeklyMode?'本週累積易錯技能':'累積易錯技能',parent);
   const list=el('ul','',parent,'g11-skills');
   for(const [skill,row] of [...bySkill].sort((a,b)=>b[1].misses-a[1].misses)){
    el('li',skill+'：'+row.misses+' 次答錯',list);
   }
-  if(!repeats.length){el('p','同一類題在兩回模擬考都答錯，才會列為反覆錯題。',parent,'g11-muted');return;}
-  el('h3','反覆錯題',parent);
+  if(!repeats.length){el('p',weeklyMode?'同一類題在本週兩回小考都答錯，才列為反覆錯題。':'同一類題在兩回模擬考都答錯，才會列為反覆錯題。',parent,'g11-muted');return;}
+  el('h3',weeklyMode?'本週反覆錯題':'反覆錯題',parent);
   const detailed=el('ul','',parent,'g11-skills');
   for(const item of repeats.sort((a,b)=>b.misses-a.misses).slice(0,15))el('li',item.title+'（'+item.skill+'） · '+item.misses+' 次',detailed);
  }
- function examTitle(){return weekly?'K3 第 '+weekly+' 週小考':'K3 期末模擬考';}
+ function examTitle(){return focusedPractice?'K3 重點補練':weekly?'K3 小考 · '+weekLabel(weekly):'K3 期末模擬考';}
  function menu(activate=false){
   if(!working())return;
-  view='menu';weekly=null;
+  view='menu';weekly=null;focusedPractice=false;
   const h=startScreen('K3 期末模擬考');
   el('p','練習版｜依範圍隨機配題，送出本題才計入，整回完成看結果。',root,'g11-meta');
   const list=el('ul','',root,'g11-blueprint');
@@ -197,11 +210,27 @@ export function mountG11Mock(host,{active=()=>true,storage=null,storageKey='',ca
   el('summary','每週小考（第 1–6 週）',weeklyMenu);
   el('p','依教材與課堂題型練習；跟期末模擬考分開計分。',weeklyMenu,'g11-muted');
   const weekGrid=el('div','',weeklyMenu,'g11-weekly-grid');
-  for(const week of weekChoices)button('第 '+week+' 週',weekGrid,()=>{
+  for(const week of weekChoices)button(weekLabel(week),weekGrid,()=>{
    const set=makeWeeklyRound(bank,week,items=>shuffle(items));
    if(!set.length)return;
    weekly=week;originalResult=null;begin(set,false);
   });
+  el('p','第 6 週保留 Short u 聽寫，與期末自然發音抽題分開。',weeklyMenu,'g11-muted');
+  for(const week of weekChoices){
+   const history=getWeeklyStats(week);
+   if(![...history.values()].some(([,misses])=>misses>0))continue;
+   const details=el('details','',weeklyMenu,'g11-weekly-history');
+   el('summary',weekLabel(week)+'・累積錯題',details);
+   reviewHistory(details,history,weeklyItems.get(week),true);
+  }
+  const practice=el('details','',root,'g11-weekly-menu g11-focused-menu');
+  el('summary','重點補練（不計分）',practice);
+  el('p','比較 vet／vest 與 him／her：聽寫 2 題、句子填空 2 題，不計入小考或期末。',practice,'g11-muted');
+  button('開始重點補練',practice,()=>{
+   const set=makeTargetedReview();
+   if(!set.length){announce('補練題庫暫時無法開啟。');return;}
+   weekly=null;focusedPractice=true;originalResult=null;begin(set,false);
+  },'g11-primary');
   reviewHistory(root);
   el('p',writeAllowed()?'錯題統計只留在這個裝置。':'錯題統計只保留在本次練習。',root,'g11-muted');
   placeStatus();if(activate)focus(h);
@@ -304,8 +333,8 @@ export function mountG11Mock(host,{active=()=>true,storage=null,storageKey='',ca
   const h=startScreen(reviewing?'錯題重練':examTitle());
   const top=el('div','',root,'g11-top');
   el('p',String(index+1)+' / '+round.length,top,'g11-count');
-  el('p',q.sectionTitle ?? q.skill ?? '',top,'g11-topic');
-  if(reviewing)el('p','原考卷第 '+q.examNumber+' 題',root,'g11-original-number');
+  el('p',focusedPractice?'不計分':q.sectionTitle ?? q.skill ?? '',top,'g11-topic');
+  if(reviewing&&!focusedPractice)el('p','原考卷第 '+q.examNumber+' 題',root,'g11-original-number');
   if(q.comparePassages){
    const titles={ginger:'The Gingerbread Man',corn:'The Story of Cornbread Man'};
    for(const code of q.comparePassages){
@@ -429,16 +458,24 @@ export function mountG11Mock(host,{active=()=>true,storage=null,storageKey='',ca
  function writeAllowed(){
   try{return working()&&Boolean(storage&&key)&&canWrite()===true;}catch{return false;}
  }
- function recordRound(){
+ function recordRound(history=stats,destination=key){
   const oneRound=new Map();
   for(const result of answers){
    const key=familyKey(result.q);
    oneRound.set(key,Boolean(oneRound.get(key))||!result.ok);
   }
-  for(const [key,wrong] of oneRound){
-   const [attempts,misses]=stats.get(key)??[0,0];stats.set(key,[attempts+1,misses+(wrong?1:0)]);
+  function tally(target){
+   for(const [family,wrong] of oneRound){
+    const [attempts,misses]=target.get(family)??[0,0];
+    target.set(family,[Math.min(99999,attempts+1),Math.min(99999,misses+(wrong?1:0))]);
+   }
   }
-  return writeAllowed()&&writeHistory(storage,key,stats);
+  tally(history);
+  if(!writeAllowed()||!destination)return false;
+  // Never flush answers from rounds where the scoped write permission was denied.
+  const persisted=readHistory(storage,destination);
+  tally(persisted);
+  return writeHistory(storage,destination,persisted);
  }
  function expected({q,value}){
   if(q.kind!=='match')return [String(q.answer)];
@@ -448,18 +485,27 @@ export function mountG11Mock(host,{active=()=>true,storage=null,storageKey='',ca
   if(!working())return;
   const rview=reviewing&&!fromReview;
   view='result';
-  if(!rview&&!fromReview){originalResult=answers;if(!weekly)recordRound();}
+  if(!rview&&!fromReview){
+   originalResult=answers;
+   if(!focusedPractice){
+    if(weekly)recordRound(getWeeklyStats(weekly),makeWeeklyStorageKey(key,weekly));
+    else recordRound();
+   }
+  }
   if(fromReview&&originalResult){answers=originalResult;reviewing=false;}
-  const h=startScreen(rview?'錯題重練完成':weekly?'第 '+weekly+' 週小考完成':'模擬考完成');
+  const h=startScreen(focusedPractice?'重點補練完成（不計分）':rview?'錯題重練完成':weekly?'小考完成 · '+weekLabel(weekly):'模擬考完成');
   const snapshot=[...answers], wrong=snapshot.filter(r=>!r.ok);
-  el('p',(snapshot.length-wrong.length)+' / '+snapshot.length,root,'g11-score');
+  if(focusedPractice)el('p','已練習 '+snapshot.length+' 題，不列入任何成績或錯題統計。',root,'g11-muted');
+  else el('p',(snapshot.length-wrong.length)+' / '+snapshot.length,root,'g11-score');
   const groups=new Map();
   for(const r of snapshot){
    const skill=r.q.skill ?? r.q.sectionTitle;
    const row=groups.get(skill)??[0,0];row[1]++;if(r.ok)row[0]++;groups.set(skill,row);
   }
-  const list=el('ul','',root,'g11-skills');
-  for(const [skill,[right,n]] of groups)el('li',skill+' · '+right+' / '+n,list);
+  if(!focusedPractice){
+   const list=el('ul','',root,'g11-skills');
+   for(const [skill,[right,n]] of groups)el('li',skill+' · '+right+' / '+n,list);
+  }
   if(wrong.length){
    el('h3','錯題複習');
    const items=el('ol','',root,'g11-mistakes');
@@ -482,9 +528,13 @@ export function mountG11Mock(host,{active=()=>true,storage=null,storageKey='',ca
   }else el('p','這回全部答對。');
   const next=el('div','',root,'g11-footer');
   if(wrong.length)button('只重練錯題',next,()=>begin(wrong.map(x=>x.q),true),'g11-primary');
-  if(rview&&originalResult)button(weekly?'回小考結果':'回模擬考結果',next,()=>showResults(true));
-  button(weekly?'回小考選單':'再考一回',next,()=>menu(true));
-  if(!weekly)reviewHistory(root);placeStatus();
+  if(rview&&originalResult)button(focusedPractice?'回補練結果':weekly?'回小考結果':'回模擬考結果',next,()=>showResults(true));
+  button(focusedPractice?'回練習選單':weekly?'回小考選單':'再考一回',next,()=>menu(true));
+  if(!focusedPractice){
+   if(weekly)reviewHistory(root,getWeeklyStats(weekly),weeklyItems.get(weekly),true);
+   else reviewHistory(root);
+  }
+  placeStatus();
   if(fromReading)revealReadingTarget(h,{force:true});else focus(h);
  }
  menu(initialView==='review');
