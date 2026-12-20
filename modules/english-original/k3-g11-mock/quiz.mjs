@@ -1,0 +1,303 @@
+import bank from './bank.mjs';
+
+const baseURL = new URL('./', import.meta.url);
+
+const letters = ['A','B','C','D','E','F'];
+const norm = x => String(x ?? '').normalize('NFKC').trim().replace(/\s+/g, ' ').toLowerCase();
+const asPlain = value => Array.isArray(value) ? value.map(String) : [String(value)];
+const familyKey = item => JSON.stringify([String(item.skill ?? ''), String(item.family ?? item.id)]);
+const countLimit = n => Number.isInteger(n) && n >= 0 && n < 100000;
+
+export function shuffle(values, rand = Math.random) {
+ const a = [...values];
+ for(let i=a.length-1;i>0;i--){
+  const j=Math.min(i,Math.max(0, Math.floor(rand()*(i+1))));
+  [a[i],a[j]]=[a[j],a[i]];
+ }
+ return a;
+}
+
+export function makeMockRound(source=bank, rand=Math.random) {
+ const seen=new Set(), coveredFamilies=new Set();
+ const round=[];
+ for(const section of source.sections ?? []){
+  const available=shuffle((section.items ?? []).filter(q=>q?.id && q.stem && !seen.has(q.id)),rand);
+  const quotas=Object.entries(section.quotas??{}).filter(([k,n])=>k&&Number.isInteger(n)&&n>0);
+  const defaultCount=quotas.length?quotas.reduce((sum,[,n])=>sum+n,0):available.length;
+  const count=Math.max(0,Number.isInteger(section.count)?section.count:defaultCount);
+  const chosen=[];
+  function add(rows,limit){
+   let added=0;
+   for(const allowRepeat of [false,true])for(const item of rows){
+    if(chosen.length>=count||added>=limit)break;
+    const family=familyKey(item);
+    if(seen.has(item.id)||(!allowRepeat&&coveredFamilies.has(family)))continue;
+    seen.add(item.id);coveredFamilies.add(family);added++;
+    chosen.push({...item, sectionId:section.id, sectionTitle:section.title});
+   }
+  }
+  for(const [bucket,n] of quotas)add(available.filter(q=>q.bucket===bucket),n);
+  add(available,count-chosen.length);
+  round.push(...shuffle(chosen,rand));
+ }
+ return round;
+}
+
+export function scoreMockItem(item, value) {
+ if(item.kind==='match'){
+  const pairs=item.matchPairs ?? [];
+  return pairs.length>0 && Array.isArray(value) && value.length===pairs.length && pairs.every((pair,i)=>norm(pair[1])===norm(value[i]));
+ }
+ if(item.kind==='choice')return typeof value==='string'&&value===item.answer;
+ return [item.answer,...(Array.isArray(item.accept)?item.accept:[])].some(x=>norm(x)===norm(value));
+}
+
+function localAsset(name, type) {
+ if(typeof name!=='string' || !name || /^(?:[a-z][a-z0-9+.\-]*:|\/)/i.test(name) || /[\\?#]/.test(name))return null;
+ let url;try{url=new URL(name,baseURL);}catch{return null;}
+ if(url.origin!==baseURL.origin || !url.pathname.startsWith(baseURL.pathname) || url.username || url.password)return null;
+ const ok = type==='media' ? /\.(mp3|m4a|ogg|wav)$/i : /\.(webp|png|jpg|jpeg|avif)$/i;
+ return ok.test(url.pathname)?url.href:null;
+}
+
+function readHistory(storage,key){
+ let raw;
+ if(storage && key)try{const s=storage.getItem(key);if(typeof s==='string'&&s.length<200000)raw=JSON.parse(s);}catch{}
+ const stats=new Map();
+ if(!raw || raw.version!==1 || !Array.isArray(raw.rows))return stats;
+ for(const row of raw.rows.slice(0,600)){
+  if(Array.isArray(row)&&row.length===3&&typeof row[0]==='string'&&row[0].length<260&&countLimit(row[1])&&countLimit(row[2])&&row[1]>=row[2])stats.set(row[0],[row[1],row[2]]);
+ }
+ return stats;
+}
+
+function writeHistory(storage,key, stats){
+ if(!storage || !key)return false;
+ try{storage.setItem(key,JSON.stringify({version:1,rows:[...stats].map(([k,val])=>[k,...val])}));return true;}
+ catch{return false;}
+}
+
+export function mountG11Mock(host,{active=()=>true,storage=null,storageKey='',canWrite=()=>Boolean(storage),initialView='menu'}={}) {
+ const doc=host.ownerDocument, root=doc.createElement('section');
+ const win=doc.defaultView;
+ root.className='lp-g11-mock';
+ root.setAttribute('aria-label','K3 期末模擬考練習版');
+ const cssPath=new URL('./quiz.css',baseURL);
+ if(![...doc.querySelectorAll('link[rel=stylesheet]')].some(link=>{
+  try{const href=new URL(link.href);return href.origin===cssPath.origin&&href.pathname===cssPath.pathname;}catch{return false;}
+ })){
+  const css=doc.createElement('link');css.rel='stylesheet';css.dataset.lpG11QuizCss='';
+  css.href=cssPath.href;doc.head.append(css);
+ }
+ host.replaceChildren(root);
+ let disposed=false, audio=null, status=null, round=[], answers=[], index=0, reviewing=false, originalResult=null, view='menu';
+ let selection=[], matchRight=[], priorSignature='';
+ const key=typeof storageKey==='string'&&storageKey.trim()&&storageKey.length<=200?storageKey:null;
+ const stats=readHistory(storage,key);
+ const knownItems=new Map((bank.sections ?? []).flatMap(s=>(s.items ?? []).map(item=>[familyKey(item),item])));
+ const working=()=>{try{return !disposed&&active()===true;}catch{return false;}};
+ const el=(tag,txt,parent=root,cls='')=>{const e=doc.createElement(tag);if(cls)e.className=cls;if(txt!==''&&txt!==undefined&&txt!==null)e.textContent=txt;parent.append(e);return e;};
+ function button(label,parent,fn,cls=''){
+  const b=el('button',label,parent,cls);b.type='button';
+  b.addEventListener('click', e=>{if(working())fn(e);});return b;
+ }
+ function speak(src){
+  if(!working())return;
+  const link=localAsset(src,'media');
+  if(!link){announce('這段音檔暫時無法播放。');return;}
+  stop();announce('');
+  const element=doc.createElement('audio');audio=element;element.preload='auto';element.src=link;
+  const fail=()=>{if(working()&&audio===element)announce('音檔暫時無法播放，可以再點一次。');};
+  element.onerror=fail;try{element.play()?.catch(fail);}catch{fail();}
+ }
+ function stop(){if(audio){const a=audio;audio=null;a.onerror=null;a.pause();a.removeAttribute('src');a.load();}}
+ function announce(txt){if(status)status.textContent=txt;}
+ function startScreen(title){
+  if(!working())return null;
+  stop();root.replaceChildren();
+  const h=el('h2',title);h.tabIndex=-1;
+  status=doc.createElement('p');status.className='g11-status';status.setAttribute('role','status');
+  return h;
+ }
+ function focus(h){try{h?.focus({preventScroll:true});}catch{}}
+ function placeStatus(){if(status)root.append(status);}
+ function reviewHistory(parent){
+  const bySkill=new Map(), repeats=[];
+  for(const [key,[tries,misses]] of stats){
+   const q=knownItems.get(key);
+   if(!q||!misses)continue;
+   const skill=q.skill ?? '其他';
+   const row=bySkill.get(skill) ?? {items:0,misses:0,tries:0};
+   row.items++;row.misses+=misses;row.tries+=tries;bySkill.set(skill,row);
+   if(misses>=2)repeats.push({title:String(q.label ?? q.family ?? String(q.stem).slice(0,60)),skill,tries,misses});
+  }
+  if(!bySkill.size)return;
+  el('h3','累積易錯技能',parent);
+  const list=el('ul','',parent,'g11-skills');
+  for(const [skill,row] of [...bySkill].sort((a,b)=>b[1].misses-a[1].misses)){
+   el('li',skill+'：'+row.misses+' 次答錯',list);
+  }
+  if(!repeats.length){el('p','同一類題在兩回模擬考都答錯，才會列為反覆錯題。',parent,'g11-muted');return;}
+  el('h3','反覆錯題',parent);
+  const detailed=el('ul','',parent,'g11-skills');
+  for(const item of repeats.sort((a,b)=>b.misses-a.misses).slice(0,15))el('li',item.title+'（'+item.skill+'） · '+item.misses+' 次',detailed);
+ }
+ function menu(activate=false){
+  if(!working())return;
+  view='menu';
+  const h=startScreen('K3 期末模擬考');
+  el('p','練習版｜依範圍隨機配題，送出本題才計入，整回完成看結果。',root,'g11-meta');
+  const list=el('ul','',root,'g11-blueprint');
+  for(const section of bank.sections ?? []){
+   const expected=Math.min(section.count ?? section.items?.length ?? 0, section.items?.length ?? 0);
+   el('li',section.title+' · '+expected+' 題',list);
+  }
+  const primary=button('開始模擬考',root,()=>{
+   let set=makeMockRound();let sig=set.map(i=>i.id).join('|');
+   for(let attempt=0;attempt<3&&sig===priorSignature;attempt++){set=makeMockRound();sig=set.map(i=>i.id).join('|');}
+   if(!set.length){announce('題庫尚未準備好。');return;}
+   priorSignature=sig;originalResult=null;begin(set,false);
+  },'g11-primary');if(!(bank.sections??[]).length)primary.disabled=true;
+  reviewHistory(root);
+  el('p',writeAllowed()?'錯題統計只留在這個裝置。':'錯題統計只保留在本次練習。',root,'g11-muted');
+  placeStatus();if(activate)focus(h);
+ }
+ function begin(set,isReview){
+  if(!working()||!set.length)return;
+  round=[...set];answers=[];index=0;reviewing=isReview;showQuestion();
+ }
+ function playChoice(q,i){if(Array.isArray(q.optionAudio))speak(q.optionAudio[i]);}
+ function showQuestion(){
+  if(!working())return;
+  const q=round[index];if(!q)return;
+  view='question';selection=q.kind==='match'?Array((q.matchPairs??[]).length).fill(''):[];matchRight=q.kind==='match'?shuffle((q.matchPairs??[]).map(p=>String(p[1]))):[];
+  const h=startScreen(reviewing?'錯題重練':'K3 期末模擬考');
+  const top=el('div','',root,'g11-top');
+  el('p',String(index+1)+' / '+round.length,top,'g11-count');
+  el('p',q.sectionTitle ?? q.skill ?? '',top,'g11-topic');
+  if(q.passage){
+   const block=el('div','',root,'g11-passage');
+   block.lang='en';block.setAttribute('aria-label','Reading passage');
+   for(const p of asPlain(q.passage).flatMap(s=>s.split('\n\n')))el('p',p,block);
+  }
+  if(q.image){const u=localAsset(q.image,'picture');if(u){const img=el('img','',root,'g11-image');img.src=u;img.alt=q.imageAlt ?? 'Question illustration';img.decoding='async';}}
+  const prompt=el('p',q.stem,root,'g11-prompt');prompt.lang='en';prompt.tabIndex=-1;
+  if(q.context){const ctx=el('p',q.context,root,'g11-context');ctx.lang='en';}
+  const playrow=el('div','',root,'g11-playrow');
+  if(q.audio)button('播放英文題目',playrow,()=>speak(q.audio));
+  const form=el('form','',root,'g11-form');form.noValidate=true;
+  let typed=null, ownChoice=null, optionBtns=[];
+  if(q.kind==='type'){
+   const label=el('label','把答案打在手寫格',form,'g11-label');
+   const rule=el('span','',label,'g11-paper');
+   typed=el('input','',rule);typed.setAttribute('type','text');
+   typed.autocomplete='off';typed.autocapitalize='none';typed.setAttribute('autocorrect','off');
+   typed.inputMode='text';typed.lang='en';typed.enterKeyHint='done';typed.spellcheck=false;typed.maxLength=90;
+   typed.addEventListener('input',()=>{announce('');sync();});
+   typed.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.isComposing)e.preventDefault();});
+  }else if(q.kind==='choice'){
+   const opts=shuffle((q.options??[]).map((choice,i)=>({choice:String(choice),i})));
+   const options=el('div','',form,'g11-options');options.setAttribute('role','group');options.setAttribute('aria-label','Answer options');
+   opts.forEach(({choice,i},slot)=>{
+    const opt=button('',options,()=>{
+     ownChoice=choice;
+     optionBtns.forEach(b=>b.setAttribute('aria-pressed',String(b===opt)));
+     if(Array.isArray(q.optionAudio)&&q.optionAudio[i])playChoice(q,i);
+     sync();
+    });
+    opt.setAttribute('aria-pressed','false');opt.lang='en';
+    const idx=el('span',letters[slot] ?? String(slot+1),opt,'g11-choice-marker');idx.setAttribute('aria-hidden','true');
+    el('span',choice,opt);
+    optionBtns.push(opt);
+   });
+  }else if(q.kind==='match'){
+   const grid=el('div','',form,'g11-match');grid.setAttribute('role','group');grid.setAttribute('aria-label','Match each answer');
+   for(const [i,[left]] of (q.matchPairs??[]).entries()){
+    const label=el('label','',grid);
+    const given=el('span',String(left),label);given.lang='en';
+    const select=el('select','',label);select.lang='en';
+    const placeholder=el('option','選一個',select);placeholder.value='';
+    for(const right of matchRight){const opt=el('option',right,select);opt.value=right;}
+    select.addEventListener('change',()=>{selection[i]=select.value;announce('');sync();});
+   }
+  }
+  const footer=el('div','',form,'g11-footer');
+  const submit=el('button','送出本題',footer,'g11-primary');submit.type='submit';
+  function read(){return q.kind==='type'?typed.value.trim():q.kind==='choice'?ownChoice:[...selection];}
+  function ready(value){return Array.isArray(value)?value.length>0&&value.every(Boolean):Boolean(value);}
+  function sync(){submit.disabled=!ready(read());}
+  form.addEventListener('submit',e=>{
+   e.preventDefault();if(!working()||q!==round[index]||submit.disabled)return;
+   const value=read();
+   if(!ready(value))return;
+   if(Array.isArray(value)&&new Set(value).size!==value.length){announce('每個配對答案只能使用一次。');return;}
+   submit.disabled=true;answers.push({q,value,ok:scoreMockItem(q,value)});
+   index++;if(index===round.length)showResults();else showQuestion();
+  });
+  sync();placeStatus();focus(prompt||h);
+ }
+ function writeAllowed(){
+  try{return working()&&Boolean(storage&&key)&&canWrite()===true;}catch{return false;}
+ }
+ function recordRound(){
+  const oneRound=new Map();
+  for(const result of answers){
+   const key=familyKey(result.q);
+   oneRound.set(key,Boolean(oneRound.get(key))||!result.ok);
+  }
+  for(const [key,wrong] of oneRound){
+   const [attempts,misses]=stats.get(key)??[0,0];stats.set(key,[attempts+1,misses+(wrong?1:0)]);
+  }
+  return writeAllowed()&&writeHistory(storage,key,stats);
+ }
+ function expected({q,value}){
+  if(q.kind!=='match')return [String(q.answer)];
+  return (q.matchPairs??[]).map(([left,right],i)=>[left,right,value[i]]);
+ }
+ function showResults(fromReview=false){
+  if(!working())return;
+  const rview=reviewing&&!fromReview;
+  view='result';
+  if(!rview&&!fromReview){originalResult=answers;recordRound();}
+  if(fromReview&&originalResult){answers=originalResult;reviewing=false;}
+  const h=startScreen(rview?'錯題重練完成':'模擬考完成');
+  const snapshot=[...answers], wrong=snapshot.filter(r=>!r.ok);
+  el('p',(snapshot.length-wrong.length)+' / '+snapshot.length,root,'g11-score');
+  const groups=new Map();
+  for(const r of snapshot){
+   const skill=r.q.skill ?? r.q.sectionTitle;
+   const row=groups.get(skill)??[0,0];row[1]++;if(r.ok)row[0]++;groups.set(skill,row);
+  }
+  const list=el('ul','',root,'g11-skills');
+  for(const [skill,[right,n]] of groups)el('li',skill+' · '+right+' / '+n,list);
+  if(wrong.length){
+   el('h3','錯題複習');
+   const items=el('ol','',root,'g11-mistakes');
+   for(const r of wrong){
+    const entry=el('li','',items);
+    const title=el('p',r.q.stem,entry);title.lang='en';
+    if(r.q.kind==='match'){
+     for(const [left,right,own] of expected(r).filter(([,right,own])=>norm(right)!==norm(own))){
+      const pair=el('p',left+' → '+right+'（你選：'+own+'）',entry);pair.lang='en';
+     }
+    }else{
+     const typed=el('p','你答：',entry), own=el('span',String(r.value),typed);own.lang='en';
+     const answer=el('p','正確：',entry), word=el('strong',expected(r)[0],answer);word.lang='en';
+    }
+    if(r.q.audio)button('重聽',entry,()=>speak(r.q.audio));
+   }
+  }else el('p','這回全部答對。');
+  const next=el('div','',root,'g11-footer');
+  if(wrong.length)button('只重練錯題',next,()=>begin(shuffle(wrong.map(x=>x.q)),true),'g11-primary');
+  if(rview&&originalResult)button('回模擬考結果',next,()=>showResults(true));
+  button('再考一回',next,()=>menu(true));
+  reviewHistory(root);placeStatus();focus(h);
+ }
+ menu(initialView==='review');
+ const gone=()=>stop();
+ win?.addEventListener('pagehide',gone);
+ return {
+  stop,
+  dispose(){disposed=true;stop();win?.removeEventListener('pagehide',gone);root.remove();},
+ };
+}

@@ -54,7 +54,7 @@ let currentLease=null,englishSpeech=null,recordedSpeech=null,audioReady=null,spe
 let scopeGeneration=0,lessonRenderGeneration=0,learnerScope='preview-a',viewMode=window.LPEnglishCandidateHost.initialView==='map'?'map':'classic',mapLesson=false,mapHandle=null,mapEntry=null,mapRequest=0,mapSelected=null,mapArrived=null,mapWalking=false,mapUnavailable=false,lessonSelected=false,lessonRequest=null;
 const hostContract=window.LPEnglishCandidateHost||null;
 if(hostContract&&typeof hostContract.learnerId==='string')learnerScope=hostContract.learnerId;
-let candidateDisposed=false,disposeZhuyin=null,k3Quiz=null,k3Active=false,vbActive=false;
+let candidateDisposed=false,disposeZhuyin=null,k3Quiz=null,k3Active=false,vbActive=false,mockActive=false;
 function hostActive(){try{return !candidateDisposed&&(!hostContract||(hostContract.learnerId===learnerScope&&typeof hostContract.isActive==='function'&&hostContract.isActive()===true));}catch(_){return false;}}
 let localStore;try{localStore=window.localStorage;if(!localStore)throw Error('unavailable');}catch(e){localStore={getItem(){throw e;},setItem(){throw e;}};}
 function newProgressStore(){currentLease?.release();const generation=++scopeGeneration;const lease=currentLease=LPEnglishWriterLease.acquire({locks:window.navigator?.locks,learnerId:learnerScope,isActive:()=>generation===scopeGeneration&&hostActive(),onState:()=>{if(generation===scopeGeneration&&$('#progressStatus'))refreshProgress();}});return LPEnglishProgress.create({storage:localStore,learnerId:learnerScope,catalog:MAP_CATALOG,canRead:()=>generation===scopeGeneration&&hostActive(),canWrite:()=>generation===scopeGeneration&&hostActive()&&lease.canWrite()});}
@@ -111,12 +111,12 @@ function selectLesson(id,fromMap=false){
 }
 function stopMap(){mapRequest++;mapEntry?.dispose();mapEntry=null;mapHandle?.dispose();mapHandle=null;$('#englishMissionCanvas')?.replaceChildren();}
 function clearLesson(){
- k3Quiz?.dispose();k3Quiz=null;k3Active=false;vbActive=false;stopEnglishPlayback();++lessonRenderGeneration;lessonRequest?.abort();lessonRequest=null;
+ k3Quiz?.dispose();k3Quiz=null;k3Active=false;vbActive=false;mockActive=false;stopEnglishPlayback();++lessonRenderGeneration;lessonRequest?.abort();lessonRequest=null;
  lessonSelected=false;$('#content').replaceChildren();
 }
 function returnToEnglishMap(){
  if(!hostActive())return;
- if(k3Active||vbActive){const mode=viewMode,target=vbActive?'data-k3-vb':'data-k3-entry';showEnglishMode(mode);document.querySelector((mode==='map'?'#englishMissionCourses':'#lessonList')+' ['+target+']')?.focus();return;}
+ if(k3Active||vbActive||mockActive){const mode=viewMode,target=mockActive?'data-g11-mock':vbActive?'data-k3-vb':'data-k3-entry';showEnglishMode(mode);document.querySelector((mode==='map'?'#englishMissionCourses':'#lessonList')+' ['+target+']')?.focus();return;}
  if(!lessonSelected){hostContract.onEscape?.();return;}
  if(!mapLesson){
   showEnglishMode('classic');
@@ -206,6 +206,28 @@ function insertVBCard(parent,inMap){
  const button=inMap?mapCourseCard(parent,'VB 單字本 · 聽音打字',title):classicCourseCard(parent,'VB 單字本 · 聽音打字',title);
  button.type='button';button.dataset.k3Vb='';button.onclick=openVBSpelling;
 }
+function insertG11Mock(parent,inMap){
+ const title='K3 期末模擬考';
+ const meta='聽寫・文法・配對・閱讀';
+ const button=inMap?mapCourseCard(parent,meta,title):classicCourseCard(parent,meta,title);
+ button.type='button';button.dataset.g11Mock='';button.onclick=openG11Mock;
+}
+async function openG11Mock(){
+ if(!hostActive()||lessonSelected)return;
+ clearLesson();stopMap();mapLesson=false;mockActive=true;lessonSelected=true;
+ setEnglishContent();$('#returnEnglishMap').setAttribute('aria-label','回英文延伸教材');window.scrollTo?.(0,0);
+ const token=lessonRenderGeneration,content=$('#content');
+ const active=()=>hostActive()&&mockActive&&token===lessonRenderGeneration;
+ el('p','正在開啟期末模擬考…',content).setAttribute('role','status');
+ try{
+  const {mountG11Mock}=await import('./k3-g11-mock/quiz.mjs?v=20261220-finalmock1');
+  if(!active())return;content.replaceChildren();
+  k3Quiz=mountG11Mock(content,{active,storage:localStore,storageKey:'lp:g11-final-mock:v1:'+learnerScope,canWrite:()=>active()&&currentLease?.canWrite()===true});
+ }catch(_){
+  if(!active())return;content.replaceChildren();el('p','暫時無法開啟期末模擬考。',content).setAttribute('role','status');
+  const retry=el('button','重試',content);retry.type='button';retry.onclick=()=>{returnToEnglishMap();openG11Mock();};
+ }
+}
 async function openVBSpelling(){
  if(!hostActive()||lessonSelected)return;
  clearLesson();stopMap();mapLesson=false;vbActive=true;lessonSelected=true;
@@ -244,7 +266,7 @@ async function renderNavigation(){
  const list=$('#lessonList'),stage=$('#mapStage'),note=$('#mapNotice'),panel=$('#englishMissionPanel');
  note.textContent='';list.replaceChildren();
  const gradeUnits=MAP_CATALOG.filter(u=>u.grade===currentGrade);
- insertK3Card(list,false);if(currentGrade===1)insertVBCard(list,false);
+ insertK3Card(list,false);if(currentGrade===1){insertVBCard(list,false);insertG11Mock(list,false);}
  mapSelected=unit.id;
  gradeUnits.forEach(u=>{const action=classicCourseCard(list,u.topic,u.order+' · '+u.title);action.setAttribute('data-classic-course',u.id);action.onclick=()=>selectLesson(u.id);});
  $('#classicView').setAttribute('aria-pressed',String(viewMode==='classic'));
@@ -254,7 +276,7 @@ async function renderNavigation(){
  panel.dataset.grade=String(currentGrade);stage.hidden=false;stage.dataset.renderer='loading';
  $('#englishMissionHeading').textContent=currentGrade+' 年級英文學區';
  $('#englishMissionCount').textContent=gradeUnits.length+' 個原有單元';
- const grid=$('#englishMissionCourses');grid.replaceChildren();insertK3Card(grid,true);if(currentGrade===1)insertVBCard(grid,true);
+ const grid=$('#englishMissionCourses');grid.replaceChildren();insertK3Card(grid,true);if(currentGrade===1){insertVBCard(grid,true);insertG11Mock(grid,true);}
  for(const course of gradeUnits){
   const b=mapCourseCard(grid,currentGrade+'-'+String(course.order).padStart(2,'0')+' · 延伸',course.title);
   b.dataset.englishCourse=course.id;
@@ -306,8 +328,8 @@ function initializeNavigation(){
 }
 function resumeNotice(e){if(e.persisted&&candidateDisposed){const n=$('#navigation');n.replaceChildren();el('p','此頁已安全停止。請重新載入頁面再繼續；既有進度保留。',n);}}
 window.addEventListener?.('pageshow',resumeNotice);
-function disposeCandidate(){if(candidateDisposed)return;k3Quiz?.dispose();k3Quiz=null;k3Active=false;vbActive=false;candidateDisposed=true;disposeZhuyin?.();currentLease?.release();scopeGeneration++;lessonRenderGeneration++;lessonRequest?.abort();lessonRequest=null;progressStore.close();stopMap();recordedSpeech?.dispose();englishSpeech?.dispose();$('#content').replaceChildren();$('#navigation').replaceChildren();window.removeEventListener?.('pagehide',disposeCandidate);hostContract?.signal?.removeEventListener?.('abort',disposeCandidate);}
-window.LPEnglishCandidate={dispose:disposeCandidate};window.addEventListener('keydown',event=>{if(event.key==='Escape'&&!event.defaultPrevented&&hostActive()){if(k3Active||vbActive){event.preventDefault();returnToEnglishMap();}else hostContract.onEscape?.();}});window.addEventListener?.('pagehide',disposeCandidate);hostContract?.signal?.addEventListener?.('abort',disposeCandidate,{once:true});if(hostContract?.signal?.aborted)disposeCandidate();
+function disposeCandidate(){if(candidateDisposed)return;k3Quiz?.dispose();k3Quiz=null;k3Active=false;vbActive=false;mockActive=false;candidateDisposed=true;disposeZhuyin?.();currentLease?.release();scopeGeneration++;lessonRenderGeneration++;lessonRequest?.abort();lessonRequest=null;progressStore.close();stopMap();recordedSpeech?.dispose();englishSpeech?.dispose();$('#content').replaceChildren();$('#navigation').replaceChildren();window.removeEventListener?.('pagehide',disposeCandidate);hostContract?.signal?.removeEventListener?.('abort',disposeCandidate);}
+window.LPEnglishCandidate={dispose:disposeCandidate};window.addEventListener('keydown',event=>{if(event.key==='Escape'&&!event.defaultPrevented&&hostActive()){if(k3Active||vbActive||mockActive){event.preventDefault();returnToEnglishMap();}else hostContract.onEscape?.();}});window.addEventListener?.('pagehide',disposeCandidate);hostContract?.signal?.addEventListener?.('abort',disposeCandidate,{once:true});if(hostContract?.signal?.aborted)disposeCandidate();
 
 englishSpeech=LPEnglishSpeech.create({synth:window.speechSynthesis,Utterance:typeof SpeechSynthesisUtterance==='function'?SpeechSynthesisUtterance:null,isActive:hostActive,onStatus:text=>{const status=$('#voiceStatus');if(status)status.textContent=/不支援朗讀|無法播放/.test(text)?text:'';}});if(candidateDisposed)englishSpeech.dispose();
 function loadRecordedSpeech(){
