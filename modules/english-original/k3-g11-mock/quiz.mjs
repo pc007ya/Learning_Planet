@@ -82,7 +82,7 @@ export function mountG11Mock(host,{active=()=>true,storage=null,storageKey='',ca
  const win=doc.defaultView;
  root.className='lp-g11-mock';
  root.setAttribute('aria-label','K3 期末模擬考練習版');
- const cssPath=new URL('./quiz.css?v=20261220-match4',baseURL);
+ const cssPath=new URL('./quiz.css?v=20261220-mistakes5',baseURL);
  if(![...doc.querySelectorAll('link[rel=stylesheet]')].some(link=>{
   try{const href=new URL(link.href);return href.origin===cssPath.origin&&href.pathname===cssPath.pathname;}catch{return false;}
  })){
@@ -168,7 +168,7 @@ export function mountG11Mock(host,{active=()=>true,storage=null,storageKey='',ca
  }
  function begin(set,isReview){
   if(!working()||!set.length)return;
-  round=[...set];answers=[];index=0;reviewing=isReview;showQuestion();
+  round=isReview?[...set]:set.map((q,i)=>({...q,examNumber:i+1}));answers=[];index=0;reviewing=isReview;showQuestion();
  }
  function playChoice(q,i){if(Array.isArray(q.optionAudio))speak(q.optionAudio[i]);}
  function showQuestion(){
@@ -179,6 +179,7 @@ export function mountG11Mock(host,{active=()=>true,storage=null,storageKey='',ca
   const top=el('div','',root,'g11-top');
   el('p',String(index+1)+' / '+round.length,top,'g11-count');
   el('p',q.sectionTitle ?? q.skill ?? '',top,'g11-topic');
+  if(reviewing)el('p','原考卷第 '+q.examNumber+' 題',root,'g11-original-number');
   if(q.passage){
    const block=el('div','',root,'g11-passage');
    block.lang='en';block.setAttribute('aria-label','Reading passage');
@@ -334,7 +335,10 @@ export function mountG11Mock(host,{active=()=>true,storage=null,storageKey='',ca
    const items=el('ol','',root,'g11-mistakes');
    for(const r of wrong){
     const entry=el('li','',items);
-    const title=el('p',r.q.stem,entry);title.lang='en';
+    entry.value=r.q.examNumber;
+    const heading=el('div','',entry,'g11-mistake-heading');
+    el('span','第 '+r.q.examNumber+' 題',heading,'g11-original-number');
+    const title=el('p',r.q.stem,heading);title.lang='en';
     if(r.q.kind==='match'){
      for(const [left,right,own] of expected(r).filter(([,right,own])=>norm(right)!==norm(own))){
       const pair=el('p',left+' → '+right+'（你選：'+own+'）',entry);pair.lang='en';
@@ -347,7 +351,7 @@ export function mountG11Mock(host,{active=()=>true,storage=null,storageKey='',ca
    }
   }else el('p','這回全部答對。');
   const next=el('div','',root,'g11-footer');
-  if(wrong.length)button('只重練錯題',next,()=>begin(shuffle(wrong.map(x=>x.q)),true),'g11-primary');
+  if(wrong.length)button('只重練錯題',next,()=>begin(wrong.map(x=>x.q),true),'g11-primary');
   if(rview&&originalResult)button('回模擬考結果',next,()=>showResults(true));
   button('再考一回',next,()=>menu(true));
   reviewHistory(root);placeStatus();focus(h);

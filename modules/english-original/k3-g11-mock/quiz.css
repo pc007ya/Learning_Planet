@@ -58,3 +58,6 @@
 .lp-g11-mock .g11-mistakes li p{font-size:.92rem}
 .lp-g11-mock .g11-mistakes li strong{color:var(--g11-gold)}
 @media (max-width:360px){.lp-g11-mock{gap:8px;padding:10px}.lp-g11-mock .g11-match-board{column-gap:31px}}
+
+.lp-g11-mock .g11-original-number{display:inline-block;color:var(--g11-gold);font-weight:750;white-space:nowrap;font-size:.86rem}
+.lp-g11-mock .g11-mistake-heading{display:flex;align-items:baseline;gap:.5rem}
