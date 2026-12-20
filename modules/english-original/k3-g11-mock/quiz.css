@@ -61,3 +61,19 @@
 
 .lp-g11-mock .g11-original-number{display:inline-block;color:var(--g11-gold);font-weight:750;white-space:nowrap;font-size:.86rem}
 .lp-g11-mock .g11-mistake-heading{display:flex;align-items:baseline;gap:.5rem}
+
+.lp-g11-mock.g11-reading-mode{max-width:1040px}
+.lp-g11-mock .g11-reading-sheet{min-width:0;display:grid;gap:14px}
+.lp-g11-mock .g11-reading-sheet>.g11-passage{background:var(--g11-paper);color:var(--g11-ink);align-content:start;padding:15px 16px;gap:9px;line-height:1.57}
+.lp-g11-mock .g11-reading-sheet>.g11-passage h3{color:var(--g11-ink);font-size:1.13rem}
+.lp-g11-mock .g11-reading-sheet>.g11-passage p{font-size:1.04rem}
+.lp-g11-mock .g11-reading-questions{min-width:0;display:grid;gap:8px;align-content:start}
+.lp-g11-mock .g11-reading-card{min-width:0;padding:10px;border:1px solid var(--g11-edge);border-radius:10px;background:#faf0ff08}
+.lp-g11-mock .g11-reading-card[data-active=true]{border-color:#c7b679}
+.lp-g11-mock .g11-reading-card .g11-prompt{display:grid;gap:3px;line-height:1.25;font-size:1.06rem}
+.lp-g11-mock .g11-reading-card:not([data-active=true]) .g11-options button[aria-pressed=false]{opacity:.74}
+@media (min-width:680px){
+ .lp-g11-mock .g11-reading-sheet{grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr);align-items:start}
+ .lp-g11-mock .g11-reading-sheet>.g11-passage{position:sticky;top:.5rem}
+}
+@media (min-width:680px){.shell:has(.lp-g11-mock.g11-reading-mode){max-width:1060px}}
