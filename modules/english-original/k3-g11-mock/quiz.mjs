@@ -82,7 +82,7 @@ export function mountG11Mock(host,{active=()=>true,storage=null,storageKey='',ca
  const win=doc.defaultView;
  root.className='lp-g11-mock';
  root.setAttribute('aria-label','K3 期末模擬考練習版');
- const cssPath=new URL('./quiz.css?v=20261220-autovoice3',baseURL);
+ const cssPath=new URL('./quiz.css?v=20261220-match4',baseURL);
  if(![...doc.querySelectorAll('link[rel=stylesheet]')].some(link=>{
   try{const href=new URL(link.href);return href.origin===cssPath.origin&&href.pathname===cssPath.pathname;}catch{return false;}
  })){
@@ -91,7 +91,7 @@ export function mountG11Mock(host,{active=()=>true,storage=null,storageKey='',ca
  }
  host.replaceChildren(root);
  let disposed=false, audio=null, status=null, round=[], answers=[], index=0, reviewing=false, originalResult=null, view='menu';
- let selection=[], matchRight=[], priorSignature='', autoSpeak=true;
+ let selection=[], matchRight=[], priorSignature='', autoSpeak=true, matchObserver=null;
  const key=typeof storageKey==='string'&&storageKey.trim()&&storageKey.length<=200?storageKey:null;
  const stats=readHistory(storage,key);
  const knownItems=new Map((bank.sections ?? []).flatMap(s=>(s.items ?? []).map(item=>[familyKey(item),item])));
@@ -114,7 +114,7 @@ export function mountG11Mock(host,{active=()=>true,storage=null,storageKey='',ca
  function announce(txt){if(status)status.textContent=txt;}
  function startScreen(title){
   if(!working())return null;
-  stop();root.replaceChildren();
+  stop();matchObserver?.disconnect();matchObserver=null;root.replaceChildren();
   const h=el('h2',title);h.tabIndex=-1;
   status=doc.createElement('p');status.className='g11-status';status.setAttribute('role','status');
   return h;
@@ -213,16 +213,61 @@ export function mountG11Mock(host,{active=()=>true,storage=null,storageKey='',ca
     optionBtns.push(opt);
    });
   }else if(q.kind==='match'){
-   const grid=el('div','',form,'g11-match');grid.setAttribute('role','group');grid.setAttribute('aria-label','Match each answer');
-   for(const [i,[left]] of (q.matchPairs??[]).entries()){
-    const label=el('label','',grid);
-    const given=el('span',String(left),label);given.lang='en';
-    const select=el('select','',label);select.lang='en';
-    const placeholder=el('option','選一個',select);placeholder.value='';
-    for(const right of matchRight){const opt=el('option',right,select);opt.value=right;}
-    select.addEventListener('change',()=>{selection[i]=select.value;announce('');sync();});
+   el('p','先點左邊，再點右邊。點同一組可以取消或重新連線。',form,'g11-match-help');
+   const stage=el('div','',form,'g11-match-board');stage.setAttribute('role','group');stage.setAttribute('aria-label','連連看');
+   const lhs=el('div','',stage,'g11-match-left');lhs.setAttribute('aria-label','單字');
+   const rhs=el('div','',stage,'g11-match-right');rhs.setAttribute('aria-label','意思');
+   let picked=-1;
+   const ns='http://www.w3.org/2000/svg';
+   const lines=doc.createElementNS(ns,'svg');lines.classList.add('g11-match-lines');
+   lines.setAttribute('aria-hidden','true');lines.setAttribute('focusable','false');
+   stage.append(lines);
+   const lefts=[],rights=[];
+   function redraw(){
+    if(!working()||!stage.isConnected)return;
+    const box=stage.getBoundingClientRect();
+    if(!(box.width>0&&box.height>0))return;
+    lines.setAttribute('viewBox','0 0 '+box.width+' '+box.height);
+    lines.replaceChildren();
+    for(let i=0;i<selection.length;i++){
+     const j=matchRight.indexOf(selection[i]);if(j<0)continue;
+     const u=lefts[i].dot.getBoundingClientRect(),v=rights[j].dot.getBoundingClientRect();
+     const path=doc.createElementNS(ns,'line');
+     for(const [attr,value] of Object.entries({x1:u.left+u.width/2-box.left,y1:u.top+u.height/2-box.top,x2:v.left+v.width/2-box.left,y2:v.top+v.height/2-box.top}))path.setAttribute(attr,String(value));
+     path.classList.add('g11-match-link');lines.append(path);
+    }
    }
+   function paint(){
+    lefts.forEach(({b,dot},i)=>{b.setAttribute('aria-pressed',String(i===picked));dot.classList.toggle('g11-matched-dot',Boolean(selection[i]));});
+    rights.forEach(({b,dot},i)=>{const matched=selection.includes(matchRight[i]);dot.classList.toggle('g11-matched-dot',matched);b.classList.toggle('g11-linked-node',matched);});
+    redraw();
+   }
+   for(const [i,[word]] of q.matchPairs.entries()){
+    const b=button('',lhs,()=>{
+     if(picked===i){selection[i]='';picked=-1;announce('');}
+     else {picked=i;announce('已選左邊單字，再點右邊的意思。');}
+     paint();sync();
+    },'g11-match-node');
+    b.lang='en';b.dataset.matchLeft=String(i);
+    el('span',String(word),b,'g11-match-text');
+    const dot=el('span','',b,'g11-match-dot');dot.setAttribute('aria-hidden','true');
+    lefts.push({b,dot});
+   }
+   matchRight.forEach((meaning,j)=>{
+    const b=button('',rhs,()=>{
+     if(picked<0){announce('請先點左邊的單字。');return;}
+     const same=selection[picked]===meaning;
+     for(let i=0;i<selection.length;i++)if(selection[i]===meaning)selection[i]='';
+     selection[picked]=same?'':meaning;picked=-1;announce('');paint();sync();
+    },'g11-match-node');
+    b.lang='en';b.dataset.matchRight=String(j);
+    const dot=el('span','',b,'g11-match-dot');dot.setAttribute('aria-hidden','true');
+    el('span',meaning,b,'g11-match-text');rights.push({b,dot});
+   });
+   if(typeof win?.ResizeObserver==='function'){matchObserver=new win.ResizeObserver(redraw);matchObserver.observe(stage);}
+   paint();
   }
+
   const footer=el('div','',form,'g11-footer');
   if(q.audio){
    const play=button('',footer,()=>speak(q.audio),'g11-speaker');
@@ -312,6 +357,6 @@ export function mountG11Mock(host,{active=()=>true,storage=null,storageKey='',ca
  win?.addEventListener('pagehide',gone);
  return {
   stop,
-  dispose(){disposed=true;stop();win?.removeEventListener('pagehide',gone);root.remove();},
+  dispose(){disposed=true;stop();matchObserver?.disconnect();matchObserver=null;win?.removeEventListener('pagehide',gone);root.remove();},
  };
 }
