@@ -82,7 +82,7 @@ export function mountG11Mock(host,{active=()=>true,storage=null,storageKey='',ca
  const win=doc.defaultView;
  root.className='lp-g11-mock';
  root.setAttribute('aria-label','K3 期末模擬考練習版');
- const cssPath=new URL('./quiz.css?v=20261220-footer2',baseURL);
+ const cssPath=new URL('./quiz.css?v=20261220-autovoice3',baseURL);
  if(![...doc.querySelectorAll('link[rel=stylesheet]')].some(link=>{
   try{const href=new URL(link.href);return href.origin===cssPath.origin&&href.pathname===cssPath.pathname;}catch{return false;}
  })){
@@ -91,7 +91,7 @@ export function mountG11Mock(host,{active=()=>true,storage=null,storageKey='',ca
  }
  host.replaceChildren(root);
  let disposed=false, audio=null, status=null, round=[], answers=[], index=0, reviewing=false, originalResult=null, view='menu';
- let selection=[], matchRight=[], priorSignature='';
+ let selection=[], matchRight=[], priorSignature='', autoSpeak=true;
  const key=typeof storageKey==='string'&&storageKey.trim()&&storageKey.length<=200?storageKey:null;
  const stats=readHistory(storage,key);
  const knownItems=new Map((bank.sections ?? []).flatMap(s=>(s.items ?? []).map(item=>[familyKey(item),item])));
@@ -152,6 +152,10 @@ export function mountG11Mock(host,{active=()=>true,storage=null,storageKey='',ca
    const expected=Math.min(section.count ?? section.items?.length ?? 0, section.items?.length ?? 0);
    el('li',section.title+' · '+expected+' 題',list);
   }
+  const voiceRow=el('label','',root,'g11-voice-pref');
+  const check=el('input','',voiceRow);check.type='checkbox';check.checked=autoSpeak;
+  el('span','每題自動念英文',voiceRow);
+  check.addEventListener('change',()=>{autoSpeak=check.checked;if(!autoSpeak)stop();});
   const primary=button('開始模擬考',root,()=>{
    let set=makeMockRound();let sig=set.map(i=>i.id).join('|');
    for(let attempt=0;attempt<3&&sig===priorSignature;attempt++){set=makeMockRound();sig=set.map(i=>i.id).join('|');}
@@ -244,6 +248,7 @@ export function mountG11Mock(host,{active=()=>true,storage=null,storageKey='',ca
    index++;if(index===round.length)showResults();else showQuestion();
   });
   sync();placeStatus();focus(prompt||h);
+  if(autoSpeak&&q.audio)speak(q.audio);
  }
  function writeAllowed(){
   try{return working()&&Boolean(storage&&key)&&canWrite()===true;}catch{return false;}

@@ -8,6 +8,8 @@
 .lp-g11-mock p{font-size:1rem}
 .lp-g11-mock p.g11-meta,.lp-g11-mock p.g11-muted,.lp-g11-mock p.g11-context{font-size:.875rem;color:#d4d1f1}
 .lp-g11-mock ul,.lp-g11-mock ol{padding-inline-start:1.35rem}
+.lp-g11-mock .g11-voice-pref{display:flex;align-items:center;justify-self:start;gap:8px;min-height:34px;color:#e4def8;cursor:pointer;font-size:.9rem}
+.lp-g11-mock .g11-voice-pref input[type=checkbox]{appearance:auto;width:16px;height:16px;accent-color:var(--g11-gold);margin:0}
 .lp-g11-mock .g11-blueprint,.lp-g11-mock .g11-skills{display:grid;gap:4px;font-size:.9rem}
 .lp-g11-mock .g11-top{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:7px}
 .lp-g11-mock .g11-footer{display:grid;grid-template-columns:minmax(44px,1fr) auto;align-items:stretch;gap:8px}
