@@ -9,10 +9,12 @@
 .lp-g11-mock p.g11-meta,.lp-g11-mock p.g11-muted,.lp-g11-mock p.g11-context{font-size:.875rem;color:#d4d1f1}
 .lp-g11-mock ul,.lp-g11-mock ol{padding-inline-start:1.35rem}
 .lp-g11-mock .g11-blueprint,.lp-g11-mock .g11-skills{display:grid;gap:4px;font-size:.9rem}
-.lp-g11-mock .g11-top,.lp-g11-mock .g11-footer,.lp-g11-mock .g11-playrow{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:7px}
-.lp-g11-mock .g11-playrow{justify-content:flex-start}
-.lp-g11-mock .g11-playrow:empty{display:none}
-.lp-g11-mock .g11-footer{justify-content:flex-end}
+.lp-g11-mock .g11-top{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:7px}
+.lp-g11-mock .g11-footer{display:grid;grid-template-columns:minmax(44px,1fr) auto;align-items:stretch;gap:8px}
+#content .lp-g11-mock .g11-footer button,.lp-g11-mock .g11-footer button{margin:0}
+.lp-g11-mock .g11-footer .g11-primary{grid-column:2;justify-self:end}
+.lp-g11-mock .g11-footer button.g11-speaker{grid-column:1;justify-self:start;display:grid;place-items:center;width:46px;min-height:44px;padding:0;color:#fff0c8}
+.lp-g11-mock .g11-speaker svg{display:block;width:23px;height:23px;pointer-events:none}
 .lp-g11-mock p.g11-count,.lp-g11-mock p.g11-topic{font-size:.86rem;color:#d4d1f1;font-variant-numeric:tabular-nums}
 .lp-g11-mock p.g11-prompt{font-size:1.14rem;font-weight:650;color:#fff7e3}
 .lp-g11-mock .g11-passage{display:grid;gap:5px;padding:9px 11px;background:#f4f0ff10;border:1px solid #f4f0ff28;border-radius:10px}

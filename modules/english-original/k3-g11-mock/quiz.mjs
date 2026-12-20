@@ -82,7 +82,7 @@ export function mountG11Mock(host,{active=()=>true,storage=null,storageKey='',ca
  const win=doc.defaultView;
  root.className='lp-g11-mock';
  root.setAttribute('aria-label','K3 期末模擬考練習版');
- const cssPath=new URL('./quiz.css',baseURL);
+ const cssPath=new URL('./quiz.css?v=20261220-footer2',baseURL);
  if(![...doc.querySelectorAll('link[rel=stylesheet]')].some(link=>{
   try{const href=new URL(link.href);return href.origin===cssPath.origin&&href.pathname===cssPath.pathname;}catch{return false;}
  })){
@@ -183,8 +183,6 @@ export function mountG11Mock(host,{active=()=>true,storage=null,storageKey='',ca
   if(q.image){const u=localAsset(q.image,'picture');if(u){const img=el('img','',root,'g11-image');img.src=u;img.alt=q.imageAlt ?? 'Question illustration';img.decoding='async';}}
   const prompt=el('p',q.stem,root,'g11-prompt');prompt.lang='en';prompt.tabIndex=-1;
   if(q.context){const ctx=el('p',q.context,root,'g11-context');ctx.lang='en';}
-  const playrow=el('div','',root,'g11-playrow');
-  if(q.audio)button('播放英文題目',playrow,()=>speak(q.audio));
   const form=el('form','',root,'g11-form');form.noValidate=true;
   let typed=null, ownChoice=null, optionBtns=[];
   if(q.kind==='type'){
@@ -222,6 +220,17 @@ export function mountG11Mock(host,{active=()=>true,storage=null,storageKey='',ca
    }
   }
   const footer=el('div','',form,'g11-footer');
+  if(q.audio){
+   const play=button('',footer,()=>speak(q.audio),'g11-speaker');
+   play.setAttribute('aria-label','播放英文題目');play.title='播放英文題目';
+   const svg=doc.createElementNS('http://www.w3.org/2000/svg','svg');
+   svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');svg.setAttribute('focusable','false');
+   const path=doc.createElementNS(svg.namespaceURI,'path');
+   path.setAttribute('d','M11 5 6 9H3v6h3l5 4V5Z M15 9a4 4 0 0 1 0 6m2.5-8.5a7.5 7.5 0 0 1 0 11');
+   path.setAttribute('fill','none');path.setAttribute('stroke','currentColor');path.setAttribute('stroke-width','1.8');
+   path.setAttribute('stroke-linejoin','round');path.setAttribute('stroke-linecap','round');
+   svg.append(path);play.append(svg);
+  }
   const submit=el('button','送出本題',footer,'g11-primary');submit.type='submit';
   function read(){return q.kind==='type'?typed.value.trim():q.kind==='choice'?ownChoice:[...selection];}
   function ready(value){return Array.isArray(value)?value.length>0&&value.every(Boolean):Boolean(value);}
