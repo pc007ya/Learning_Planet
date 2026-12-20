@@ -76,4 +76,4 @@ export function mountBatch19Challenge(host,{kind,onDone=()=>{},onPreview=()=>{},
  render();return () => root.remove();
 }
 
-import { mountHalloween } from './halloween.mjs?v=20261218-b19';
+import { mountHalloween } from './halloween.mjs?v=20261220-b16';

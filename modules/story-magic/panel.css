@@ -138,3 +138,5 @@
 @media(prefers-reduced-motion:reduce){.lp-story-magic .quest-card{transition:none}}
 
 .quest-card-illustration{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+
+.chapter-original-art{display:block;width:100%;height:auto;max-height:24svh;object-fit:contain;border-radius:10px}.b16-practice{display:grid;gap:.4rem}.b16-practice h3,.b16-practice h4,.b16-practice p{margin:.2em 0}.b16-practice .b14-head{display:flex;align-items:center;justify-content:space-between}.b16-practice .b14-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.4rem;margin:.4rem 0}.b16-practice button{min-height:44px;border:1px solid #a99cdd80;border-radius:10px;background:#282140;color:#fff;padding:.25rem .55rem}.b16-practice button[aria-pressed=true]{background:#523d8c;outline:2px solid #d7caff}.b16-practice button:disabled{opacity:.55}.b16-practice .b14-confirm{width:100%}.b16-practice .b14-status{color:#f5d994}.gh-room .chapter-original-art{margin:.25rem 0}
