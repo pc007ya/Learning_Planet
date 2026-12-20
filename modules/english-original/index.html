@@ -220,7 +220,7 @@ async function openG11Mock(){
  const active=()=>hostActive()&&mockActive&&token===lessonRenderGeneration;
  el('p','正在開啟期末模擬考…',content).setAttribute('role','status');
  try{
-  const {mountG11Mock}=await import('./k3-g11-mock/quiz.mjs?v=20261220-finalmock6');
+  const {mountG11Mock}=await import('./k3-g11-mock/quiz.mjs?v=20261220-finalmock7');
   if(!active())return;content.replaceChildren();
   k3Quiz=mountG11Mock(content,{active,storage:localStore,storageKey:'lp:g11-final-mock:v1:'+learnerScope,canWrite:()=>active()&&currentLease?.canWrite()===true});
  }catch(_){
