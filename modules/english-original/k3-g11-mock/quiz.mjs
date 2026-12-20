@@ -1,3 +1,4 @@
+import {makeWorksheetRound,worksheetGroups,worksheetAssetURL,worksheetVersionedVoice} from './worksheet-v10.mjs?v=20261220-worksheet10';
 import {passageVoice,matchVoice} from './extra-audio.mjs';
 import bank from './bank.mjs?v=20261220-worksheet9';
 import {makeWeeklyRound,weekChoices} from './scope-extras.mjs';
@@ -100,7 +101,7 @@ export function mountG11Mock(host,{active=()=>true,storage=null,storageKey='',ca
  const win=doc.defaultView;
  root.className='lp-g11-mock';
  root.setAttribute('aria-label','K3 期末模擬考練習版');
- const cssPath=new URL('./quiz.css?v=20261220-worksheet9',baseURL);
+ const cssPath=new URL('./quiz.css?v=20261220-worksheet10',baseURL);
  if(![...doc.querySelectorAll('link[rel=stylesheet]')].some(link=>{
   try{const href=new URL(link.href);return href.origin===cssPath.origin&&href.pathname===cssPath.pathname;}catch{return false;}
  })){
@@ -108,7 +109,7 @@ export function mountG11Mock(host,{active=()=>true,storage=null,storageKey='',ca
   css.href=cssPath.href;doc.head.append(css);
  }
  host.replaceChildren(root);
- let disposed=false, audio=null, status=null, round=[], answers=[], index=0, reviewing=false, originalResult=null, view='menu',weekly=null,focusedPractice=false;
+ let disposed=false, audio=null, status=null, round=[], answers=[], index=0, reviewing=false, originalResult=null, view='menu',weekly=null,focusedPractice=false,worksheetGroup=null;
  let selection=[], matchRight=[], priorSignature='', autoSpeak=true, matchObserver=null, readingPage=0;
  const key=typeof storageKey==='string'&&storageKey.trim()&&storageKey.length<=200?storageKey:null;
  const stats=readHistory(storage,key);
@@ -125,12 +126,13 @@ export function mountG11Mock(host,{active=()=>true,storage=null,storageKey='',ca
   const b=el('button',label,parent,cls);b.type='button';
   b.addEventListener('click', e=>{if(working())fn(e);});return b;
  }
- function speak(src){
+ function speak(src,worksheetClip=null){
   if(!working())return;
-  const link=localAsset(src,'media');
+  const remote=worksheetGroup?worksheetVersionedVoice(src):null;
+  const link=remote ?? (worksheetClip&&worksheetGroup?worksheetAssetURL(baseURL,worksheetClip.kind,worksheetClip.file):localAsset(src,'media'));
   if(!link){announce('這段音檔暫時無法播放。');return;}
   stop();announce('');
-  const element=doc.createElement('audio');audio=element;element.preload='auto';element.src=link;
+  const element=doc.createElement('audio');audio=element;element.preload='auto';if(remote)element.crossOrigin='anonymous';element.src=link;
   const fail=()=>{if(working()&&audio===element)announce('音檔暫時無法播放，可以再點一次。');};
   element.onerror=fail;try{element.play()?.catch(fail);}catch{fail();}
  }
@@ -185,10 +187,10 @@ export function mountG11Mock(host,{active=()=>true,storage=null,storageKey='',ca
   const detailed=el('ul','',parent,'g11-skills');
   for(const item of repeats.sort((a,b)=>b.misses-a.misses).slice(0,15))el('li',item.title+'（'+item.skill+'） · '+item.misses+' 次',detailed);
  }
- function examTitle(){return focusedPractice?'K3 重點補練':weekly?'K3 小考 · '+weekLabel(weekly):'K3 期末模擬考';}
+ function examTitle(){return worksheetGroup?'K3 延伸學習單':focusedPractice?'K3 重點補練':weekly?'K3 小考 · '+weekLabel(weekly):'K3 期末模擬考';}
  function menu(activate=false){
   if(!working())return;
-  view='menu';weekly=null;focusedPractice=false;
+  view='menu';weekly=null;focusedPractice=false;worksheetGroup=null;
   const h=startScreen('K3 期末模擬考');
   el('p','練習版｜依範圍隨機配題，送出本題才計入，整回完成看結果。',root,'g11-meta');
   const list=el('ul','',root,'g11-blueprint');
@@ -231,6 +233,22 @@ export function mountG11Mock(host,{active=()=>true,storage=null,storageKey='',ca
    if(!set.length){announce('補練題庫暫時無法開啟。');return;}
    weekly=null;focusedPractice=true;originalResult=null;begin(set,false);
   },'g11-primary');
+  const worksheets=el('details','',root,'g11-weekly-menu g11-worksheet-menu');
+  el('summary','K3 延伸學習單（不計分）',worksheets);
+  el('p','看圖聽單字再拼字，或練習句子裡的代名詞。和小考、期末分開。',worksheets,'g11-muted');
+  for(const [kind,name] of [['spelling','看圖聽寫 · 30 題'],['grammar','情境文法 · 18 題']]){
+   el('h3',name,worksheets,'g11-worksheet-subhead');
+   const grid=el('div','',worksheets,'g11-worksheet-grid');
+   for(const group of worksheetGroups.filter(g=>g.kind===kind)){
+    const caption=group.kind==='spelling'?'第 '+group.id.at(-1)+' 組 · 10 題':group.title;
+    const launch=button(caption,grid,()=>{
+     const set=makeWorksheetRound(group.id);if(!set.length)return;
+     weekly=null;focusedPractice=true;worksheetGroup=group;originalResult=null;begin(set,false);
+    });
+    launch.dataset.worksheet=group.id;
+    if(group.kind==='grammar')launch.lang='en';
+   }
+  }
   reviewHistory(root);
   el('p',writeAllowed()?'錯題統計只留在這個裝置。':'錯題統計只保留在本次練習。',root,'g11-muted');
   placeStatus();if(activate)focus(h);
@@ -333,7 +351,7 @@ export function mountG11Mock(host,{active=()=>true,storage=null,storageKey='',ca
   const h=startScreen(reviewing?'錯題重練':examTitle());
   const top=el('div','',root,'g11-top');
   el('p',String(index+1)+' / '+round.length,top,'g11-count');
-  el('p',focusedPractice?'不計分':q.sectionTitle ?? q.skill ?? '',top,'g11-topic');
+  el('p',worksheetGroup?worksheetGroup.title+' · 不計分':focusedPractice?'不計分':q.sectionTitle ?? q.skill ?? '',top,'g11-topic');
   if(reviewing&&!focusedPractice)el('p','原考卷第 '+q.examNumber+' 題',root,'g11-original-number');
   if(q.comparePassages){
    const titles={ginger:'The Gingerbread Man',corn:'The Story of Cornbread Man'};
@@ -353,8 +371,28 @@ export function mountG11Mock(host,{active=()=>true,storage=null,storageKey='',ca
    for(const p of asPlain(q.passage).flatMap(s=>s.split('\n\n')))el('p',p,block);
   }
   if(q.image){const u=localAsset(q.image,'picture');if(u){const img=el('img','',root,'g11-image');img.src=u;img.alt=q.imageAlt ?? 'Question illustration';img.decoding='async';}}
+  if(worksheetGroup&&q.picture){
+   if(q.picture.kind==='atlas'){
+    const n=q.picture.n, url=worksheetAssetURL(baseURL,'atlas');
+    if(url&&Number.isInteger(n)&&n>=0&&n<16){
+     const tile=el('div','',root,'g11-image g11-worksheet-atlas');
+     tile.setAttribute('role','img');tile.setAttribute('aria-label','題目提示圖');
+     tile.style.backgroundImage='url("'+url+'")';
+     tile.style.backgroundPosition=(n%4)*100/3+'% '+Math.floor(n/4)*100/3+'%';
+    }
+   }else if(q.picture.kind==='raster'){
+    const path=localAsset(q.picture.path,'picture');
+    if(path){
+     const img=el('img','',root,'g11-image g11-worksheet-image');img.src=path;img.alt='題目提示圖';img.decoding='async';
+    }
+   }
+  }
   const prompt=el('p',q.stem,root,'g11-prompt');prompt.lang='en';prompt.tabIndex=-1;
-  if(q.context){const ctx=el('p',q.context,root,'g11-context');ctx.lang='en';}
+  if(q.context){
+   const row=el('div','',root,q.contextAudio&&worksheetGroup?'g11-worksheet-context':'');
+   const ctx=el('p',q.context,row,'g11-context');ctx.lang='en';
+   if(q.contextAudio&&worksheetGroup)speaker(row,'播放英文情境句',()=>speak(q.contextAudio));
+  }
   const form=el('form','',root,'g11-form');form.noValidate=true;
   let typed=null, ownChoice=null, optionBtns=[];
   if(q.kind==='type'){
@@ -439,7 +477,8 @@ export function mountG11Mock(host,{active=()=>true,storage=null,storageKey='',ca
   }
 
   const footer=el('div','',form,'g11-footer');
-  if(q.audio)speaker(footer,'播放英文題目',()=>speak(q.audio));
+  if(q.targetAudio&&worksheetGroup)speaker(footer,'播放英文單字',()=>speak(null,q.targetAudio));
+  else if(q.audio)speaker(footer,'播放英文題目',()=>speak(q.audio));
   const submit=el('button','送出本題',footer,'g11-primary');submit.type='submit';
   function read(){return q.kind==='type'?typed.value.trim():q.kind==='choice'?ownChoice:[...selection];}
   function ready(value){return Array.isArray(value)?value.length>0&&value.every(Boolean):Boolean(value);}
@@ -453,7 +492,7 @@ export function mountG11Mock(host,{active=()=>true,storage=null,storageKey='',ca
    index++;if(index===round.length)showResults(false,Boolean(q.comparePassages));else showQuestion();
   });
   sync();placeStatus();if(q.comparePassages)revealReadingTarget(h,{force:true});else focus(prompt||h);
-  if(autoSpeak&&q.audio)speak(q.audio);
+  if(autoSpeak&&q.audio&&!q.targetAudio)speak(q.audio);
  }
  function writeAllowed(){
   try{return working()&&Boolean(storage&&key)&&canWrite()===true;}catch{return false;}
@@ -493,7 +532,7 @@ export function mountG11Mock(host,{active=()=>true,storage=null,storageKey='',ca
    }
   }
   if(fromReview&&originalResult){answers=originalResult;reviewing=false;}
-  const h=startScreen(focusedPractice?'重點補練完成（不計分）':rview?'錯題重練完成':weekly?'小考完成 · '+weekLabel(weekly):'模擬考完成');
+  const h=startScreen(worksheetGroup?'延伸學習單完成（不計分）':focusedPractice?'重點補練完成（不計分）':rview?'錯題重練完成':weekly?'小考完成 · '+weekLabel(weekly):'模擬考完成');
   const snapshot=[...answers], wrong=snapshot.filter(r=>!r.ok);
   if(focusedPractice)el('p','已練習 '+snapshot.length+' 題，不列入任何成績或錯題統計。',root,'g11-muted');
   else el('p',(snapshot.length-wrong.length)+' / '+snapshot.length,root,'g11-score');
@@ -523,12 +562,13 @@ export function mountG11Mock(host,{active=()=>true,storage=null,storageKey='',ca
      const typed=el('p','你答：',entry), own=el('span',String(r.value),typed);own.lang='en';
      const answer=el('p','正確：',entry), word=el('strong',expected(r)[0],answer);word.lang='en';
     }
-    if(r.q.audio)button('重聽',entry,()=>speak(r.q.audio));
+    if(r.q.targetAudio&&worksheetGroup)button('重聽單字',entry,()=>speak(null,r.q.targetAudio));
+    else if(r.q.audio)button('重聽',entry,()=>speak(r.q.audio));
    }
   }else el('p','這回全部答對。');
   const next=el('div','',root,'g11-footer');
   if(wrong.length)button('只重練錯題',next,()=>begin(wrong.map(x=>x.q),true),'g11-primary');
-  if(rview&&originalResult)button(focusedPractice?'回補練結果':weekly?'回小考結果':'回模擬考結果',next,()=>showResults(true));
+  if(rview&&originalResult)button(worksheetGroup?'回學習單結果':focusedPractice?'回補練結果':weekly?'回小考結果':'回模擬考結果',next,()=>showResults(true));
   button(focusedPractice?'回練習選單':weekly?'回小考選單':'再考一回',next,()=>menu(true));
   if(!focusedPractice){
    if(weekly)reviewHistory(root,getWeeklyStats(weekly),weeklyItems.get(weekly),true);
