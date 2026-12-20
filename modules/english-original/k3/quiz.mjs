@@ -1,6 +1,5 @@
 import bank from './bank.mjs';
-import questionClips from './question-clips.mjs';
-import wordClips from './word-clips.mjs';
+import {questionText,questionAudioKey,optionAudioKey,recordingURL} from './speech-text.mjs';
 export const shuffle=(items,random=Math.random)=>{const x=[...items];for(let i=x.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[x[i],x[j]]=[x[j],x[i]];}return x;};
 const byWord=new Map(bank.map(x=>[x.word,x]));
 export const chooseRound=items=>items.map(q=>({...q,options:shuffle([q.word,...q.distractors])}));
@@ -15,24 +14,26 @@ function pict(q){
 }
 export function mountK3(host,{active}){
  const piece=node('section','','lp-k3');piece.setAttribute('aria-label','K3 英文單字小考');host.append(piece);
- let queue=shuffle(bank),rows=[],entries=[],i=0,selected=null,phase='intro',disposed=false,timer,clipId=0,now=null;
+ let queue=shuffle(bank),rows=[],entries=[],i=0,selected=null,phase='intro',disposed=false,now=null;
  const misses=()=>rows.filter((q,n)=>q.word!==entries[n]);
- const player=kind=>{const p=new Audio();p.preload='none';p.src=new URL('./'+kind+'-audio.mp3',import.meta.url).href;return p;};
- const sounds={q:player('question'),w:player('word')};
- function stop(){clipId++;clearTimeout(timer);if(now){now.pause();now.ontimeupdate=null;now.onloadedmetadata=null;now=null;}}
- function say(type,key){
-  stop();if(disposed||!active())return;
-  const p=sounds[type],part=(type==='q'?questionClips:wordClips)[key];if(!part)return;
-  now=p;const id=clipId;
-  const playAtStart=()=>{if(id===clipId&&active())p.currentTime=part[0];};
-  if(p.readyState>0)playAtStart();
-  else{p.currentTime=part[0];p.onloadedmetadata=playAtStart;}
-  p.ontimeupdate=()=>{if(p.currentTime>=part[1])stop();};
-  p.play().then(()=>{if(id===clipId)timer=setTimeout(()=>{if(id===clipId)stop();},(part[1]-part[0]+.035)*1000);},err=>{
-   if(id===clipId&&err.name!=='AbortError'){const s=piece.querySelector('.lp-k3-status');if(s)s.textContent='語音暫時播不出來，請重聽。';}
-  });
+ function stop(){
+  if(!now)return;
+  const current=now;now=null;
+  current.pause();current.removeAttribute('src');current.load();
  }
- const hear=()=>say('q',rows[i].image<0?'q-'+rows[i].word:'prompt-pic');
+ function say(key){
+  stop();if(disposed||!active())return;
+  const status=piece.querySelector('.lp-k3-status'), src=recordingURL(key);
+  if(status)status.textContent='';
+  const fail=()=>{if(status)status.textContent='語音暫時播不出來，請重聽。';};
+  if(!src){fail();return;}
+  const p=new Audio();p.preload='auto';now=p;
+  const current=()=>now===p&&active()&&!disposed;
+  p.addEventListener('error',()=>{if(current())fail();},{once:true});
+  p.src=src;
+  p.play().catch(err=>{if(current()&&err.name!=='AbortError')fail();});
+ }
+ const hear=()=>say(questionAudioKey(rows[i]));
  function nextRound(){
   if(queue.length<10)queue=shuffle(bank);
   begin(queue.splice(0,10));
@@ -55,23 +56,23 @@ export function mountK3(host,{active}){
    const q=rows[i],head=node('div','','lp-k3-question-head');
    head.append(node('span',(i+1)+' / '+rows.length,'lp-k3-count'),btn('🔊',hear,'lp-k3-sound'));
    head.lastChild.setAttribute('aria-label','重聽英文題目');
-   const h=english(heading(q.image<0?'Choose the missing word.':'What is it?'));
+   const prompt=questionText(q),h=english(heading(prompt.heading));
    const choiceBox=node('div','','lp-k3-choice');choiceBox.setAttribute('role','group');choiceBox.setAttribute('aria-label','英文選項');
    const submit=btn(i+1===rows.length?'交卷':'送出答案',confirm,'lp-k3-primary');submit.disabled=!selected;
    const options=q.options.map(w=>{
-    const item=english(btn(w,()=>{selected=w;options.forEach(b=>b.setAttribute('aria-pressed',String(b===item)));submit.disabled=false;say('w','w-'+w);},'lp-k3-option'));
+    const item=english(btn(w,()=>{selected=w;options.forEach(b=>b.setAttribute('aria-pressed',String(b===item)));submit.disabled=false;say(optionAudioKey(w));},'lp-k3-option'));
     item.setAttribute('aria-pressed',String(w===selected));choiceBox.append(item);return item;
    });
    const actions=node('div','','lp-k3-actions');
    if(i>0)actions.append(btn('上一題',()=>{i--;selected=entries[i];paint(true);hear();},'lp-k3-secondary'));
    actions.append(submit);
-   piece.append(head,h,q.image<0?english(node('p',q.sentence,'lp-k3-sentence')):pict(q),choiceBox,actions);
+   piece.append(head,h,prompt.sentence?english(node('p',prompt.sentence,'lp-k3-sentence')):pict(q),choiceBox,actions);
   }else{
    const wrong=misses(),result=node('p',(rows.length-wrong.length)+' / '+rows.length,'lp-k3-score');result.dataset.k3Score='';
    piece.append(heading(wrong.length?'錯題訂正':'全答對了'),result);
    if(wrong.length){
     const list=node('ul','','lp-k3-mistakes');
-    rows.forEach((q,n)=>{if(q.word===entries[n])return;const item=node('li');const old=english(node('del',entries[n]));const correct=english(btn(q.word,()=>say('w','w-'+q.word),'lp-k3-secondary'));correct.setAttribute('aria-label','正解 '+q.word);item.append(q.image<0?english(node('span',q.sentence)):pict(q),old,correct);list.append(item);});
+    rows.forEach((q,n)=>{if(q.word===entries[n])return;const item=node('li');const old=english(node('del',entries[n]));const correct=english(btn(q.word,()=>say(optionAudioKey(q.word)),'lp-k3-secondary'));correct.setAttribute('aria-label','正解 '+q.word);item.append(q.image<0?english(node('span',q.sentence)):pict(q),old,correct);list.append(item);});
     piece.append(list);
    }
    const actions=node('div','','lp-k3-actions');if(wrong.length)actions.append(btn('只練錯題',()=>begin(wrong),'lp-k3-secondary'));actions.append(btn('再考一回',nextRound,'lp-k3-primary'));piece.append(actions);
@@ -80,5 +81,6 @@ export function mountK3(host,{active}){
   if(focus)piece.querySelector('h2')?.focus({preventScroll:true});
  }
  paint(true);
- return {stop,dispose(){disposed=true;stop();for(const p of Object.values(sounds)){p.removeAttribute('src');p.load();}piece.remove();}};
+ return {stop,dispose(){disposed=true;stop();piece.remove();}};
 }
+

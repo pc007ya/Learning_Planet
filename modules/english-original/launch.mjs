@@ -20,7 +20,7 @@ export async function openEnglishOriginal({learnerId,grade=1,initialView='classi
  dialog.style.cssText='position:fixed;z-index:2001;inset:auto 0 0;margin:0 auto;width:min(1120px,100%);max-width:100%;max-height:none;padding:0;border:1px solid #56d7ff66;border-radius:16px 16px 0 0;background:#080b28;color:#eff9ff;overflow:hidden';
  scrim.setAttribute('aria-hidden','true');scrim.style.cssText='position:fixed;z-index:2000;inset:auto 0 0;background:#050719;touch-action:none';
  scrim.addEventListener('wheel',e=>e.preventDefault(),{passive:false});
- frame.title='英文課程延伸子單元';frame.style.cssText='display:block;width:100%;height:100%;border:0';frame.name=token;frame.src=new URL('./index.html?v=20261219-k3-native',import.meta.url).href;
+ frame.title='英文課程延伸子單元';frame.style.cssText='display:block;width:100%;height:100%;border:0';frame.name=token;frame.src=new URL('./index.html?v=20261220-k3-neural1',import.meta.url).href;
  const active=()=>{try{return !closed&&!controller.signal.aborted&&isActive()===true;}catch(_){return false;}};
  const registry=window.__LPEnglishOriginalHosts ||= new Map();registry.set(token,source=>{if(source!==frame.contentWindow||!active())return null;registry.delete(token);return{learnerId,grade,initialZhuyin,onZhuyinChange:enabled=>{if(active())onZhuyinChange(enabled);},initialView:initialView==='map'?'map':'classic',isActive:active,signal:controller.signal,onEscape:()=>void close()};});
  async function close(fromHistory=false){if(closing)return closing;if(closed)return;closed=true;registry.delete(token);controller.abort();try{frame.contentWindow?.LPEnglishCandidate?.dispose();}catch(_){}clearInterval(timer);window.removeEventListener('popstate',pop);window.removeEventListener('pagehide',pagehide);window.removeEventListener('keydown',escape);window.removeEventListener('resize',layout);observer?.disconnect();scrim.remove();dialog.removeEventListener('cancel',cancel);try{dialog.close();}catch(_){}dialog.remove();if(session===close)session=null;
@@ -30,3 +30,4 @@ export async function openEnglishOriginal({learnerId,grade=1,initialView='classi
  dialog.addEventListener('cancel',cancel);window.addEventListener('popstate',pop);window.addEventListener('pagehide',pagehide);window.addEventListener('keydown',escape);window.addEventListener('resize',layout);observer?.observe(header);dialog.append(frame);document.body.append(scrim,dialog);layout();session=close;
  try{dialog.show();if(!active()){await close(true);return close;}history.pushState({...priorState,[marker]:token},'');pushed=true;timer=setInterval(()=>{if(!active())void close();},200);frame.focus();}catch(e){await close();throw e;}return close;
 }
+

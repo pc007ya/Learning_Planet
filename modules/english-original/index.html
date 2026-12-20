@@ -200,7 +200,7 @@ async function openK3(){
  el('p','正在開啟 K3 小考…',content).setAttribute('role','status');
  const active=()=>hostActive()&&k3Active&&token===lessonRenderGeneration;
  try{
-  const {mountK3}=await import('./k3/quiz.mjs?v=1');if(!active())return;content.replaceChildren();k3Quiz=mountK3(content,{active});
+  const {mountK3}=await import('./k3/quiz.mjs?v=20261220-neural1');if(!active())return;content.replaceChildren();k3Quiz=mountK3(content,{active});
  }catch(_){
   if(!active())return;content.replaceChildren();el('p','暫時無法開啟小考。',content).setAttribute('role','status');
   const retry=el('button','重試',content);retry.type='button';retry.onclick=()=>{returnToEnglishMap();openK3();};
