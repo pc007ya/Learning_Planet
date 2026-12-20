@@ -1,4 +1,4 @@
-<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="english-zhuyin.css"><link rel="stylesheet" href="./k3/quiz.css?v=1"><title>英文課程延伸</title><link rel="stylesheet" href="../math-mission-map/style.css?v=20261115-walk-zoom-v1"><link rel="stylesheet" href="../math-mission-map/planet-art-v2.css?v=20261108-expanded-layout-v1"><link rel="stylesheet" href="../planet-controls/map-glass.css?v=20261212-map-glass"><style>
+<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="english-zhuyin.css"><link rel="stylesheet" href="./k3/quiz.css?v=20261220-k3-card"><title>英文課程延伸</title><link rel="stylesheet" href="../math-mission-map/style.css?v=20261115-walk-zoom-v1"><link rel="stylesheet" href="../math-mission-map/planet-art-v2.css?v=20261108-expanded-layout-v1"><link rel="stylesheet" href="../planet-controls/map-glass.css?v=20261212-map-glass"><style>
 :root{--accent:#56d7ff;color-scheme:dark}*{box-sizing:border-box}body{margin:0;color:#eff9ff;font:18px/1.8 system-ui;background:linear-gradient(100deg,rgba(5,7,34,.9),rgba(8,10,39,.62)),url('./english-background-r34.webp') center/cover fixed}main{max-width:1120px;margin:auto;padding:20px 24px 48px}h1{font-size:28px;margin:8px 0}h2{font-size:23px}h3{font-size:20px}button,select{font:inherit;min-height:46px;padding:10px 16px;border-radius:14px;border:1px solid rgba(225,241,255,.35);background:rgba(17,20,65,.78);color:#fff;cursor:pointer}button:hover{border-color:var(--accent);background:#183b63}button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #ffd36d;outline-offset:3px}button[disabled]{opacity:.65;cursor:default}button[aria-pressed=true]{border-color:var(--accent);background:#16476a;box-shadow:0 0 20px #56d7ff33}input{font:inherit;max-width:100%;margin:8px 0;padding:10px;border:1px solid #91b6e5;border-radius:10px}:where(.english-classic-nav,#content>section){background:linear-gradient(145deg,rgba(17,20,65,.74),rgba(7,10,43,.65));padding:20px;border:1px solid #e1f1ff4d;border-radius:24px;margin:18px 0;backdrop-filter:blur(16px);box-shadow:inset 0 1px #ffffff22,0 13px 27px #0004}.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.card{padding:16px;border:1px solid #e1f1ff4d;border-left:4px solid var(--accent);background:linear-gradient(145deg,#111441bd,#070a2b99);border-radius:20px;min-width:0}.card img{width:100%;object-fit:contain;border-radius:12px}.card button{margin:6px 4px 6px 0}#lessonList button{width:100%;text-align:left;font-weight:800}#lessonList .card{display:flex;flex-direction:column;justify-content:space-between}#lessonList .card p{font-size:14px;color:#cfddf0}.muted,details{font-size:15px;color:#c9d9ed}.toolbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 0}.toolbar select{max-width:100%}#grade{max-width:100%}#voiceStatus,#progressStatus{font-size:15px}#content button{margin:5px}#content>h2{color:var(--accent);padding:16px 0;border-bottom:1px solid #56d7ff55}#content p{overflow-wrap:anywhere}#content>section:last-child>div{padding:14px 0;border-bottom:1px solid #ffffff22}#feedback{color:#ffe39a}summary{cursor:pointer;min-height:44px}#mapStage canvas{display:block;width:100%;height:100%;touch-action:none} @media(max-width:800px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}main{padding:14px}}@media(max-width:480px){.grid{grid-template-columns:1fr}h1{font-size:24px}:where(.english-classic-nav,#content>section){padding:14px}button{max-width:100%}}
 main[data-english-view=lesson]{padding-top:0}
 main[data-english-view=lesson] > details{display:none}
@@ -184,13 +184,22 @@ function mapAction(){
  if(mapHandle?.at(mapSelected)){selectLesson(mapSelected,true);return;}
  mapHandle?.goTo(mapSelected);
 }
+const K3_TITLE='K3 英文單字小考',K3_TOPIC='延伸練習';
+function classicCourseCard(parent,topic,title){
+ const card=el('div','',parent);card.className='card';el('h3',topic,card);
+ return el('button',title,card);
+}
+function mapCourseCard(parent,meta,title){
+ const button=el('button','',parent);button.type='button';
+ const label=el('span','',button);
+ el('small',meta,label);el('b',title,label);
+ return button;
+}
 function insertK3Card(parent,inMap){
- const shell=inMap?parent:el('div','',parent);
- if(!inMap)shell.className='card lp-k3-entry';
- const button=el('button','',shell);button.type='button';button.dataset.k3Entry='';if(inMap)button.className='lp-k3-entry';
- const img=el('img','',button);img.src='../../images/home/planets/english-planet-v1-card.webp';img.alt='';img.loading='lazy';
- const label=el('span','',button);label.className='lp-k3-entry-content';el('b','K3 英文單字小考',label);el('small','延伸練習 · 每回 10 題',label);
- button.onclick=openK3;
+ const button=inMap
+  ?mapCourseCard(parent,K3_TOPIC+' · 每回 10 題',K3_TITLE)
+  :classicCourseCard(parent,K3_TOPIC,K3_TITLE);
+ button.type='button';button.dataset.k3Entry='';button.onclick=openK3;
 }
 async function openK3(){
  if(!hostActive()||lessonSelected)return;
@@ -217,7 +226,7 @@ async function renderNavigation(){
  const gradeUnits=MAP_CATALOG.filter(u=>u.grade===currentGrade);
  insertK3Card(list,false);
  mapSelected=unit.id;
- gradeUnits.forEach(u=>{const card=el('div','',list);card.className='card';el('h3',u.topic,card);const action=el('button',u.order+' · '+u.title,card);action.setAttribute('data-classic-course',u.id);action.onclick=()=>selectLesson(u.id);});
+ gradeUnits.forEach(u=>{const action=classicCourseCard(list,u.topic,u.order+' · '+u.title);action.setAttribute('data-classic-course',u.id);action.onclick=()=>selectLesson(u.id);});
  $('#classicView').setAttribute('aria-pressed',String(viewMode==='classic'));
  $('#mapView').setAttribute('aria-pressed',String(viewMode==='map'));
  panel.hidden=viewMode!=='map';list.parentElement.hidden=viewMode==='map';panel.dataset.expanded='false';$('#englishExpand').setAttribute('aria-pressed','false');$('#englishExpand').textContent='展開地表';
@@ -227,9 +236,8 @@ async function renderNavigation(){
  $('#englishMissionCount').textContent=gradeUnits.length+' 個原有單元';
  const grid=$('#englishMissionCourses');grid.replaceChildren();insertK3Card(grid,true);
  for(const course of gradeUnits){
-  const b=el('button','',grid);b.type='button';b.dataset.englishCourse=course.id;
-  const span=el('span','',b);
-  el('small',currentGrade+'-'+String(course.order).padStart(2,'0')+' · 延伸',span);el('b',course.title,span);
+  const b=mapCourseCard(grid,currentGrade+'-'+String(course.order).padStart(2,'0')+' · 延伸',course.title);
+  b.dataset.englishCourse=course.id;
   if(progressStore.summary(course.id)?.completed)el('em','已完成',b);
   bindEnglishMapUnit(b,course.id);
  }

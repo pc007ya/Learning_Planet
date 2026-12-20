@@ -22,15 +22,3 @@
 .lp-k3-mistakes del{color:#ffbea9}
 .lp-k3-status:empty{display:none}
 .lp-k3-status{color:#ffc8a9;font-size:.8rem}
-#navigation .lp-k3-entry{min-width:0;text-align:left}
-#navigation .lp-k3-entry img{width:38px;height:38px;border-radius:9px;object-fit:cover;align-self:center}
-#navigation .lp-k3-entry-content{display:grid;gap:2px;min-width:0}
-#navigation .lp-k3-entry-content b{font-size:.9rem;line-height:1.25}
-#navigation .lp-k3-entry-content small{color:#dfd4ff;font-size:.72rem}
-#lessonList .lp-k3-entry>button{width:100%;display:flex;align-items:center;gap:8px;text-align:left;padding:7px}
-#englishMissionCourses button.lp-k3-entry{display:flex;gap:6px}
-/* A compact supplementary lesson tile, never a full-width callout. */
-#navigation #lessonList .lp-k3-entry,#navigation #englishMissionCourses .lp-k3-entry{width:min(100%,188px);justify-self:start;align-self:start;min-height:0}
-#navigation #lessonList .lp-k3-entry{padding:4px}
-#navigation #lessonList .lp-k3-entry>button{padding:5px;border:0;background:transparent}
-#navigation #lessonList .lp-k3-entry>button:hover,#navigation #lessonList .lp-k3-entry>button:focus-visible{background:#322b62;outline:1px solid #9ee9ff}
