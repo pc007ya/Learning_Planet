@@ -37,6 +37,7 @@ function softCloudTexture(){
 }
 function arrowOn(path:T.Curve<T.Vector3>,t:number,color:number){const p=path.getPoint(t),dir=path.getTangent(t);return new T.ArrowHelper(dir,p,.27,color,.10,.075);}
 export function createWeather(stage:Stage):World {
+ stage.enableResponsiveFit();
  const root=stage.worldRoot,scene=stage.scene;const state=createWeatherState();const choice:WeatherControls={sun:'strong',humidity:'wet',air:'warm'};
  let running=true,observedEvaporation=false,observedCloud=false,observedWetRain=false,observedDryWarm=false,operated=false,demoTime=-1,phase=0;let operationTime=0,operationCondensed=0,operationRain=0;let observing=false,teachingStep=0;
  function manualOperation(){if(!operated){operationTime=state.time;operationCondensed=state.condensed;operationRain=state.rained;}operated=true;demoTime=-1;}
@@ -128,7 +129,26 @@ export function createWeather(stage:Stage):World {
  const framePoints=frameShape.getPoints(12).map(p=>new T.Vector3(p.x,p.y,.015));const insetFrame=new T.LineLoop(new T.BufferGeometry().setFromPoints(framePoints),new T.LineBasicMaterial({color:0xa8e8fa}));dropletInset.add(insetFrame);
  const insetHeader=mesh(new T.BoxGeometry(1.4,.16,.025),new T.MeshBasicMaterial({color:0x27556d}));insetHeader.position.set(0,.57,-.015);dropletInset.add(insetHeader);for(let i=0;i<3;i++){const dot=mesh(new T.CircleGeometry(.025,12),new T.MeshBasicMaterial({color:0xa8e8fa}));dot.position.set(-.56+i*.09,.57,.01);dropletInset.add(dot);}
  const insetConnector=new T.Group();insetConnector.userData.noFit=true;root.add(insetConnector);const connectorPositions=new Float32Array(19*3);const connectorGeometry=new T.BufferGeometry();connectorGeometry.setAttribute('position',new T.BufferAttribute(connectorPositions,3));const connectorLine=new T.Line(connectorGeometry,new T.LineDashedMaterial({color:0xa8e8fa,dashSize:.10,gapSize:.055,transparent:true,opacity:.9}));insetConnector.add(connectorLine);const sourceRing=mesh(new T.TorusGeometry(.11,.014,8,24),new T.MeshBasicMaterial({color:0xc4f2fc}));insetConnector.add(sourceRing);
- function updateInsetPresentation(){const active=state.cloud>.06&&(teachingStep===1||teachingStep===2);dropletInset.visible=active;insetConnector.visible=active;dropletInset.quaternion.copy(stage.camera.quaternion);dropletInset.updateWorldMatrix(true,true);const source=cloud.localToWorld(new T.Vector3(.8,.05,.5)),end=dropletInset.localToWorld(new T.Vector3(-.76,0,.02)),middle=source.clone().lerp(end,.5).add(new T.Vector3(0,.35,0));const curve=new T.QuadraticBezierCurve3(source,middle,end);for(let i=0;i<19;i++){const p=curve.getPoint(i/18);connectorPositions.set([p.x,p.y,p.z],i*3);}connectorGeometry.attributes.position.needsUpdate=true;connectorLine.computeLineDistances();sourceRing.position.copy(source);sourceRing.quaternion.copy(stage.camera.quaternion);}
+ // A magnified liquid-droplet teaching window is a camera-facing inset, not a spatial cloud location.
+ // Keep the original frame, droplets, connector and visibility rules, but position its billboard inside the viewport.
+ function updateInsetPresentation(){const active=state.cloud>.06&&(teachingStep===1||teachingStep===2);dropletInset.visible=active;insetConnector.visible=active;
+  const camera=stage.camera,w=Math.max(1,stage.host.clientWidth),h=Math.max(1,stage.host.clientHeight);
+  camera.updateMatrixWorld(true);
+  const cameraDistance=camera.position.distanceTo(stage.orbit.target);
+  if(scene.fog instanceof T.Fog){const extra=Math.max(0,cameraDistance-26);scene.fog.near=22+extra;scene.fog.far=50+extra;}
+  if(active){
+   const widthPx=Math.max(16,Math.min(Math.max(104,w*.23),170,w-24,Math.max(16,h-96)*1.5/1.4)),heightPx=widthPx*1.4/1.5,margin=12;
+   // Metrics and status occupy the top edge; view toolbar is at the bottom left. Keep a right-hand inset away from both.
+   const x=w-margin-widthPx/2,y=Math.max(heightPx/2+margin,Math.min(h-heightPx/2-margin,Math.max(h*.30,heightPx/2+68)));
+   const depth=Math.max(4,cameraDistance*.60),tanY=Math.tan(T.MathUtils.degToRad(camera.fov/2)),tanX=tanY*camera.aspect;
+   const center=camera.localToWorld(new T.Vector3((x/w*2-1)*depth*tanX,(1-y/h*2)*depth*tanY,-depth));
+   dropletInset.position.copy(root.worldToLocal(center));dropletInset.scale.setScalar((widthPx/w)*2*depth*tanX/1.5);
+   dropletInset.quaternion.copy(camera.quaternion);dropletInset.updateWorldMatrix(true,true);
+   const corners=[[-.75,-.7],[-.75,.7],[.75,-.7],[.75,.7]].map(([a,b])=>dropletInset.localToWorld(new T.Vector3(a,b,.015)).project(camera));
+   const xs=corners.map(p=>(p.x*.5+.5)*w),ys=corners.map(p=>(-.5*p.y+.5)*h);
+   stage.host.dataset.weatherInsetBounds=JSON.stringify({x:Math.min(...xs),y:Math.min(...ys),width:Math.max(...xs)-Math.min(...xs),height:Math.max(...ys)-Math.min(...ys),viewportWidth:w,viewportHeight:h});
+  }else{delete stage.host.dataset.weatherInsetBounds;}
+  dropletInset.quaternion.copy(stage.camera.quaternion);dropletInset.updateWorldMatrix(true,true);const source=cloud.localToWorld(new T.Vector3(.8,.05,.5)),end=dropletInset.localToWorld(new T.Vector3(-.76,0,.02)),middle=source.clone().lerp(end,.5).add(new T.Vector3(0,.35,0));const curve=new T.QuadraticBezierCurve3(source,middle,end);for(let i=0;i<19;i++){const p=curve.getPoint(i/18);connectorPositions.set([p.x,p.y,p.z],i*3);}connectorGeometry.attributes.position.needsUpdate=true;connectorLine.computeLineDistances();sourceRing.position.copy(source);sourceRing.quaternion.copy(stage.camera.quaternion);}
  stage.protectLabelArea(dropletInset);
  const smallDroplets=Array.from({length:14},(_,i)=>{const d=mesh(new T.SphereGeometry(.035+(i%3)*.008,14,10),new T.MeshPhysicalMaterial({color:0xc6f5ff,roughness:.12,metalness:.04,clearcoat:1}));dropletInset.add(d);return d;});
  const grownDrop=mesh(new T.SphereGeometry(.13,24,18),new T.MeshPhysicalMaterial({color:0x9fe9ff,roughness:.08,metalness:.03,clearcoat:1}));dropletInset.add(grownDrop);

@@ -1,0 +1,61 @@
+name: Weather camera candidate and full formal regression
+on:
+  push:
+    branches: [candidate/weather-camera-20261227]
+    paths:
+      - 'src/experiment-planets/**'
+      - 'experiments/3d/weather/**'
+      - 'scripts/verify-weather-camera-20261227.mjs'
+      - '.github/workflows/weather-camera-qa.yml'
+      - 'docs/weather-camera-20261227.md'
+permissions:
+  contents: read
+jobs:
+  verification:
+    if: github.repository == 'pc007ya/Learning_Planet'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Verify exact scope and untouched original science
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git hash-object src/experiment-planets/weather-model.ts)" = 21d2c85737fe4c3489c4370e8cc2f7343363bc70
+          test "$(git hash-object src/experiment-planets/plants.ts)" = 39d1d8f66ae61a30b8613ab05b7e02c0b073c98e
+          test "$(git hash-object src/experiment-planets/force-motion.ts)" = 842c1d4f054870ddd7749235c45e19350faa3083
+          test "$(git hash-object src/experiment-planets/earth-moon-quality.ts)" = 5e2fc6d73e2b6c2ec262b163491ec01893ef5d50
+          test "$(git hash-object src/experiment-planets/ocean.ts)" = 0c2af2a6b766cb80a290a4782fd9575b4f25bd95
+          test "$(git hash-object src/experiment-planets/magnet.ts)" = 543fdbaeee95de4720ba1d67b3ad3858ca497097
+      - name: Locked dependency install and full original formal checks
+        run: |
+          npm ci
+          npm run check
+      - name: Original real browser regression and targeted weather view/zoom validation
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends fonts-noto-cjk fonts-noto-color-emoji
+          npm install --no-save --package-lock=false --ignore-scripts playwright@1.51.1
+          if command -v google-chrome >/dev/null; then
+            export PLAYWRIGHT_CHROMIUM_EXECUTABLE="$(command -v google-chrome)"
+          else
+            npx playwright install chromium
+          fi
+          python3 -m http.server 4173 --bind 127.0.0.1 > "$RUNNER_TEMP/weather-qa-server.log" 2>&1 &
+          node scripts/verify-weather-camera-20261227.mjs
+      - name: Preserve actual browser evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: weather-camera-formal-browser
+          path: artifacts/weather-camera/
+          if-no-files-found: warn
+          retention-days: 3
