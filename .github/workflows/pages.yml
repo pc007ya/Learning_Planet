@@ -32,7 +32,8 @@ jobs:
       - name: Stage public site without development dependencies
         run: |
           mkdir -p _site
-          rsync -a --exclude='_site' --exclude='node_modules' --exclude='.git' --exclude='.github' --exclude='functions' --exclude='firebase-debug.log' --exclude='src' --exclude='tests' --exclude='modules/math-mission-map/v11/qa' --exclude='docs' --exclude='qa' --exclude='science-curriculum-preview.html' --exclude='nature-planet-preview.html' --exclude='*.check.mjs' --exclude='*.test.mjs' ./ _site/
+          rsync -a --exclude='_site' --exclude='node_modules' --exclude='.git' --exclude='.github' --exclude='functions' --exclude='firebase-debug.log' --exclude='src' --exclude='tests' --exclude='modules/math-mission-map/v11/qa' --exclude='docs' --exclude='qa' --exclude='/scripts/verify-weather-camera-20261227.mjs' --exclude='science-curriculum-preview.html' --exclude='nature-planet-preview.html' --exclude='*.check.mjs' --exclude='*.test.mjs' ./ _site/
+          test ! -e _site/scripts/verify-weather-camera-20261227.mjs
           # index.html imports this runtime module; keep all other source private.
           mkdir -p _site/src
           cp src/firebase-config.js _site/src/firebase-config.js

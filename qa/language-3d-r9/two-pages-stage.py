@@ -73,7 +73,10 @@ def main():
  assert all(v['sha256']==original[k] for k,v in manifest.items() if v['unit']=='assets')
  assert all(v['unit']=='app' and v['sha256']==original[k] for k,v in manifest.items() if k.startswith(('auth-v2/','roles/','src/firebase-config')))
  assert all(v['unit']=='app' for k,v in manifest.items() if k.endswith('.html'))
- for unit in ('app','assets'):assert sum(v['bytes'] for v in manifest.values() if v['unit']==unit)<1_000_000_000, f'{unit} exceeds Pages budget'
+ for unit in ('app','assets'):
+  unit_bytes=sum(v['bytes'] for v in manifest.values() if v['unit']==unit)
+  print(f'{unit} staged file bytes (pre-receipt): {unit_bytes}',flush=True)
+  assert unit_bytes<1_000_000_000, f'{unit} exceeds Pages budget: {unit_bytes}'
  # Whole moved prefix must be absent from app and complete at asset destination.
  assert all(not(OUT/'app'/k).exists() and (OUT/'assets'/k).is_file() for k,v in manifest.items() if v['unit']=='assets')
  for f in syntax:subprocess.run(['node','--check',f],check=True,capture_output=True)
