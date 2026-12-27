@@ -1,0 +1,97 @@
+name: English word cards B29 quality gate
+on:
+  push:
+    branches: [candidate/english-wordcards-b29-20261227]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 30
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Apply actual published iPad lock and build
+        run: python3 scripts/patch-ipad-ux.py && python3 scripts/pack-nature-assets.py --verify-manifest && npm ci && npm run check
+      - name: Stage public site without development dependencies
+        run: |
+          mkdir -p _site
+          rsync -a --exclude='_site' --exclude='node_modules' --exclude='.git' --exclude='.github' --exclude='functions' --exclude='firebase-debug.log' --exclude='src' --exclude='tests' --exclude='modules/math-mission-map/v11/qa' --exclude='docs' --exclude='qa' --exclude='/scripts/verify-weather-camera-20261227.mjs' --exclude='/scripts/build-english-weekly.mjs' --exclude='science-curriculum-preview.html' --exclude='nature-planet-preview.html' --exclude='*.check.mjs' --exclude='*.test.mjs' ./ _site/
+          test ! -e _site/scripts/verify-weather-camera-20261227.mjs
+          # Node-only source generator; runtime uses existing generated lesson banks.
+          test ! -e _site/scripts/build-english-weekly.mjs
+          ! git grep -l 'scripts/build-english-weekly.mjs' -- '*.html' 'modules/**' 'src/**'
+          # index.html imports this runtime module; keep all other source private.
+          mkdir -p _site/src
+          cp src/firebase-config.js _site/src/firebase-config.js
+          test -s _site/src/firebase-config.js
+          cmp src/firebase-config.js _site/src/firebase-config.js
+      - name: Inject Cloudflare Web Analytics
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          path = Path("_site/index.html")
+          html = path.read_text(encoding="utf-8")
+          token = "97690c088436400287798663727583b5"
+          snippet = """<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "97690c088436400287798663727583b5"}'></script><!-- End Cloudflare Web Analytics -->"""
+
+          if token not in html:
+              if "</body>" in html:
+                  html = html.replace("</body>", snippet + "\n</body>", 1)
+              else:
+                  html += "\n" + snippet + "\n"
+              path.write_text(html, encoding="utf-8")
+          PY
+      - name: Verify the already-published GitHub asset unit
+        run: |
+          set -euo pipefail
+          git fetch --no-tags --depth=1 origin 0e39222ba892fbc823a884bad636cfb484501169
+          git diff --exit-code FETCH_HEAD HEAD -- images/story images/story-vocabulary images/science images/math-grade1
+          git fetch --no-tags --depth=1 origin c0d4ba94b30f8a1b570ef52b9f6fe3e2eee9efbf
+          git diff --exit-code FETCH_HEAD HEAD -- ':(glob)modules/story-magic/assets/dialog/*.mp3'
+          curl -fsSI --max-time 15 https://pc007ya.github.io/Learning_Planet_Assets/images/story/birthday-v1/apron.svg | tr -d '\r' | grep -Eiq '^access-control-allow-origin:[[:space:]]*\*$'
+      - name: Stage the app separately and enforce the uncompressed Pages limit
+        run: |
+          set -euo pipefail
+          python3 qa/language-3d-r9/two-pages-stage.py _site split
+          sha256sum split/asset-integrity.json
+          env PYTHONDONTWRITEBYTECODE=1 python3 - <<'PYTHON'
+          import json, os
+          from pathlib import Path
+          app=Path('split/app')
+          receipt=app/'language-3d-release.json'
+          assert not receipt.exists()
+          summary=json.loads(Path('split/split-report.json').read_text())
+          receipt.write_text(json.dumps({
+              'commit':os.environ['GITHUB_SHA'],
+              'language3d':'r10',
+              'appStagedBytes':summary['app']['bytes'],
+              'assetStagedBytes':summary['assets']['bytes'],
+          },sort_keys=True)+'\n')
+          print('Actual staged bytes:', summary['app']['bytes'], '+ receipt:', receipt.stat().st_size)
+          assert summary['app']['bytes'] + receipt.stat().st_size < 1_000_000_000
+          PYTHON
+      - name: Install browser
+        run: |
+          npm install --no-save --package-lock=false playwright@1.56.1
+          npx playwright install chromium
+          sudo apt-get update -qq && sudo apt-get install -y -qq fonts-noto-cjk
+      - name: Actual original lesson word cards browser acceptance
+        run: |
+          python3 -m http.server 4173 --bind 127.0.0.1 > /tmp/english-b29-server.log 2>&1 &
+          node tests/english-original-wordcards.browser.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: english-wordcards-b29-browser-qa-${{ github.sha }}
+          path: |
+            qa/b29-wordcards/
+            split/split-report.json
+          if-no-files-found: error
+          retention-days: 3
